@@ -180,7 +180,7 @@ private fun PanneauDuJour(etat: EtatApp, vm: PilulierViewModel) {
         when {
             total > 0 && prises == total -> {
                 MicroLibelle(stringResource(R.string.journee_complete))
-                if (etat.serie > 0) Text(
+                if (etat.estAujourdhui && etat.serie > 0) Text(
                     pluralStringResource(R.plurals.serie_jours, etat.serie, etat.serie),
                     style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp),
                 )
@@ -324,7 +324,7 @@ fun LigneDose(d: Dose, surCase: () -> Unit, surLigne: () -> Unit) {
                 d.med.nom, style = MaterialTheme.typography.titleMedium,
                 textDecoration = if (pris) TextDecoration.LineThrough else null,
                 color = if (pris || d.statut == Statut.SAUTE) repere else c.onSurface,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
             Text(
                 metaDose(d), style = MaterialTheme.typography.bodySmall.espace(),

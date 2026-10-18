@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -179,7 +179,8 @@ private fun Jour(
 ) {
     val c = MaterialTheme.colorScheme
     val s = LocalCouleursStatut.current
-    val doses = etat.dosesDe(d)
+    /* Recalculé seulement quand les données ou le jour changent, pas à chaque recomposition. */
+    val doses = androidx.compose.runtime.remember(etat.dosesDe, d) { etat.dosesDe(d) }
     val e = etatDuJour(doses)
     val prises = doses.count { it.statut == Statut.PRIS }
     val couleur = when (e) {
@@ -202,7 +203,7 @@ private fun Jour(
         },
     ) + if (doses.isNotEmpty()) " ($prises / ${doses.size})" else ""
     Column(
-        modifier.aspectRatio(0.9f)
+        modifier.heightIn(min = 52.dp)
             .background(if (estAujourdhui) c.onSurface else Color.Transparent)
             .border(if (choisi) Planche.filetAppuye else Planche.filet,
                 if (choisi) c.onSurface else c.outlineVariant)

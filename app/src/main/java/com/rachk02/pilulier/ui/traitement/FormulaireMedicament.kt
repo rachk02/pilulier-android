@@ -159,6 +159,8 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
     Scaffold(
         topBar = {
             BarreHaut(if (existant == null) stringResource(R.string.nouveau_medicament) else base.nom) {
+                BoutonCase(R.drawable.ic_valider, stringResource(R.string.enregistrer), ::enregistrer)
+                androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
                 BoutonCase(R.drawable.ic_fermer, stringResource(R.string.fermer), fermer)
             }
         },

@@ -26,6 +26,7 @@ import com.rachk02.pilulier.domaine.prochaineDose
 import com.rachk02.pilulier.domaine.repereDuJour
 import com.rachk02.pilulier.domaine.serieSansOubli
 import com.rachk02.pilulier.domaine.stockBas
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -37,6 +38,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -113,11 +115,15 @@ class PilulierViewModel(private val depot: Depot) : ViewModel() {
 
     val etat: StateFlow<EtatApp?> = combine(donnees, horloge, jourChoisi) { d, maintenant, jour ->
         calculer(d, maintenant, jour ?: maintenant.toLocalDate())
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }.flowOn(Dispatchers.Default) /* la série remonte jusqu'à un an : hors du fil de l'écran */
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private fun calculer(d: Donnees, maintenant: LocalDateTime, date: LocalDate): EtatApp {
+        /* Un jour n'est calculé qu'une fois par état : la série, l'observance et le calendrier se
+           recouvrent largement. */
+        val memoire = java.util.concurrent.ConcurrentHashMap<LocalDate, List<Dose>>()
         val dosesDe = { jour: LocalDate ->
-            dosesDuJour(jour, d.meds, d.plans, d.prises, maintenant, d.reglages.fenetreMinutes)
+            memoire.getOrPut(jour) { dosesDuJour(jour, d.meds, d.plans, d.prises, maintenant, d.reglages.fenetreMinutes) }
         }
         val doses = dosesDe(date)
         val groupes = groupesParHeure(doses)

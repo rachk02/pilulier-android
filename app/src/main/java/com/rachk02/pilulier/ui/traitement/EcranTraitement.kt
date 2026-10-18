@@ -84,7 +84,7 @@ private fun CarteMedicament(l: LigneTraitement, ouvrir: () -> Unit) {
                 BoiteIcone(m.forme.icone)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Text(m.nom, style = MaterialTheme.typography.titleMedium, maxLines = 1,
+                        Text(m.nom, style = MaterialTheme.typography.titleMedium, maxLines = 2,
                             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                         if (m.dosage.isNotBlank()) Text(
                             m.dosage, style = MaterialTheme.typography.bodyMedium, color = repere,
