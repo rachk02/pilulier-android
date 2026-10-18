@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Pilulier" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Pilulier" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- Le papier dès le démarrage, avant que Compose ne dessine. -->
+        <item name="android:windowBackground">@color/papier</item>
+    </style>
 </resources>

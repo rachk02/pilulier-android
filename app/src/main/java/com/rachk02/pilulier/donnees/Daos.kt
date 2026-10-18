@@ -1,0 +1,80 @@
+package com.rachk02.pilulier.donnees
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface ProfilDao {
+    @Query("SELECT * FROM profils WHERE archive = 0 ORDER BY creeLe")
+    fun observer(): Flow<List<Profil>>
+
+    @Query("SELECT COUNT(*) FROM profils")
+    suspend fun nombre(): Int
+
+    @Query("SELECT * FROM profils WHERE id = :id")
+    suspend fun parId(id: Long): Profil?
+
+    @Insert suspend fun inserer(p: Profil): Long
+    @Update suspend fun maj(p: Profil)
+    @Delete suspend fun supprimer(p: Profil)
+}
+
+@Dao
+interface MedicamentDao {
+    @Query("SELECT * FROM medicaments WHERE profilId = :profilId")
+    fun observer(profilId: Long): Flow<List<Medicament>>
+
+    @Query("SELECT * FROM medicaments WHERE id = :id")
+    suspend fun parId(id: Long): Medicament?
+
+    @Insert suspend fun inserer(m: Medicament): Long
+    @Update suspend fun maj(m: Medicament)
+    @Query("DELETE FROM medicaments WHERE id = :id") suspend fun supprimer(id: Long)
+
+    @Query("UPDATE medicaments SET stock = :stock WHERE id = :id")
+    suspend fun majStock(id: Long, stock: Double)
+}
+
+@Dao
+interface PlanDao {
+    @Query("SELECT * FROM plans WHERE profilId = :profilId")
+    fun observer(profilId: Long): Flow<List<Plan>>
+
+    @Query("SELECT * FROM plans WHERE medId = :medId")
+    suspend fun duMedicament(medId: Long): List<Plan>
+
+    @Insert suspend fun inserer(p: List<Plan>)
+    @Query("DELETE FROM plans WHERE medId = :medId") suspend fun supprimerDuMedicament(medId: Long)
+}
+
+@Dao
+interface PriseDao {
+    @Query("SELECT * FROM prises WHERE profilId = :profilId")
+    fun observer(profilId: Long): Flow<List<Prise>>
+
+    @Query("SELECT * FROM prises WHERE medId = :medId AND creneau = :creneau")
+    suspend fun trouver(medId: Long, creneau: String): Prise?
+
+    @Upsert suspend fun ecrire(p: Prise)
+    @Query("DELETE FROM prises WHERE id = :id") suspend fun supprimer(id: Long)
+}
+
+@Dao
+interface StockDao {
+    @Insert suspend fun inserer(m: MouvementStock)
+}
+
+@Dao
+interface ReglageDao {
+    @Query("SELECT * FROM reglages")
+    fun observer(): Flow<List<Reglage>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun ecrire(r: Reglage)
+}

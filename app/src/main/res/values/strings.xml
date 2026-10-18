@@ -1,3 +1,202 @@
 <resources>
     <string name="app_name">Pilulier</string>
+
+    <!-- Navigation -->
+    <string name="onglet_aujourdhui">Aujourd’hui</string>
+    <string name="onglet_traitement">Traitement</string>
+
+    <!-- Premier lancement -->
+    <string name="pl_lead">Un carnet de prises de médicaments. Il note ce qui a été pris, et il prévient quand une prise approche.</string>
+    <string name="pl_point_sonne">Il rappelle les prises</string>
+    <string name="pl_point_sonne_detail">À l’heure prévue, prise par prise.</string>
+    <string name="pl_point_local">Rien ne sort d’ici</string>
+    <string name="pl_point_local_detail">Aucun compte, aucun serveur, aucune publicité. Tout reste sur ce téléphone.</string>
+    <string name="pl_point_plusieurs">Pour plusieurs personnes</string>
+    <string name="pl_point_plusieurs_detail">Un profil chacun, avec son traitement et ses horaires.</string>
+    <string name="pl_passer">Passer</string>
+    <string name="pl_commencer">Commencer</string>
+    <string name="pl_continuer">Continuer</string>
+    <string name="pl_retour">Retour</string>
+    <string name="pl_pour_qui">Pour qui est ce carnet ?</string>
+    <string name="pl_pour_qui_lead">Cela change seulement la façon dont l’application vous parle. On pourra ajouter d’autres personnes ensuite.</string>
+    <string name="pl_pour_moi">Pour moi</string>
+    <string name="pl_pour_moi_detail">Je prends moi-même mes médicaments.</string>
+    <string name="pl_pour_proche">Pour un proche</string>
+    <string name="pl_pour_proche_detail">Je m’occupe du traitement de quelqu’un : un parent, un conjoint.</string>
+    <string name="pl_qui_proche">De qui s’agit-il ?</string>
+    <string name="pl_qui_moi">Comment vous appelez-vous ?</string>
+    <string name="pl_prenom_lead">Le prénom suffit. Il n’est écrit nulle part ailleurs que sur ce téléphone.</string>
+    <string name="pl_prenom">Prénom</string>
+    <string name="pl_par_ou">Par où commencer ?</string>
+    <string name="pl_par_ou_lead">Deux façons, et aucune n’est définitive.</string>
+    <string name="pl_saisir">Saisir un médicament</string>
+    <string name="pl_saisir_detail">Nom, dosage, horaires.</string>
+    <string name="pl_exemples">Partir d’exemples</string>
+    <string name="pl_exemples_detail">Quelques traitements fictifs déposés dans votre carnet, pour voir comment il vit. Effaçables un par un.</string>
+    <string name="pl_quels_exemples">Quels exemples ?</string>
+    <string name="pl_quels_exemples_lead">Ils seront ajoutés au carnet de %1$s, avec leurs horaires. Décochez ce que vous ne voulez pas.</string>
+    <string name="pl_ajouter_carnet">Ajouter au carnet</string>
+    <string name="pl_fin_titre">Avant de commencer</string>
+    <string name="pl_fin_rappels">Les rappels sonores arrivent dans une prochaine version. En attendant, l’écran du jour dit ce qui est à prendre.</string>
+    <string name="pl_avertissement">Cette application aide à ne rien oublier. Elle ne remplace ni l’ordonnance, ni l’avis du médecin ou du pharmacien.</string>
+    <string name="pl_cest_parti">C’est parti</string>
+    <string name="relation_moi">Moi</string>
+    <string name="relation_proche">Proche</string>
+
+    <!-- Aujourd’hui -->
+    <string name="jour_aujourdhui">Aujourd’hui</string>
+    <string name="jour_demain">Demain</string>
+    <string name="jour_hier">Hier</string>
+    <string name="jour_precedent">Jour précédent</string>
+    <string name="jour_suivant">Jour suivant</string>
+    <string name="jour_revenir">Auj.</string>
+    <string name="prises_validees">%1$d / %2$d prises validées</string>
+    <string name="journee_complete">Journée complète</string>
+    <plurals name="serie_jours">
+        <item quantity="one">%1$d jour d’affilée sans oubli</item>
+        <item quantity="many">%1$d jours d’affilée sans oubli</item>
+        <item quantity="other">%1$d jours d’affilée sans oubli</item>
+    </plurals>
+    <string name="prochaine_prise">Prochaine prise</string>
+    <plurals name="meds_meme_heure">
+        <item quantity="one">%1$d médicament à cette heure</item>
+        <item quantity="many">%1$d médicaments à cette heure</item>
+        <item quantity="other">%1$d médicaments à cette heure</item>
+    </plurals>
+    <string name="rien_a_venir">Rien à venir</string>
+    <string name="rien_a_venir_detail">Aucune prise programmée d’ici la fin de journée</string>
+    <string name="dans">dans %1$s</string>
+    <string name="il_y_a">il y a %1$s</string>
+    <string name="a_l_instant">à l’instant</string>
+    <string name="duree_min">%1$d min</string>
+    <string name="duree_h">%1$d h</string>
+    <string name="duree_h_min">%1$d h %2$d</string>
+    <string name="duree_j">%1$d j</string>
+    <string name="stock_bas_un">Stock bientôt épuisé</string>
+    <string name="stock_bas_plusieurs">%1$d stocks bientôt épuisés</string>
+    <string name="voir">Voir</string>
+    <plurals name="prises_en_retard">
+        <item quantity="one">%1$d prise en retard</item>
+        <item quantity="many">%1$d prises en retard</item>
+        <item quantity="other">%1$d prises en retard</item>
+    </plurals>
+    <string name="en_retard_detail">Vous pouvez encore la valider ou la marquer comme sautée.</string>
+    <string name="rien_de_prevu">Rien de prévu</string>
+    <string name="rien_aujourdhui">Aucune prise programmée aujourd’hui.</string>
+    <string name="rien_le">Aucune prise le %1$s.</string>
+    <string name="ajouter_medicament">Ajouter un médicament</string>
+    <string name="repere_maintenant">c’est l’heure</string>
+    <string name="repere_retard">en retard</string>
+    <string name="repere_suivant">à suivre</string>
+    <string name="tout_valider">Tout valider</string>
+    <string name="aide_pastille">Appuyez sur la case pour valider. Appuyez sur une ligne pour plus d’options.</string>
+    <string name="pris_a">pris à %1$s</string>
+    <string name="sautee">sautée</string>
+    <string name="marquer_pris">Marquer comme pris</string>
+    <string name="annuler_prise">Annuler cette prise</string>
+    <string name="pris_autre_heure">Pris à une autre heure</string>
+    <string name="sauter_prise">Sauter cette prise</string>
+    <string name="modifier_medicament">Modifier le médicament</string>
+    <string name="dose_a_heure">%1$s %2$s à %3$s</string>
+    <string name="heure_reelle">Heure réelle de la prise</string>
+    <string name="prevu_a">%1$s, prévu à %2$s</string>
+    <string name="enregistrer">Enregistrer</string>
+    <string name="annuler">Annuler</string>
+    <string name="aucun_profil">Aucun profil</string>
+    <string name="aucun_profil_detail">Créez d’abord un profil pour commencer.</string>
+    <string name="creer_profil">Créer un profil</string>
+    <string name="prise_enregistree">Prise enregistrée.</string>
+    <string name="prise_annulee">Prise annulée.</string>
+    <string name="prise_sautee">Prise marquée comme sautée.</string>
+    <plurals name="prises_enregistrees">
+        <item quantity="one">%1$d prise enregistrée</item>
+        <item quantity="many">%1$d prises enregistrées</item>
+        <item quantity="other">%1$d prises enregistrées</item>
+    </plurals>
+
+    <!-- Traitement -->
+    <string name="aucun_medicament">Aucun médicament</string>
+    <string name="aucun_medicament_detail">Ajoutez le premier traitement de %1$s.</string>
+    <string name="jours_restants">%1$d j de stock</string>
+    <string name="stock_non_suivi">stock non suivi</string>
+    <string name="si_besoin_court">si besoin</string>
+    <string name="fin_le">jusqu’au %1$s</string>
+
+    <!-- Formulaire -->
+    <string name="nouveau_medicament">Nouveau médicament</string>
+    <string name="fermer">Fermer</string>
+    <string name="champ_nom">Nom du médicament</string>
+    <string name="champ_nom_requis">Le nom est nécessaire.</string>
+    <string name="champ_dci">Substance active</string>
+    <string name="champ_dosage">Dosage</string>
+    <string name="champ_dosage_exemple">500 mg</string>
+    <string name="champ_forme">Forme</string>
+    <string name="champ_plan">Rythme</string>
+    <string name="champ_jours">Jours de prise</string>
+    <string name="champ_intervalle">Intervalle (en jours)</string>
+    <string name="champ_intervalle_aide">Ex. 2 = un jour sur deux.</string>
+    <string name="champ_cycle_on">Jours de prise</string>
+    <string name="champ_cycle_off">Jours de pause</string>
+    <string name="champ_horaires">Heures et doses</string>
+    <string name="ajouter_heure">Ajouter une heure</string>
+    <string name="retirer">Retirer</string>
+    <string name="champ_dose">Dose</string>
+    <string name="champ_repas">Avec le repas</string>
+    <string name="champ_consignes">Consigne</string>
+    <string name="champ_consignes_exemple">1 comprimé le matin</string>
+    <string name="champ_debut">Début</string>
+    <string name="champ_fin">Fin</string>
+    <string name="sans_fin">Sans date de fin</string>
+    <string name="champ_stock">En stock</string>
+    <string name="champ_stock_aide">Laisser vide pour ne pas suivre le stock.</string>
+    <string name="champ_seuil">Prévenir sous</string>
+    <string name="champ_boite">Par boîte</string>
+    <string name="champ_notes">Notes</string>
+    <string name="champ_notes_exemple">Précautions, effets à surveiller…</string>
+    <string name="champ_couleur">Couleur de repérage</string>
+    <string name="couleur_n">Couleur %1$d</string>
+    <string name="supprimer">Supprimer</string>
+    <string name="supprimer_titre">Supprimer %1$s ?</string>
+    <string name="supprimer_detail">Le médicament et l’historique de ses prises seront effacés de ce téléphone.</string>
+    <string name="choisir">Choisir</string>
+    <string name="avertissement_horaires">Horaires à confirmer avec l’ordonnance, le médecin ou le pharmacien.</string>
+
+    <!-- Catalogues -->
+    <string name="forme_comprime">Comprimé</string>
+    <string name="forme_gelule">Gélule</string>
+    <string name="forme_sirop">Sirop</string>
+    <string name="forme_gouttes">Gouttes</string>
+    <string name="forme_injection">Injection</string>
+    <string name="forme_inhalateur">Inhalateur</string>
+    <string name="forme_patch">Patch</string>
+    <string name="forme_sachet">Sachet</string>
+    <string name="forme_suppositoire">Suppositoire</string>
+    <string name="forme_creme">Crème/Pommade</string>
+    <string name="unite_comprime">cp</string>
+    <string name="unite_gelule">gél.</string>
+    <string name="unite_sirop">ml</string>
+    <string name="unite_gouttes">gttes</string>
+    <string name="unite_injection">inj.</string>
+    <string name="unite_inhalateur">bouff.</string>
+    <string name="unite_patch">patch</string>
+    <string name="unite_sachet">sach.</string>
+    <string name="unite_suppositoire">supp.</string>
+    <string name="unite_creme">appl.</string>
+    <string name="repas_peu_importe">Peu importe</string>
+    <string name="repas_avant">Avant le repas</string>
+    <string name="repas_pendant">Pendant le repas</string>
+    <string name="repas_apres">Après le repas</string>
+    <string name="repas_a_jeun">À jeun</string>
+    <string name="plan_quotidien">Tous les jours</string>
+    <string name="plan_certains_jours">Certains jours</string>
+    <string name="plan_intervalle">Tous les X jours</string>
+    <string name="plan_cycle">Par cycles</string>
+    <string name="plan_si_besoin">Si besoin (aucun rappel)</string>
+    <string name="jour_court_0">Dim</string>
+    <string name="jour_court_1">Lun</string>
+    <string name="jour_court_2">Mar</string>
+    <string name="jour_court_3">Mer</string>
+    <string name="jour_court_4">Jeu</string>
+    <string name="jour_court_5">Ven</string>
+    <string name="jour_court_6">Sam</string>
 </resources>
