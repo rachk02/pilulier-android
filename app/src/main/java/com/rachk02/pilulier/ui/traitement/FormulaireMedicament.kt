@@ -282,11 +282,10 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
             if (fin != null) TextButton(onClick = { fin = null }) { Text(stringResource(R.string.sans_fin)) }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ChampNombre(stringResource(R.string.champ_stock), stock, Modifier.weight(1f)) { stock = it }
-                ChampNombre(stringResource(R.string.champ_seuil), seuil, Modifier.weight(1f)) { seuil = it }
-                ChampNombre(stringResource(R.string.champ_boite), boite, Modifier.weight(1f)) { boite = it }
-            }
+            /* L'un sous l'autre : côte à côte, en grand texte, les libellés sont coupés. */
+            ChampNombre(stringResource(R.string.champ_stock), stock, Modifier.fillMaxWidth()) { stock = it }
+            ChampNombre(stringResource(R.string.champ_seuil), seuil, Modifier.fillMaxWidth()) { seuil = it }
+            ChampNombre(stringResource(R.string.champ_boite), boite, Modifier.fillMaxWidth()) { boite = it }
             Text(stringResource(R.string.champ_stock_aide), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
 
@@ -379,7 +378,7 @@ private val JOURS_COURTS = listOf(
 
 @Composable
 private fun ChampDate(libelle: String, valeur: LocalDate?, modifier: Modifier, ouvrir: () -> Unit) {
-    OutlinedButton(onClick = ouvrir, modifier.heightIn(min = 56.dp)) {
+    OutlinedButton(onClick = ouvrir, modifier.heightIn(min = 56.dp), shape = MaterialTheme.shapes.small) {
         Column(horizontalAlignment = Alignment.Start, modifier = Modifier.fillMaxWidth()) {
             MicroLibelle(libelle)
             Text(valeur?.let { dateCourte(it) } ?: "-", style = MaterialTheme.typography.bodyLarge)
@@ -390,7 +389,7 @@ private fun ChampDate(libelle: String, valeur: LocalDate?, modifier: Modifier, o
 @Composable
 private fun ChampNombre(libelle: String, valeur: String, modifier: Modifier, changer: (String) -> Unit) {
     OutlinedTextField(
-        valeur, changer, modifier, label = { Text(libelle, maxLines = 1) }, singleLine = true,
+        valeur, changer, modifier, label = { Text(libelle) }, singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
     )
 }

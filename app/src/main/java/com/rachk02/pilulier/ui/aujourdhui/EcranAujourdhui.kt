@@ -251,7 +251,7 @@ private fun Reglette(doses: List<Dose>, description: String) {
 }
 
 @Composable
-private fun EnteteCreneau(heure: String, repere: EtatRepere?, toutValider: (() -> Unit)?) {
+private fun EnteteCreneau(heure: String, repere: EtatRepere?, toutValider: (() -> Unit)?) = Column {
     Row(
         Modifier.fillMaxWidth().padding(top = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -274,7 +274,10 @@ private fun EnteteCreneau(heure: String, repere: EtatRepere?, toutValider: (() -
                 )
             }
         }
-        if (toutValider != null) {
+    }
+    /* Sur sa propre ligne : en grand texte, l'heure, le repère et ce bouton ne tiennent pas ensemble. */
+    if (toutValider != null) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = toutValider, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.tout_valider))
             }

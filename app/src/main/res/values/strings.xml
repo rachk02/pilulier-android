@@ -6,9 +6,9 @@
     <string name="onglet_traitement">Traitement</string>
 
     <!-- Premier lancement -->
-    <string name="pl_lead">Un carnet de prises de médicaments. Il note ce qui a été pris, et il prévient quand une prise approche.</string>
-    <string name="pl_point_sonne">Il rappelle les prises</string>
-    <string name="pl_point_sonne_detail">À l’heure prévue, prise par prise.</string>
+    <string name="pl_lead">Un carnet de prises de médicaments. Il note ce qui a été pris, et il montre ce qui reste à prendre aujourd’hui.</string>
+    <string name="pl_point_sonne">La journée en un coup d’œil</string>
+    <string name="pl_point_sonne_detail">Chaque prise à son heure, cochée quand elle est faite. Les rappels sonores viendront dans une prochaine version.</string>
     <string name="pl_point_local">Rien ne sort d’ici</string>
     <string name="pl_point_local_detail">Aucun compte, aucun serveur, aucune publicité. Tout reste sur ce téléphone.</string>
     <string name="pl_point_plusieurs">Pour plusieurs personnes</string>
