@@ -50,9 +50,10 @@ val HH_MM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 /* Les constantes relevées (suivi.js, KINDS) et la précision avec laquelle on les écrit : une balance
    dit 74,3 kg, jamais 74,28599973136235. */
-enum class TypeMesure(@StringRes val libelle: Int, val unite: String, val decimales: Int, val champs: Int) {
-    TENSION(R.string.mesure_tension, "mmHg", 0, 3),
-    GLYCEMIE(R.string.mesure_glycemie, "g/L", 2, 1),
-    POIDS(R.string.mesure_poids, "kg", 1, 1),
-    TEMPERATURE(R.string.mesure_temperature, "°C", 1, 1),
+/* [mot] est le nom court, écrit tel quel dans le bilan envoyé au proche. */
+enum class TypeMesure(@StringRes val libelle: Int, val unite: String, val decimales: Int, val champs: Int, val mot: String) {
+    TENSION(R.string.mesure_tension, "mmHg", 0, 3, "tension"),
+    GLYCEMIE(R.string.mesure_glycemie, "g/L", 2, 1, "glycémie"),
+    POIDS(R.string.mesure_poids, "kg", 1, 1, "poids"),
+    TEMPERATURE(R.string.mesure_temperature, "°C", 1, 1, "température"),
 }

@@ -75,6 +75,25 @@ data class CouleursStatut(val ok: Color, val attention: Color, val repere: Color
 
 val LocalCouleursStatut = staticCompositionLocalOf { CouleursStatut(Ok, Attention, Encre3, FiletAppuye) }
 
+/** Le réglage « Taille du texte », gardé à part : une feuille ou un dialogue s'ouvre dans sa propre
+    fenêtre, qui repart de la densité du système et doit le réappliquer (voir [Echelle]). */
+val LocalEchelleTexte = staticCompositionLocalOf { 1f }
+
+/** Un emplacement de dialogue, enveloppé dans [Echelle] : `text = echelle { ... }`. */
+fun echelle(content: @Composable () -> Unit): @Composable () -> Unit = { Echelle(content) }
+
+/** Réapplique la taille du texte de l'application dans une fenêtre à part (feuille, dialogue). */
+@Composable
+fun Echelle(content: @Composable () -> Unit) {
+    val d = LocalDensity.current
+    val e = LocalEchelleTexte.current
+    val systeme = androidx.compose.ui.platform.LocalConfiguration.current.fontScale
+    /* Si la fenêtre a déjà l'échelle de l'application, on ne la multiplie pas une seconde fois. */
+    val dejaAppliquee = kotlin.math.abs(d.fontScale - systeme * e) < 0.01f && e != 1f
+    if (dejaAppliquee) content()
+    else CompositionLocalProvider(LocalDensity provides Density(d.density, systeme * e), content = content)
+}
+
 /* Un seul rayon pour tout, tiré de la planche. */
 private val Formes = Shapes(
     extraSmall = RoundedCornerShape(Planche.rayon), small = RoundedCornerShape(Planche.rayon),
@@ -109,6 +128,7 @@ fun PilulierTheme(
             LocalCouleursStatut provides CouleursStatut(p.ok, p.attention, p.encre3, p.filetAppuye),
             LocalRippleConfiguration provides null,
             LocalDensity provides Density(d.density, d.fontScale * echelleTexte),
+            LocalEchelleTexte provides echelleTexte,
             content = content,
         )
     }

@@ -134,7 +134,7 @@ fun bilanDeLaSemaine(d: Dossier): String {
         l += ""; l += "Dernières constantes :"
         mesures.forEach {
             val jour = Instant.ofEpochMilli(it.le).atZone(d.zone).toLocalDate().format(COURTE)
-            l += "- $jour ${it.type.name.lowercase().replaceFirstChar { c -> c.titlecase() }} : ${formatMesure(it)}"
+            l += "- $jour ${it.type.mot} : ${formatMesure(it)}"
         }
     }
     l += ""; l += FILET; l += "Envoyé depuis Pilulier."

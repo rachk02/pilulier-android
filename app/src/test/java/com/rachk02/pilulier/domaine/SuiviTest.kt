@@ -123,4 +123,10 @@ class SuiviTest {
         assertEquals("1500", m.filter(Char::isDigit))
         assertTrue(m.endsWith(" FCFA"))
     }
+
+    @Test fun `le bilan de la semaine ecrit les constantes avec leurs accents`() {
+        val m = Mesure(profilId = 1, type = TypeMesure.GLYCEMIE, v1 = 1.1, le = lundi.atTime(8, 0).toInstant(zone).toEpochMilli())
+        val d = Dossier(Profil(nom = "Jean"), lundi, dosesDe(emptyList(), lundi.atTime(23, 0)), { "cp" }, mesures = listOf(m), zone = zone)
+        assertTrue(bilanDeLaSemaine(d).contains("glycémie : 1,1 g/L"))
+    }
 }

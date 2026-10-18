@@ -1,5 +1,7 @@
 package com.rachk02.pilulier.ui
 
+import com.rachk02.pilulier.ui.theme.Echelle
+import com.rachk02.pilulier.ui.theme.echelle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -141,20 +143,20 @@ fun PilulierApp(vm: PilulierViewModel) {
         val relation = stringResource(R.string.relation_moi)
         AlertDialog(
             onDismissRequest = { creationProfil = false },
-            title = { Text(stringResource(R.string.creer_profil).capitales(), style = MaterialTheme.typography.titleMedium.espace()) },
-            text = {
+            title = echelle { Text(stringResource(R.string.creer_profil).capitales(), style = MaterialTheme.typography.titleMedium.espace()) },
+            text = echelle {
                 OutlinedTextField(
                     nom, { nom = it }, Modifier.fillMaxWidth(), singleLine = true,
                     label = { Text(stringResource(R.string.pl_prenom)) },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 )
             },
-            confirmButton = {
+            confirmButton = echelle {
                 BoutonPrincipal(stringResource(R.string.pl_continuer), {
                     vm.creerProfil(nom, relation); creationProfil = false
                 }, enabled = nom.isNotBlank())
             },
-            dismissButton = { BoutonDiscret(stringResource(R.string.annuler), { creationProfil = false }) },
+            dismissButton = echelle { BoutonDiscret(stringResource(R.string.annuler), { creationProfil = false }) },
             shape = MaterialTheme.shapes.small,
         )
     }

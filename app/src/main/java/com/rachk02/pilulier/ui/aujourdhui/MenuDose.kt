@@ -1,5 +1,7 @@
 package com.rachk02.pilulier.ui.aujourdhui
 
+import com.rachk02.pilulier.ui.theme.Echelle
+import com.rachk02.pilulier.ui.theme.echelle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -92,8 +94,8 @@ fun MenuDose(dose: Dose, vm: PilulierViewModel, fermer: () -> Unit, modifier: ()
         AlertDialog(
             onDismissRequest = { choixHeure = false },
             shape = MaterialTheme.shapes.small,
-            title = { Text(stringResource(R.string.heure_reelle)) },
-            text = {
+            title = echelle { Text(stringResource(R.string.heure_reelle)) },
+            text = echelle {
                 Column {
                     Text(
                         stringResource(R.string.prevu_a, dose.med.nom, dose.heure.format(HH_MM)),
@@ -103,13 +105,13 @@ fun MenuDose(dose: Dose, vm: PilulierViewModel, fermer: () -> Unit, modifier: ()
                     TimePicker(horloge)
                 }
             },
-            confirmButton = {
+            confirmButton = echelle {
                 BoutonPrincipal(stringResource(R.string.enregistrer), {
                     vm.marquerPris(dose, LocalTime.of(horloge.hour, horloge.minute))
                     choixHeure = false; fermer()
                 })
             },
-            dismissButton = { BoutonDiscret(stringResource(R.string.annuler), { choixHeure = false }) },
+            dismissButton = echelle { BoutonDiscret(stringResource(R.string.annuler), { choixHeure = false }) },
         )
     }
 }

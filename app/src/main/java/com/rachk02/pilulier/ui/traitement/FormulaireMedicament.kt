@@ -1,5 +1,7 @@
 package com.rachk02.pilulier.ui.traitement
 
+import com.rachk02.pilulier.ui.theme.Echelle
+import com.rachk02.pilulier.ui.theme.echelle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -318,11 +320,11 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
         val horloge = rememberTimePickerState(l.heure.hour, l.heure.minute, is24Hour = true)
         AlertDialog(
             onDismissRequest = { heureEnCours = null },
-            text = { TimePicker(horloge) },
-            confirmButton = {
+            text = echelle { TimePicker(horloge) },
+            confirmButton = echelle {
                 BoutonPrincipal(stringResource(R.string.choisir), { l.heure = LocalTime.of(horloge.hour, horloge.minute); heureEnCours = null })
             },
-            dismissButton = { BoutonDiscret(stringResource(R.string.annuler), { heureEnCours = null }) },
+            dismissButton = echelle { BoutonDiscret(stringResource(R.string.annuler), { heureEnCours = null }) },
             shape = MaterialTheme.shapes.small,
         )
     }
@@ -334,7 +336,7 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
         )
         DatePickerDialog(
             onDismissRequest = { dateEnCours = null },
-            confirmButton = {
+            confirmButton = echelle {
                 BoutonPrincipal(stringResource(R.string.choisir), {
                     /* Le sélecteur rend minuit UTC : on le relit en UTC pour ne pas glisser d'un jour. */
                     val choisie = calendrier.selectedDateMillis?.let {
@@ -344,22 +346,22 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
                     dateEnCours = null
                 })
             },
-            dismissButton = { BoutonDiscret(stringResource(R.string.annuler), { dateEnCours = null }) },
+            dismissButton = echelle { BoutonDiscret(stringResource(R.string.annuler), { dateEnCours = null }) },
             shape = MaterialTheme.shapes.small,
-        ) { DatePicker(calendrier) }
+        ) { Echelle { DatePicker(calendrier) } }
     }
 
     if (confirmerSuppression && existant != null) {
         AlertDialog(
             onDismissRequest = { confirmerSuppression = false },
-            title = { Text(stringResource(R.string.supprimer_titre, existant.med.nom), style = MaterialTheme.typography.titleMedium) },
+            title = echelle { Text(stringResource(R.string.supprimer_titre, existant.med.nom), style = MaterialTheme.typography.titleMedium) },
             shape = MaterialTheme.shapes.small,
-            text = { Text(stringResource(R.string.supprimer_detail)) },
-            confirmButton = {
+            text = echelle { Text(stringResource(R.string.supprimer_detail)) },
+            confirmButton = echelle {
                 BoutonSecondaire(stringResource(R.string.supprimer),
                     { vm.supprimer(existant.med.id); confirmerSuppression = false; fermer() }, danger = true)
             },
-            dismissButton = { BoutonDiscret(stringResource(R.string.annuler), { confirmerSuppression = false }) },
+            dismissButton = echelle { BoutonDiscret(stringResource(R.string.annuler), { confirmerSuppression = false }) },
         )
     }
 }

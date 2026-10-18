@@ -54,7 +54,9 @@ import com.rachk02.pilulier.R
 import com.rachk02.pilulier.domaine.LANGUE
 import com.rachk02.pilulier.domaine.dateLongue
 import com.rachk02.pilulier.ui.theme.LocalCouleursStatut
+import com.rachk02.pilulier.ui.theme.Echelle
 import com.rachk02.pilulier.ui.theme.Planche
+import com.rachk02.pilulier.ui.theme.echelle
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
@@ -391,7 +393,7 @@ fun Feuille(
         onDismissRequest = fermer, sheetState = etat, dragHandle = null,
         shape = MaterialTheme.shapes.small, containerColor = MaterialTheme.colorScheme.background,
         tonalElevation = 0.dp,
-    ) {
+    ) { Echelle {
         Row(
             Modifier.fillMaxWidth().padding(start = Planche.marge, end = 8.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -402,8 +404,8 @@ fun Feuille(
             }
         }
         Filet()
-        contenu()
-    }
+        Column(content = contenu)
+    } }
 }
 
 /** Une puce de choix : cadre de filet, et l'encre pleine quand elle est choisie. */
@@ -499,10 +501,10 @@ fun Confirmation(
 ) {
     androidx.compose.material3.AlertDialog(
         onDismissRequest = annuler, shape = MaterialTheme.shapes.small,
-        title = { Text(titre, style = MaterialTheme.typography.titleMedium) },
-        text = { Text(message, style = MaterialTheme.typography.bodyMedium) },
-        confirmButton = { if (danger) BoutonSecondaire(ok, confirmer, danger = true) else BoutonPrincipal(ok, confirmer) },
-        dismissButton = { BoutonDiscret(stringResource(R.string.annuler), annuler) },
+        title = echelle { Text(titre, style = MaterialTheme.typography.titleMedium) },
+        text = echelle { Text(message, style = MaterialTheme.typography.bodyMedium) },
+        confirmButton = echelle { if (danger) BoutonSecondaire(ok, confirmer, danger = true) else BoutonPrincipal(ok, confirmer) },
+        dismissButton = echelle { BoutonDiscret(stringResource(R.string.annuler), annuler) },
     )
 }
 
