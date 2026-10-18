@@ -1,9 +1,374 @@
 package com.rachk02.pilulier.ui.suivi
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.rachk02.pilulier.R
+import com.rachk02.pilulier.domaine.DRAPEAUX_ROUGES
+import com.rachk02.pilulier.domaine.Dossier
+import com.rachk02.pilulier.domaine.SymptomeConnu
+import com.rachk02.pilulier.domaine.TypeMesure
+import com.rachk02.pilulier.domaine.bilanDeLaSemaine
+import com.rachk02.pilulier.domaine.bulletinDuJour
+import com.rachk02.pilulier.domaine.dateCourte
+import com.rachk02.pilulier.domaine.formatDose
+import com.rachk02.pilulier.domaine.formatMesure
+import com.rachk02.pilulier.domaine.libelleSymptome
+import com.rachk02.pilulier.domaine.suspects
+import com.rachk02.pilulier.donnees.Mesure
+import com.rachk02.pilulier.ui.BoutonPrincipal
+import com.rachk02.pilulier.ui.BoutonSecondaire
+import com.rachk02.pilulier.ui.Choix
+import com.rachk02.pilulier.ui.Confirmation
 import com.rachk02.pilulier.ui.EtatApp
+import com.rachk02.pilulier.ui.Filet
+import com.rachk02.pilulier.ui.LigneReglage
+import com.rachk02.pilulier.ui.MicroLibelle
 import com.rachk02.pilulier.ui.PilulierViewModel
+import com.rachk02.pilulier.ui.Valeur
+import com.rachk02.pilulier.ui.cadre
+import com.rachk02.pilulier.ui.capitales
+import com.rachk02.pilulier.ui.espace
+import com.rachk02.pilulier.ui.theme.LocalCouleursStatut
+import com.rachk02.pilulier.ui.theme.Planche
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+/* L'onglet Suivi (suivi.js) : l'observance dans le temps, les constantes, le ressenti, le stock, et les
+   nouvelles à donner. Le rapport du médecin et la fiche d'urgence viendront avec l'impression. */
+
+private sealed interface Feuille {
+    data object Releve : Feuille
+    data class Ressenti(val s: SymptomeConnu) : Feuille
+    data object TousRessentis : Feuille
+    data object Historique : Feuille
+    data object Pharmacie : Feuille
+    data class Bulletin(val texte: String) : Feuille
+}
+
+private fun jourDe(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun EcranSuivi(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues) {
+    val profil = etat.profil ?: return
+    val s = etat.suivi
+    val o = s.observance
+    val contexte = LocalContext.current
+    val repere = LocalCouleursStatut.current.repere
+    var feuille by remember { mutableStateOf<Feuille?>(null) }
+    var aSupprimer by remember { mutableStateOf<Mesure?>(null) }
+    val meds = etat.traitement.map { it.med }
+    val dossier = Dossier(profil, etat.maintenant.toLocalDate(), etat.dosesDe, { contexte.getString(it.unite) },
+        etat.symptomes, etat.mesures, s.stocks, etat.serie)
+
+    LazyColumn(
+        contentPadding = PaddingValues(
+            start = Planche.marge, end = Planche.marge, top = padding.calculateTopPadding() + Planche.marge,
+            bottom = padding.calculateBottomPadding() + 32.dp,
+        ),
+        verticalArrangement = Arrangement.spacedBy(Planche.espace),
+    ) {
+        /* ------------------------------------------------------ OBSERVANCE */
+        item {
+            val periode = stringResource(R.string.suivi_n_jours, s.periode)
+            /* Tant que rien n'est jugé, un « - » en grand ne dit rien : on compte ce qui est prévu. */
+            CarteGraphique(
+                stringResource(R.string.suivi_observance), periode,
+                valeur = o.taux?.let { "$it%" } ?: s.prevues.toString(),
+                unite = stringResource(if (o.taux == null) R.string.suivi_prises_prevues else R.string.suivi_des_prises),
+                gauche = stringResource(R.string.suivi_une_gelule),
+                droite = when {
+                    o.total == 0 -> stringResource(R.string.suivi_rien_juge)
+                    o.oubliees > 0 -> pluralStringResource(R.plurals.suivi_oubliees, o.oubliees, o.oubliees)
+                    else -> stringResource(R.string.suivi_rien_oublie)
+                },
+            ) {
+                Gelules(s.serie, stringResource(R.string.suivi_gelules_desc, s.periode,
+                    s.serie.joinToString(", ") { j -> j.taux?.let { "$it%" } ?: "-" }))
+            }
+        }
+        item {
+            CarteGraphique(
+                stringResource(R.string.suivi_repartition), stringResource(R.string.suivi_n_jours, s.periode),
+                gauche = stringResource(R.string.suivi_matieres),
+                droite = if (o.total > 0) stringResource(R.string.suivi_jugees, o.total) else stringResource(R.string.suivi_rien_juge),
+            ) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically) {
+                    AnneauFendu(o.prises, o.oubliees, o.sautees, stringResource(R.string.suivi_anneau_desc, o.prises, o.oubliees, o.sautees))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Compte(o.prises, stringResource(R.string.suivi_validees))
+                        Compte(o.oubliees, stringResource(R.string.suivi_oubliees_mot))
+                        Compte(o.sautees, stringResource(R.string.suivi_sautees_mot))
+                    }
+                }
+            }
+        }
+        /* Deux carnets à 100 % ne se ressemblent pas : l'un prend à l'heure, l'autre trois heures après. */
+        if (s.ecarts.size >= 3) item {
+            val median = s.ecarts.map { it.minutes }.sorted()[s.ecarts.size / 2]
+            val texte = (if (median > 0) "+" else "") + median
+            CarteGraphique(
+                stringResource(R.string.suivi_ponctualite), stringResource(R.string.suivi_prises_validees_n, s.ecarts.size),
+                valeur = texte, unite = stringResource(R.string.suivi_ecart_median),
+                gauche = stringResource(R.string.suivi_heure_abscisse), droite = stringResource(R.string.suivi_bande),
+            ) {
+                Nuage(s.ecarts.mapIndexed { i, e -> Point(e.heure, e.minutes.toDouble(), i == s.ecarts.lastIndex) },
+                    5.0..24.0, -15.0..15.0, stringResource(R.string.suivi_ponctualite_desc, texte))
+            }
+        }
+        item {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(7, 14, 30, 90).forEach { n -> Choix(s.periode == n, stringResource(R.string.suivi_n_jours, n)) { vm.changerPeriode(n) } }
+            }
+        }
+
+        /* ----------------------------------------------- PAR MÉDICAMENT */
+        if (s.parMedicament.isNotEmpty()) item {
+            Titre(stringResource(R.string.suivi_par_medicament))
+            Column(Modifier.fillMaxWidth().cadre()) {
+                s.parMedicament.forEachIndexed { i, x ->
+                    if (i > 0) Filet()
+                    LigneReglage(x.med.nom, stringResource(R.string.suivi_prises_sur, x.prises, x.total), x.med.forme.icone) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Jauge(x.taux / 100f, when {
+                                x.taux >= 90 -> LocalCouleursStatut.current.ok
+                                x.taux >= 70 -> LocalCouleursStatut.current.attention
+                                else -> MaterialTheme.colorScheme.error
+                            })
+                            Spacer(Modifier.width(10.dp))
+                            Text("${x.taux}%", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+            }
+        }
+
+        /* ---------------------------------------------------- CONSTANTES */
+        item {
+            FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                Titre(stringResource(R.string.suivi_constantes), Modifier.padding(end = 12.dp))
+                BoutonPrincipal(stringResource(R.string.suivi_relever), { feuille = Feuille.Releve }, icone = R.drawable.ic_ajouter)
+            }
+        }
+        val recents = etat.mesures.take(12)
+        if (recents.isEmpty()) item {
+            Text(stringResource(R.string.suivi_aucun_releve), style = MaterialTheme.typography.bodyMedium, color = repere,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().cadre().padding(20.dp))
+        } else {
+            item {
+                /* La dernière valeur de chaque grandeur, et son fil sur les derniers relevés. */
+                val derniers = etat.mesures.groupBy { it.type }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    derniers.forEach { (type, l) ->
+                        Column(Modifier.cadre().padding(14.dp)) {
+                            Text(formatMesure(l.first()), style = MaterialTheme.typography.titleLarge)
+                            MicroLibelle("${stringResource(type.libelle)} · ${dateCourte(jourDe(l.first().le))}")
+                            val fil = l.take(12).reversed().map { it.v1 }
+                            if (fil.size >= 2) Fil(fil, Modifier.padding(top = 8.dp))
+                        }
+                    }
+                }
+            }
+            /* Moins de trois relevés, pas de courbe : elle ferait croire à une tendance. */
+            val tension = etat.mesures.filter { it.type == TypeMesure.TENSION }.take(14).reversed()
+            if (tension.size >= 3) {
+                val basses = tension.mapNotNull { it.v2 }
+                item {
+                    val der = tension.last()
+                    CarteGraphique(
+                        stringResource(R.string.suivi_tension), stringResource(R.string.suivi_releves, tension.size),
+                        valeur = formatMesure(der).substringBefore(" ·"), unite = "mmHg",
+                        gauche = stringResource(if (basses.size == tension.size) R.string.suivi_haute_basse else R.string.suivi_systolique),
+                        droite = stringResource(R.string.suivi_depuis, dateCourte(jourDe(tension.first().le))),
+                    ) {
+                        Courbe(if (basses.size == tension.size) listOf(tension.map { it.v1 }, basses) else listOf(tension.map { it.v1 }),
+                            stringResource(R.string.suivi_tension_desc, tension.size, formatMesure(der)))
+                    }
+                }
+                if (basses.size >= 3) item {
+                    val couples = tension.filter { it.v2 != null }
+                    CarteGraphique(
+                        stringResource(R.string.suivi_haute_basse), stringResource(R.string.suivi_un_point),
+                        gauche = stringResource(R.string.suivi_zone), droite = stringResource(R.string.suivi_dernier_plein),
+                    ) {
+                        Nuage(couples.mapIndexed { i, m -> Point(m.v1, m.v2!!, i == couples.lastIndex) },
+                            100.0..140.0, 60.0..90.0, stringResource(R.string.suivi_tension_desc, couples.size, formatMesure(couples.last())),
+                            hauteur = 200.dp)
+                    }
+                }
+            }
+            item {
+                Column(Modifier.fillMaxWidth().cadre()) {
+                    recents.forEachIndexed { i, m ->
+                        if (i > 0) Filet()
+                        LigneReglage(formatMesure(m),
+                            "${stringResource(m.type.libelle)} · ${dateCourte(jourDe(m.le))}" + if (m.note.isNotBlank()) " · ${m.note}" else "",
+                            if (m.type == TypeMesure.TENSION) R.drawable.ic_coeur else R.drawable.ic_onglet_suivi) {
+                            com.rachk02.pilulier.ui.BoutonCase(R.drawable.ic_supprimer, stringResource(R.string.supprimer), { aSupprimer = m })
+                        }
+                    }
+                }
+            }
+        }
+
+        /* ------------------------------------------------------ RESSENTI */
+        item {
+            FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                Titre(stringResource(R.string.suivi_ressenti), Modifier.padding(end = 12.dp))
+                BoutonSecondaire(stringResource(R.string.suivi_historique), { feuille = Feuille.Historique })
+            }
+        }
+        item {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                s.surveilles.forEach { sy -> BoutonRessenti(sy.libelle, sy.cle in DRAPEAUX_ROUGES) { feuille = Feuille.Ressenti(sy) } }
+                BoutonRessenti(stringResource(R.string.suivi_autre_chose), false) { feuille = Feuille.TousRessentis }
+            }
+            Text(stringResource(R.string.suivi_une_tape), style = MaterialTheme.typography.bodySmall, color = repere,
+                modifier = Modifier.padding(top = 8.dp))
+        }
+        if (s.ressenti30.isNotEmpty()) item {
+            Column(Modifier.fillMaxWidth().cadre()) {
+                s.ressenti30.take(6).forEachIndexed { i, b ->
+                    if (i > 0) Filet()
+                    val qui = suspects(b.cle, meds)
+                    LigneReglage(libelleSymptome(b.cle),
+                        stringResource(R.string.suivi_fois, b.fois, dateCourte(jourDe(b.dernier))) +
+                            if (qui.isNotEmpty()) " · " + stringResource(R.string.suivi_peut_venir, qui.joinToString(", ") { it.med.nom }) else "",
+                        if (b.cle in DRAPEAUX_ROUGES) R.drawable.ic_alerte else R.drawable.ic_info) {
+                        Text(b.fois.toString(), style = MaterialTheme.typography.titleLarge)
+                    }
+                }
+            }
+        }
+
+        /* ------------------------------------------------- RENOUVELLEMENT */
+        if (s.stocks.isNotEmpty()) {
+            item {
+                FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                    Titre(stringResource(R.string.suivi_stock), Modifier.padding(end = 12.dp))
+                    BoutonPrincipal(stringResource(R.string.suivi_liste), { feuille = Feuille.Pharmacie }, icone = R.drawable.ic_partager)
+                }
+            }
+            item {
+                Column(Modifier.fillMaxWidth().cadre()) {
+                    s.stocks.forEachIndexed { i, x ->
+                        if (i > 0) Filet()
+                        val unite = stringResource(x.med.forme.unite)
+                        LigneReglage(x.med.nom, stringResource(R.string.suivi_stock_ligne, formatDose(x.med.stock ?: 0.0), unite, formatDose(x.parJour)),
+                            if (x.urgent) R.drawable.ic_alerte else R.drawable.ic_boite) {
+                            Valeur(x.restants?.let { stringResource(R.string.suivi_jours_court, it) } ?: "-")
+                        }
+                    }
+                }
+            }
+        }
+
+        /* ------------------------------------------------------ NOUVELLES */
+        item {
+            Titre(stringResource(R.string.suivi_nouvelles), Modifier.padding(top = 12.dp))
+            Column(Modifier.fillMaxWidth().cadre().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.suivi_envoyer_a, etat.reglages.procheNom.ifBlank { stringResource(R.string.suivi_un_proche) }),
+                    style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.suivi_nouvelles_detail), style = MaterialTheme.typography.bodySmall, color = repere)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    BoutonSecondaire(stringResource(R.string.jour_aujourdhui), { feuille = Feuille.Bulletin(bulletinDuJour(dossier)) }, Modifier.weight(1f))
+                    BoutonSecondaire(stringResource(R.string.suivi_semaine), { feuille = Feuille.Bulletin(bilanDeLaSemaine(dossier)) }, Modifier.weight(1f))
+                }
+            }
+        }
+    }
+
+    when (val f = feuille) {
+        Feuille.Releve -> FeuilleReleve(profil.id, vm) { feuille = null }
+        is Feuille.Ressenti -> FeuilleRessenti(f.s, profil, meds, vm) { feuille = null }
+        Feuille.TousRessentis -> FeuilleTousRessentis({ feuille = Feuille.Ressenti(it) }) { feuille = null }
+        Feuille.Historique -> FeuilleHistorique(etat.symptomes, vm) { feuille = null }
+        Feuille.Pharmacie -> FeuillePharmacie(dossier, s.stocks, etat.reglages.devise, vm) { feuille = null }
+        is Feuille.Bulletin -> FeuilleBulletin(f.texte, etat.reglages.procheTel, vm) { feuille = null }
+        null -> Unit
+    }
+    aSupprimer?.let { m ->
+        Confirmation(stringResource(R.string.suivi_supprimer_releve),
+            stringResource(R.string.suivi_supprimer_releve_detail, stringResource(m.type.libelle), formatMesure(m)),
+            stringResource(R.string.supprimer), danger = true,
+            confirmer = { vm.supprimerMesure(m.id); aSupprimer = null }, annuler = { aSupprimer = null })
+    }
+}
 
 @Composable
-fun EcranSuivi(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues) = Unit
+private fun Titre(t: String, modifier: Modifier = Modifier) =
+    Text(t.capitales(), style = MaterialTheme.typography.labelLarge.espace(), modifier = modifier.padding(bottom = 4.dp))
+
+@Composable
+private fun Compte(n: Int, mot: String) {
+    Row(verticalAlignment = Alignment.Bottom) {
+        Text(n.toString(), style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.width(8.dp))
+        Text(mot, style = MaterialTheme.typography.bodyLarge, color = LocalCouleursStatut.current.repere)
+    }
+}
+
+/** Une jauge courte, remplie à proportion. */
+@Composable
+fun Jauge(part: Float, couleur: androidx.compose.ui.graphics.Color, largeur: androidx.compose.ui.unit.Dp = 72.dp) {
+    Box(Modifier.width(largeur).height(10.dp).border(Planche.filet, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)) {
+        Box(Modifier.fillMaxWidth(part.coerceIn(0f, 1f)).fillMaxHeight().background(couleur, MaterialTheme.shapes.small))
+    }
+}
+
+@Composable
+private fun BoutonRessenti(texte: String, rouge: Boolean, surClic: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    Box(
+        Modifier.heightIn(min = Planche.cible).cadre(if (rouge) c.error else c.outline)
+            .clickable(role = Role.Button, onClick = surClic).padding(horizontal = 14.dp, vertical = 12.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (rouge) {
+                Icon(painterResource(R.drawable.ic_alerte), null, tint = c.error, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(texte, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}

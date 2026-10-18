@@ -100,7 +100,7 @@ class SuiviTest {
             symptomes = listOf(Symptome(profilId = 1, cle = "vertiges", le = lundi.atTime(10, 0).toInstant(zone).toEpochMilli())),
             zone = zone)
         val t = bulletinDuJour(d)
-        assertFalse(t.contains('—'))
+        assertFalse(t.contains(0x2014.toChar()))
         assertTrue(t.contains("Prises validées : 1 / 3"))
         assertTrue(t.contains("Oubliées : 1"))
         assertTrue(t.contains("(pris à 08:05)"))
@@ -113,7 +113,7 @@ class SuiviTest {
     @Test fun `bilan de la semaine et liste pharmacie`() {
         val d = Dossier(Profil(nom = "Jean"), lundi, dosesDe(emptyList(), lundi.atTime(23, 0)), { "cp" }, zone = zone)
         val s = bilanDeLaSemaine(d)
-        assertFalse(s.contains('—'))
+        assertFalse(s.contains(0x2014.toChar()))
         assertTrue(s.contains("Observance : 0%"))
         assertTrue(s.contains("Le plus souvent oublié"))
         val vide = listePourLaPharmacie(d, ListePharmacie(emptyList(), 0.0, 30), "FCFA")

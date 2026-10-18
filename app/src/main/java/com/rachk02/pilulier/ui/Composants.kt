@@ -452,11 +452,15 @@ fun LigneReglage(
             Icon(painterResource(icone), null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(14.dp))
         }
+        /* En grand texte, la valeur de droite passe sous le texte : à côté, elle l'écraserait. */
+        val dessous = droite != null && grandTexte()
         Column(Modifier.weight(1f)) {
             Text(titre, style = MaterialTheme.typography.titleSmall)
             sousTitre?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = repere, modifier = Modifier.padding(top = 2.dp)) }
+            if (dessous) Box(Modifier.padding(top = 8.dp)) { droite!!() }
         }
-        if (droite != null) {
+        if (dessous) Unit
+        else if (droite != null) {
             Spacer(Modifier.width(12.dp))
             droite()
         } else if (surClic != null) {

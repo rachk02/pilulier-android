@@ -108,7 +108,7 @@ fun EcranAujourdhui(
         if (enRetard > 0 && etat.estAujourdhui) item {
             Bandeau(
                 titre = pluralStringResource(R.plurals.prises_en_retard, enRetard, enRetard),
-                detail = stringResource(R.string.en_retard_detail),
+                detail = pluralStringResource(R.plurals.en_retard_detail, enRetard),
                 grave = true, icone = R.drawable.ic_heure,
             )
         }
