@@ -23,3 +23,18 @@ keystore.properties
 
 # Projet de référence (ancien Pilulier, dépôt git à part) : jamais versionné ici
 /old_pilulier/
+
+# Réglages d'Android Studio propres à chaque machine
+/.idea/
+
+# Sorties de compilation
+*.apk
+*.aab
+/app/release/
+/app/debug/
+
+# Secrets supplémentaires
+.env
+*.env
+google-services.json
+relais.properties
