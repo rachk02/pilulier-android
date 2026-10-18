@@ -2,6 +2,20 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Chaque permission sert à une chose précise et une seule ; si tu en ajoutes une, écris pourquoi. -->
+    <!-- Sonner à l'heure exacte, même téléphone endormi : la raison d'être de l'application native. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Afficher la notification de prise (Android 13 et après). Sans elle, rien ne se voit ni ne s'entend. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Ouvrir l'écran de rappel par-dessus tout, téléphone verrouillé : depuis Android 10, c'est le seul
+         moyen ; un démarrage d'activité depuis l'arrière-plan est ignoré sans un mot. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- Réarmer les rappels après un redémarrage du téléphone. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Vibrer avec la sonnerie. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <application
         android:name=".PilulierApplication"
         android:allowBackup="false"
@@ -24,6 +38,28 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- L'écran de rappel : à part de l'application, pour ne montrer que le créneau par-dessus l'écran
+             verrouillé. Hors des applications récentes, dans sa propre tâche. -->
+        <activity
+            android:name=".rappels.ActiviteAlarme"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:taskAffinity="com.rachk02.pilulier.alarme"
+            android:theme="@style/Theme.Pilulier" />
+
+        <receiver android:name=".rappels.RecepteurAlarme" android:exported="false" />
+        <receiver android:name=".rappels.RecepteurAction" android:exported="false" />
+        <receiver android:name=".rappels.RecepteurDemarrage" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

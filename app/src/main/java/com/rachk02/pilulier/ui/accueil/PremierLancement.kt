@@ -158,6 +158,9 @@ fun PremierLancement(vm: PilulierViewModel, ouvrirFormulaire: () -> Unit) {
                 Pas.FIN -> {
                     Titre(stringResource(R.string.pl_fin_titre))
                     Lead(stringResource(R.string.pl_fin_rappels))
+                    Column(Modifier.fillMaxWidth().cadre()) {
+                        com.rachk02.pilulier.ui.reglages.LignesRappels(com.rachk02.pilulier.ui.reglages.etatRappels())
+                    }
                     Text(stringResource(R.string.pl_avertissement), style = MaterialTheme.typography.bodyMedium,
                         color = LocalCouleursStatut.current.repere)
                 }

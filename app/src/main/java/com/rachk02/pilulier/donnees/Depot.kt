@@ -1,6 +1,7 @@
 package com.rachk02.pilulier.donnees
 
 import androidx.room.withTransaction
+import com.rachk02.pilulier.domaine.Carnets
 import com.rachk02.pilulier.domaine.Dose
 import com.rachk02.pilulier.domaine.StatutEnregistre
 import com.rachk02.pilulier.domaine.deltaStock
@@ -80,6 +81,20 @@ class Depot(private val base: BaseDePilulier) {
     fun prises(profilId: Long) = base.prises().observer(profilId)
 
     suspend fun regler(cle: String, valeur: String) = base.reglages().ecrire(Reglage(cle, valeur))
+
+    /* ------------------------------------------------------------- RAPPELS */
+
+    /** Tous les carnets à la fois : les rappels sonnent pour chaque profil, pas seulement celui ouvert. */
+    suspend fun carnets(): Carnets {
+        val c = base.copie()
+        return Carnets(c.profils(), c.medicaments(), c.plans(), c.prises(), Reglages.depuis(c.reglages()).fenetreMinutes)
+    }
+
+    suspend fun reglagesActuels(): Reglages = Reglages.depuis(base.copie().reglages())
+
+    /** Émet à chaque écriture qui peut changer un horaire : le réarmement s'y accroche, en un seul endroit. */
+    fun changements(): Flow<Set<String>> =
+        base.invalidationTracker.createFlow("profils", "medicaments", "plans", "prises", "reglages")
 
     /* --------------------------------------------------------------- PROFILS */
 

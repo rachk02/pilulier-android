@@ -10,9 +10,9 @@
     <string name="titre_calendrier">Calendrier</string>
 
     <!-- Premier lancement -->
-    <string name="pl_lead">Un carnet de prises de médicaments. Il note ce qui a été pris, et il montre ce qui reste à prendre aujourd’hui.</string>
-    <string name="pl_point_sonne">La journée en un coup d’œil</string>
-    <string name="pl_point_sonne_detail">Chaque prise à son heure, cochée quand elle est faite. Les rappels sonores viendront dans une prochaine version.</string>
+    <string name="pl_lead">Un carnet de prises de médicaments. Il sonne à l’heure, il note ce qui a été pris, et il le dit à un proche si on le lui demande.</string>
+    <string name="pl_point_sonne">Il sonne</string>
+    <string name="pl_point_sonne_detail">Avec la sonnerie de réveil du téléphone, même verrouillé, même écran éteint.</string>
     <string name="pl_point_local">Rien ne sort d’ici</string>
     <string name="pl_point_local_detail">Aucun compte, aucun serveur, aucune publicité. Tout reste sur ce téléphone.</string>
     <string name="pl_point_plusieurs">Pour plusieurs personnes</string>
@@ -40,8 +40,8 @@
     <string name="pl_quels_exemples">Quels exemples ?</string>
     <string name="pl_quels_exemples_lead">Ils seront ajoutés au carnet de %1$s, avec leurs horaires. Décochez ce que vous ne voulez pas.</string>
     <string name="pl_ajouter_carnet">Ajouter au carnet</string>
-    <string name="pl_fin_titre">Avant de commencer</string>
-    <string name="pl_fin_rappels">Les rappels sonores arrivent dans une prochaine version. En attendant, l’écran du jour dit ce qui est à prendre.</string>
+    <string name="pl_fin_titre">Pour que ça sonne vraiment</string>
+    <string name="pl_fin_rappels">L’application pose de vraies alarmes, comme le réveil du téléphone. Trois réglages d’Android peuvent malgré tout les faire taire.</string>
     <string name="pl_avertissement">Cette application aide à ne rien oublier. Elle ne remplace ni l’ordonnance, ni l’avis du médecin ou du pharmacien.</string>
     <string name="pl_cest_parti">C’est parti</string>
     <string name="relation_moi">Moi</string>
@@ -219,7 +219,25 @@
     <string name="reg_fenetre">Fenêtre de rappel</string>
     <string name="reg_fenetre_detail">Au-delà, la prise est comptée comme oubliée</string>
     <string name="reg_minutes">%1$d min</string>
-    <string name="reg_rappels_a_venir">Sonnerie, voix et alarmes du téléphone arrivent avec les rappels sonores.</string>
+    <string name="reg_rappels_systeme">Rappels du système</string>
+    <string name="sys_actif">actif</string>
+    <string name="sys_autoriser">Autoriser</string>
+    <string name="sys_notifications">Notifications</string>
+    <string name="sys_notifications_ok">Autorisées. Le rappel s’affiche et sonne.</string>
+    <string name="sys_notifications_non">Refusées. Sans elles, aucun rappel ne se voit ni ne s’entend.</string>
+    <string name="sys_exacte">Alarme exacte</string>
+    <string name="sys_exacte_ok">Autorisée. Les prises sonnent à l’heure, même téléphone verrouillé.</string>
+    <string name="sys_exacte_non">Refusée. Android regroupe les réveils : un rappel de 8 h peut arriver plus tard.</string>
+    <string name="sys_plein_ecran">Écran de rappel plein format</string>
+    <string name="sys_plein_ecran_ok">Autorisé. Le rappel s’ouvre en grand, même téléphone verrouillé.</string>
+    <string name="sys_plein_ecran_non">Refusé. Seule une notification arrivera : il faudra l’ouvrir pour voir le rappel.</string>
+    <string name="sys_tester">Tester l’alarme</string>
+    <string name="sys_tester_detail">Fait sonner tout de suite le prochain créneau, par le vrai chemin du rappel</string>
+    <string name="sys_tester_sans_notif">Autorisez d’abord les notifications.</string>
+    <string name="sys_tester_rien">Aucune prise à venir pour l’essai.</string>
+    <string name="sys_bandeau">Les rappels risquent de ne pas sonner</string>
+    <string name="sys_bandeau_detail">Un réglage d’Android les bloque. Ouvrez les réglages pour le corriger.</string>
+    <string name="sys_regler">Régler</string>
     <string name="reg_proche">Le proche qui suit</string>
     <string name="reg_proche_nom">Nom</string>
     <string name="reg_proche_tel">Numéro WhatsApp</string>
@@ -383,6 +401,17 @@
     <string name="marque_saute">sauté</string>
     <string name="marque_a_venir">à venir</string>
     <string name="suivi_rien_ouvert">Aucune application n’a pu s’ouvrir pour cet envoi.</string>
+
+    <!-- Rappels -->
+    <string name="canal_rappels">Rappels de prise</string>
+    <string name="canal_rappels_desc">Sonne à l’heure de chaque prise, avec la sonnerie de réveil du téléphone.</string>
+    <string name="rappel_titre">%1$s · %2$s</string>
+    <string name="rappel_tout_pris">Tout pris</string>
+    <string name="rappel_tout_pris_n">Tout pris (%1$d)</string>
+    <string name="rappel_plus_tard">Plus tard</string>
+    <string name="rappel_me_rappeler">Me rappeler dans %1$d min</string>
+    <string name="rappel_c_est_l_heure_de">C’est l’heure · %1$s</string>
+    <string name="rappel_une_partie">Appuyez sur un médicament pour n’en valider qu’une partie.</string>
 
     <!-- Catalogues -->
     <string name="mesure_tension">Tension artérielle</string>

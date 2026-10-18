@@ -81,8 +81,10 @@ fun EcranAujourdhui(
     ajouterMedicament: () -> Unit,
     modifierMedicament: (Long) -> Unit,
     voirTraitement: () -> Unit,
+    voirReglages: () -> Unit = {},
 ) {
     var menu by remember { mutableStateOf<Dose?>(null) }
+    val rappels = com.rachk02.pilulier.ui.reglages.etatRappels()
 
     LazyColumn(
         contentPadding = PaddingValues(
@@ -92,6 +94,12 @@ fun EcranAujourdhui(
         verticalArrangement = Arrangement.spacedBy(Planche.espace),
     ) {
         item { PanneauDuJour(etat, vm) }
+
+        /* Un rappel qui ne sonnera pas sans le dire est la pire panne : on le dit ici, en tête. */
+        if (!rappels.complet) item {
+            Bandeau(stringResource(R.string.sys_bandeau), stringResource(R.string.sys_bandeau_detail), grave = true,
+                icone = R.drawable.ic_cloche, action = stringResource(R.string.sys_regler), surAction = voirReglages)
+        }
 
         val bas = etat.stocksBas
         if (bas.isNotEmpty()) item {

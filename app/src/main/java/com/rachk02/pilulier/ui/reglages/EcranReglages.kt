@@ -126,11 +126,9 @@ fun EcranReglages(
             Section(stringResource(R.string.reg_rappels)) {
                 LigneReglage(stringResource(R.string.reg_fenetre), stringResource(R.string.reg_fenetre_detail), R.drawable.ic_heure,
                     { choix = Choix.FENETRE }) { Valeur(stringResource(R.string.reg_minutes, r.fenetreMinutes.toInt())) }
-                Filet()
-                Text(stringResource(R.string.reg_rappels_a_venir), style = MaterialTheme.typography.bodySmall,
-                    color = LocalCouleursStatut.current.repere, modifier = Modifier.padding(Planche.marge))
             }
         }
+        item { Section(stringResource(R.string.reg_rappels_systeme)) { SectionRappelsSysteme(vm) } }
         item { SectionProche(r, vm, allerAuSuivi) }
         item {
             Section(stringResource(R.string.reg_traitement)) {
