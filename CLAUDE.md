@@ -12,9 +12,9 @@ traitements par jour, avec un proche qui veille à distance. C'est la **réécri
   ce que fait l'ancien : `old_pilulier/CLAUDE.md` (règles et carte du code), `old_pilulier/reference/INDEX.md`
   (captures de chaque écran et de chaque sortie), puis le module concerné dans `old_pilulier/public/js/`.
 - **Lecture seule.** Ne jamais modifier, déplacer ni supprimer quoi que ce soit dans `old_pilulier/`.
-- **Exclu de ce dépôt** (`.gitignore`) : c'est un dépôt git à part (`rachk02/pilulier`, privé) dont l'historique
-  contient des données de santé réelles. Ne jamais l'ajouter à ce dépôt, ni en sous-module, ni copier son
-  historique ; ne jamais reprendre dans ce dépôt un nom, un numéro ou une ordonnance réels qui s'y trouveraient.
+- **Exclu de ce dépôt** (`.gitignore`) : c'est un simple dossier, sans suivi git (son historique reste sur le
+  dépôt privé `rachk02/pilulier`, qui contient des données de santé réelles). Ne jamais l'ajouter à ce dépôt ;
+  ne jamais reprendre dans ce dépôt un nom, un numéro ou une ordonnance réels qui s'y trouveraient.
 - Ce qui ne se transpose pas : le « zéro dépendance », la WebView, le pont JavaScript, le service worker,
   Vercel. Le natif utilise AndroidX et Compose ; versions des dépendances dans `gradle/libs.versions.toml`.
 
