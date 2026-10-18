@@ -13,6 +13,8 @@ import com.rachk02.pilulier.donnees.Profil
 import com.rachk02.pilulier.donnees.Reglages
 import com.rachk02.pilulier.domaine.Dose
 import com.rachk02.pilulier.domaine.Groupe
+import com.rachk02.pilulier.domaine.Observance
+import com.rachk02.pilulier.domaine.observance
 import com.rachk02.pilulier.domaine.Prochaine
 import com.rachk02.pilulier.domaine.Repere
 import com.rachk02.pilulier.domaine.Statut
@@ -65,6 +67,9 @@ data class EtatApp(
     val serie: Int,
     val traitement: List<LigneTraitement>,
     val plans: List<Plan>,
+    /** Les prises de n'importe quel jour, pour le calendrier. */
+    val dosesDe: (LocalDate) -> List<Dose>,
+    val observance30: Observance,
 ) {
     val estAujourdhui: Boolean get() = date == maintenant.toLocalDate()
     val stocksBas: List<Medicament> get() = traitement.filter { it.stockBas }.map { it.med }
@@ -124,13 +129,14 @@ class PilulierViewModel(private val depot: Depot) : ViewModel() {
             date = date, maintenant = maintenant, doses = doses, groupes = groupes,
             repere = if (estAujourdhui) repereDuJour(groupes) else null,
             prochaine = if (estAujourdhui) prochaineDose((0L..2L).map { dosesDe(aujourdhui.plusDays(it)) }, maintenant) else null,
-            serie = if (estAujourdhui && doses.isNotEmpty() && doses.all { it.statut == Statut.PRIS })
-                serieSansOubli(aujourdhui, dosesDe) else 0,
+            serie = serieSansOubli(aujourdhui, dosesDe),
             traitement = d.meds.filter { !it.archive }.map { m ->
                 val pl = plansParMed[m.id].orEmpty().filter { it.actif }
                 LigneTraitement(m, pl, joursRestants(m, pl), stockBas(m, pl))
             },
             plans = d.plans,
+            dosesDe = dosesDe,
+            observance30 = observance(aujourdhui, 30, dosesDe),
         )
     }
 

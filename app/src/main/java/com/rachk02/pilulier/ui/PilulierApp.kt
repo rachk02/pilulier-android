@@ -33,6 +33,7 @@ import com.rachk02.pilulier.R
 import com.rachk02.pilulier.ui.theme.Planche
 import com.rachk02.pilulier.ui.accueil.PremierLancement
 import com.rachk02.pilulier.ui.aujourdhui.EcranAujourdhui
+import com.rachk02.pilulier.ui.calendrier.EcranCalendrier
 import com.rachk02.pilulier.ui.traitement.EcranTraitement
 import com.rachk02.pilulier.ui.traitement.FormulaireMedicament
 
@@ -74,9 +75,11 @@ fun PilulierApp(vm: PilulierViewModel) {
 
     val onglets = listOf(
         Onglet(R.drawable.ic_onglet_jour, stringResource(R.string.onglet_jour)),
+        Onglet(R.drawable.ic_onglet_mois, stringResource(R.string.onglet_mois)),
         Onglet(R.drawable.ic_comprime, stringResource(R.string.onglet_medic)),
     )
-    val titres = listOf(stringResource(R.string.onglet_aujourdhui), stringResource(R.string.onglet_traitement))
+    val titres = listOf(stringResource(R.string.onglet_aujourdhui), stringResource(R.string.titre_calendrier),
+        stringResource(R.string.onglet_traitement))
 
     Scaffold(
         topBar = {
@@ -109,8 +112,9 @@ fun PilulierApp(vm: PilulierViewModel) {
                 e, vm, padding,
                 ajouterMedicament = { edition = NOUVEAU },
                 modifierMedicament = { edition = it },
-                voirTraitement = { onglet = 1 },
+                voirTraitement = { onglet = 2 },
             )
+            1 -> EcranCalendrier(e, vm, padding, voirLeJour = { onglet = 0 })
             else -> EcranTraitement(e, padding, ajouter = { edition = NOUVEAU }, modifier = { edition = it })
         }
     }

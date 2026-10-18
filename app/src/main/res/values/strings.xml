@@ -118,6 +118,21 @@
         <item quantity="other">%1$d prises enregistrées</item>
     </plurals>
 
+    <!-- Calendrier -->
+    <string name="cal_observance">Observance 30 j</string>
+    <string name="cal_affilee">Jours d’affilée</string>
+    <string name="cal_validees">Prises validées</string>
+    <string name="cal_oubliees">Oubliées</string>
+    <string name="cal_mois_precedent">Mois précédent</string>
+    <string name="cal_mois_suivant">Mois suivant</string>
+    <string name="cal_tout_pris">Tout pris</string>
+    <string name="cal_partiel">Partiel</string>
+    <string name="cal_oublie">Oublié</string>
+    <string name="cal_a_venir">À venir / rien</string>
+    <string name="cal_regle">Un jour passe au vert quand toutes ses prises sont validées, à l’ambre dès qu’il en manque une, au rouge si aucune ne l’a été. Tant que l’heure n’est pas passée, il reste gris. Un point par prise : plein si elle est validée.</string>
+    <string name="cal_detail">Voir en détail</string>
+    <string name="cal_rien">Aucune prise ce jour-là.</string>
+
     <!-- Traitement -->
     <string name="aucun_medicament">Aucun médicament</string>
     <string name="aucun_medicament_detail">Ajoutez le premier traitement de %1$s.</string>

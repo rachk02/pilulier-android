@@ -218,3 +218,28 @@ fun serieSansOubli(aujourdhui: LocalDate, dosesDe: (LocalDate) -> List<Dose>): I
     if (etatDuJour(dosesDe(aujourdhui)) == EtatJour.COMPLET) n++
     return n
 }
+
+data class Observance(val prises: Int, val sautees: Int, val oubliees: Int, val total: Int) {
+    /** En pour cent ; nul tant que rien n'est jugeable. */
+    val taux: Int? get() = if (total > 0) Math.round(prises * 100f / total) else null
+}
+
+/**
+ * Observance sur N jours, aujourd'hui compris (store.js, adherence). Une prise à venir ou dans sa
+ * fenêtre n'est pas encore jugeable : elle ne compte ni pour ni contre.
+ */
+fun observance(aujourdhui: LocalDate, jours: Int, dosesDe: (LocalDate) -> List<Dose>): Observance {
+    var prises = 0; var sautees = 0; var oubliees = 0; var total = 0
+    for (i in jours - 1 downTo 0) {
+        for (d in dosesDe(aujourdhui.minusDays(i.toLong()))) {
+            if (d.statut == Statut.A_VENIR || d.statut == Statut.A_PRENDRE) continue
+            total++
+            when (d.statut) {
+                Statut.PRIS -> prises++
+                Statut.SAUTE -> sautees++
+                else -> oubliees++
+            }
+        }
+    }
+    return Observance(prises, sautees, oubliees, total)
+}

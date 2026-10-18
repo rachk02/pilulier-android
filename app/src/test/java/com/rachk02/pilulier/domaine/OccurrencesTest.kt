@@ -175,4 +175,18 @@ class OccurrencesTest {
             etatA(23, matin + prise(1, "2026-10-12T20:00", StatutEnregistre.PRIS)))
         assertEquals(EtatJour.VIDE, etatDuJour(emptyList()))
     }
+
+    @Test fun `observance - ce qui n'est pas encore jugeable ne compte pas`() {
+        val p = plan(1, TypePlan.QUOTIDIEN, "08:00" to 1.0, "20:00" to 1.0)
+        /* Hier : pris le matin, sauté le soir. Aujourd'hui à 9 h : matin à prendre, soir à venir. */
+        val prises = listOf(prise(1, "2026-10-11T08:00", StatutEnregistre.PRIS),
+            prise(1, "2026-10-11T20:00", StatutEnregistre.SAUTE))
+        val maintenant = lundi.atTime(9, 0)
+        val dosesDe = { d: LocalDate -> dosesDuJour(d, listOf(med(debut = lundi.minusDays(2))), listOf(p), prises, maintenant) }
+        val o = observance(lundi, 7, dosesDe)
+        /* Le 10 : deux oubliées ; le 11 : une prise, une sautée ; le 12 : rien de jugeable. */
+        assertEquals(Observance(prises = 1, sautees = 1, oubliees = 2, total = 4), o)
+        assertEquals(25, o.taux)
+        assertNull(observance(lundi, 1, dosesDe).taux)
+    }
 }

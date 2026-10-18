@@ -305,7 +305,7 @@ fun metaDose(d: Dose): String {
 }
 
 @Composable
-private fun LigneDose(d: Dose, surCase: () -> Unit, surLigne: () -> Unit) {
+fun LigneDose(d: Dose, surCase: () -> Unit, surLigne: () -> Unit) {
     val c = MaterialTheme.colorScheme
     val repere = LocalCouleursStatut.current.repere
     val pris = d.statut == Statut.PRIS
