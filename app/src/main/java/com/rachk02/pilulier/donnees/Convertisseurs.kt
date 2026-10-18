@@ -6,6 +6,7 @@ import com.rachk02.pilulier.domaine.HH_MM
 import com.rachk02.pilulier.domaine.Horaire
 import com.rachk02.pilulier.domaine.Repas
 import com.rachk02.pilulier.domaine.StatutEnregistre
+import com.rachk02.pilulier.domaine.TypeMesure
 import com.rachk02.pilulier.domaine.TypePlan
 import java.time.LocalDate
 import java.time.LocalTime
@@ -50,6 +51,10 @@ object Convertisseurs {
     @TypeConverter @JvmStatic fun typeVersTexte(t: TypePlan): String = t.name
     @TypeConverter @JvmStatic fun texteVersType(s: String): TypePlan =
         TypePlan.entries.firstOrNull { it.name == s } ?: TypePlan.QUOTIDIEN
+
+    @TypeConverter @JvmStatic fun mesureVersTexte(t: TypeMesure): String = t.name
+    @TypeConverter @JvmStatic fun texteVersMesure(s: String): TypeMesure =
+        TypeMesure.entries.firstOrNull { it.name == s } ?: TypeMesure.TENSION
 
     @TypeConverter @JvmStatic fun statutVersTexte(s: StatutEnregistre): String = s.name
     @TypeConverter @JvmStatic fun texteVersStatut(s: String): StatutEnregistre =

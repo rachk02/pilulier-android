@@ -8,6 +8,7 @@ import com.rachk02.pilulier.domaine.Forme
 import com.rachk02.pilulier.domaine.Horaire
 import com.rachk02.pilulier.domaine.Repas
 import com.rachk02.pilulier.domaine.StatutEnregistre
+import com.rachk02.pilulier.domaine.TypeMesure
 import com.rachk02.pilulier.domaine.TypePlan
 import java.time.LocalDate
 
@@ -146,4 +147,42 @@ data class Reglage(
 val COULEURS_MEDICAMENT: List<Long> = listOf(
     0xFF1E1C14, 0xFF8F3122, 0xFF3D6630, 0xFF8A6218, 0xFF2F5068,
     0xFF5D4A7A, 0xFF7A4A2E, 0xFF4A6B6F, 0xFF6D6750, 0xFF7D3B52,
+)
+
+/* Une constante relevée (suivi.js) : tension (v1 haute, v2 basse, v3 pouls), glycémie, poids, température. */
+@Entity(
+    tableName = "mesures",
+    foreignKeys = [ForeignKey(
+        entity = Profil::class, parentColumns = ["id"], childColumns = ["profilId"],
+        onDelete = ForeignKey.CASCADE,
+    )],
+    indices = [Index("profilId")],
+)
+data class Mesure(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val profilId: Long,
+    val type: TypeMesure,
+    val v1: Double,
+    val v2: Double? = null,
+    val v3: Double? = null,
+    val note: String = "",
+    val le: Long = System.currentTimeMillis(),
+)
+
+/* Un ressenti noté d'une tape (safety.js, SYMPTOMS) : la clé, l'intensité de 1 à 3. */
+@Entity(
+    tableName = "symptomes",
+    foreignKeys = [ForeignKey(
+        entity = Profil::class, parentColumns = ["id"], childColumns = ["profilId"],
+        onDelete = ForeignKey.CASCADE,
+    )],
+    indices = [Index("profilId")],
+)
+data class Symptome(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val profilId: Long,
+    val cle: String,
+    val intensite: Int = 2,
+    val note: String = "",
+    val le: Long = System.currentTimeMillis(),
 )

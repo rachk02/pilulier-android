@@ -70,7 +70,7 @@ class DepotTest {
         depot.chargerExemple(p, setOf("Paracétamol", "Amoxicilline"), jour)
         val meds = depot.medicaments(p).first()
         assertEquals(setOf("Paracétamol", "Amoxicilline"), meds.map { it.nom }.toSet())
-        assertEquals(jour.plusDays(7), meds.first { it.nom == "Amoxicilline" }.fin)
+        assertEquals(jour.plusDays(6), meds.first { it.nom == "Amoxicilline" }.fin)
         assertEquals(1, depot.profils.first().size)
         assertTrue(depot.reglages.first().profilActif == p)
     }

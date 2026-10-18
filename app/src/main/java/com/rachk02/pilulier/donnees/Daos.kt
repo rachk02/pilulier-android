@@ -78,3 +78,21 @@ interface ReglageDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun ecrire(r: Reglage)
 }
+
+@Dao
+interface MesureDao {
+    @Query("SELECT * FROM mesures WHERE profilId = :profilId ORDER BY le DESC")
+    fun observer(profilId: Long): Flow<List<Mesure>>
+
+    @Insert suspend fun inserer(m: Mesure): Long
+    @Query("DELETE FROM mesures WHERE id = :id") suspend fun supprimer(id: Long)
+}
+
+@Dao
+interface SymptomeDao {
+    @Query("SELECT * FROM symptomes WHERE profilId = :profilId ORDER BY le DESC")
+    fun observer(profilId: Long): Flow<List<Symptome>>
+
+    @Insert suspend fun inserer(s: Symptome): Long
+    @Query("DELETE FROM symptomes WHERE id = :id") suspend fun supprimer(id: Long)
+}

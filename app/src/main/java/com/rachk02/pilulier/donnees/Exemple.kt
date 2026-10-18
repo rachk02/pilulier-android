@@ -50,7 +50,8 @@ val EXEMPLE_MEDICAMENTS: List<MedicamentExemple> = listOf(
             "1 gélule 3 fois par jour, pendant 7 jours.", Repas.PEU_IMPORTE,
             "Exemple : une cure qui se termine toute seule à la date de fin.", 21.0, 6.0, 1200.0),
         listOf(h("08:00", 1.0), h("13:00", 1.0), h("20:00", 1.0)),
-        finApresJours = 7,
+        /* Fin incluse : 7 jours pour 21 gélules à 3 par jour. L'ancien disait 7 et comptait 8. */
+        finApresJours = 6,
     ),
     MedicamentExemple(
         exemple("Vitamine D", "Cholécalciférol", Forme.GOUTTES, "10 000 UI", 0xFF3D6630,

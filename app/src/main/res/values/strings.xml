@@ -191,6 +191,10 @@
     <string name="avertissement_horaires">Horaires à confirmer avec l’ordonnance, le médecin ou le pharmacien.</string>
 
     <!-- Catalogues -->
+    <string name="mesure_tension">Tension artérielle</string>
+    <string name="mesure_glycemie">Glycémie</string>
+    <string name="mesure_poids">Poids</string>
+    <string name="mesure_temperature">Température</string>
     <string name="forme_comprime">Comprimé</string>
     <string name="forme_gelule">Gélule</string>
     <string name="forme_sirop">Sirop</string>
