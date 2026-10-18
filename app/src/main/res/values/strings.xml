@@ -4,6 +4,10 @@
     <!-- Navigation -->
     <string name="onglet_aujourdhui">Aujourd’hui</string>
     <string name="onglet_traitement">Traitement</string>
+    <string name="onglet_jour">Jour</string>
+    <string name="onglet_medic">Médic.</string>
+    <string name="onglet_mois">Mois</string>
+    <string name="titre_calendrier">Calendrier</string>
 
     <!-- Premier lancement -->
     <string name="pl_lead">Un carnet de prises de médicaments. Il note ce qui a été pris, et il montre ce qui reste à prendre aujourd’hui.</string>
@@ -121,6 +125,16 @@
     <string name="stock_non_suivi">stock non suivi</string>
     <string name="si_besoin_court">si besoin</string>
     <string name="fin_le">jusqu’au %1$s</string>
+    <string name="en_stock">%1$s %2$s en stock</string>
+    <string name="epuise">épuisé</string>
+    <string name="par_jour">%1$s %2$s/j</string>
+    <plurals name="environ_jours">
+        <item quantity="one">≈ %1$d jour</item>
+        <item quantity="many">≈ %1$d jours</item>
+        <item quantity="other">≈ %1$d jours</item>
+    </plurals>
+    <string name="tous_les_n_jours">tous les %1$d jours</string>
+    <string name="cycle_n_m">%1$d j pris / %2$d j pause</string>
 
     <!-- Formulaire -->
     <string name="nouveau_medicament">Nouveau médicament</string>

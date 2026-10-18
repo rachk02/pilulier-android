@@ -1,7 +1,6 @@
 package com.rachk02.pilulier.ui.accueil
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,21 +16,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +37,19 @@ import androidx.compose.ui.unit.dp
 import com.rachk02.pilulier.R
 import com.rachk02.pilulier.donnees.EXEMPLE_MEDICAMENTS
 import com.rachk02.pilulier.ui.PilulierViewModel
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import com.rachk02.pilulier.ui.BoutonDiscret
+import com.rachk02.pilulier.ui.BoutonPrincipal
+import com.rachk02.pilulier.ui.BoutonSecondaire
+import com.rachk02.pilulier.ui.CaseACocher
+import com.rachk02.pilulier.ui.Filet
+import com.rachk02.pilulier.ui.cadre
+import com.rachk02.pilulier.ui.capitales
+import com.rachk02.pilulier.ui.theme.LocalCouleursStatut
+import com.rachk02.pilulier.ui.theme.Planche
 import kotlinx.coroutines.launch
 
 /*
@@ -90,7 +94,7 @@ fun PremierLancement(vm: PilulierViewModel, ouvrirFormulaire: () -> Unit) {
 
     Column(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()
-            .imePadding().padding(20.dp),
+            .imePadding().padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
         Progression(pas.ordinal, Pas.entries.size - 1)
         Column(
@@ -99,11 +103,17 @@ fun PremierLancement(vm: PilulierViewModel, ouvrirFormulaire: () -> Unit) {
         ) {
             when (pas) {
                 Pas.ACCUEIL -> {
-                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+                    Icon(painterResource(R.drawable.ic_marque), null, Modifier.size(72.dp),
+                        tint = MaterialTheme.colorScheme.onSurface)
+                    Text(stringResource(R.string.app_name).capitales(),
+                        style = MaterialTheme.typography.displayMedium.copy(letterSpacing = Planche.interlettrage * 2))
                     Lead(stringResource(R.string.pl_lead))
-                    Point(stringResource(R.string.pl_point_sonne), stringResource(R.string.pl_point_sonne_detail))
-                    Point(stringResource(R.string.pl_point_local), stringResource(R.string.pl_point_local_detail))
-                    Point(stringResource(R.string.pl_point_plusieurs), stringResource(R.string.pl_point_plusieurs_detail))
+                    Column {
+                        Filet()
+                        Point(R.drawable.ic_onglet_jour, stringResource(R.string.pl_point_sonne), stringResource(R.string.pl_point_sonne_detail))
+                        Point(R.drawable.ic_bouclier, stringResource(R.string.pl_point_local), stringResource(R.string.pl_point_local_detail))
+                        Point(R.drawable.ic_personnes, stringResource(R.string.pl_point_plusieurs), stringResource(R.string.pl_point_plusieurs_detail))
+                    }
                 }
                 Pas.POUR_QUI -> {
                     Titre(stringResource(R.string.pl_pour_qui))
@@ -126,12 +136,10 @@ fun PremierLancement(vm: PilulierViewModel, ouvrirFormulaire: () -> Unit) {
                 Pas.PAR_OU -> {
                     Titre(stringResource(R.string.pl_par_ou))
                     Lead(stringResource(R.string.pl_par_ou_lead))
-                    Option(stringResource(R.string.pl_saisir), stringResource(R.string.pl_saisir_detail)) {
-                        saisirEnSortant = true; pas = Pas.FIN
-                    }
-                    Option(stringResource(R.string.pl_exemples), stringResource(R.string.pl_exemples_detail)) {
-                        saisirEnSortant = false; pas = Pas.EXEMPLES
-                    }
+                    Option(stringResource(R.string.pl_saisir), stringResource(R.string.pl_saisir_detail),
+                        icone = R.drawable.ic_ajouter) { saisirEnSortant = true; pas = Pas.FIN }
+                    Option(stringResource(R.string.pl_exemples), stringResource(R.string.pl_exemples_detail),
+                        icone = R.drawable.ic_loupe) { saisirEnSortant = false; pas = Pas.EXEMPLES }
                 }
                 Pas.EXEMPLES -> {
                     Titre(stringResource(R.string.pl_quels_exemples))
@@ -143,7 +151,7 @@ fun PremierLancement(vm: PilulierViewModel, ouvrirFormulaire: () -> Unit) {
                             "${e.med.nom} ${e.med.dosage}",
                             e.horaires.joinToString(" · ") { it.texte } + " : " +
                                 e.med.notes.removePrefix("Exemple : "),
-                            choisie = coche, coche = coche, surClic = bascule,
+                            choisie = coche, coche = coche, icone = e.med.forme.icone, surClic = bascule,
                         )
                     }
                 }
@@ -151,53 +159,51 @@ fun PremierLancement(vm: PilulierViewModel, ouvrirFormulaire: () -> Unit) {
                     Titre(stringResource(R.string.pl_fin_titre))
                     Lead(stringResource(R.string.pl_fin_rappels))
                     Text(stringResource(R.string.pl_avertissement), style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        color = LocalCouleursStatut.current.repere)
                 }
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            val haut = Modifier.heightIn(min = 56.dp)
+        Filet()
+        Row(
+            Modifier.padding(top = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val retour = stringResource(R.string.pl_retour)
             when (pas) {
                 Pas.ACCUEIL -> {
-                    TextButton(onClick = ::sortir, haut) { Text(stringResource(R.string.pl_passer)) }
-                    Button(onClick = { pas = Pas.POUR_QUI }, haut.weight(1f)) { Text(stringResource(R.string.pl_commencer)) }
+                    BoutonDiscret(stringResource(R.string.pl_passer), ::sortir)
+                    BoutonPrincipal(stringResource(R.string.pl_commencer), { pas = Pas.POUR_QUI }, Modifier.weight(1f))
                 }
-                Pas.POUR_QUI -> OutlinedButton(onClick = { pas = Pas.ACCUEIL }, haut) { Text(stringResource(R.string.pl_retour)) }
+                Pas.POUR_QUI -> BoutonSecondaire(retour, { pas = Pas.ACCUEIL })
                 Pas.PROFIL -> {
-                    OutlinedButton(onClick = { pas = Pas.POUR_QUI }, haut) { Text(stringResource(R.string.pl_retour)) }
-                    Button(onClick = { creerProfil { pas = Pas.PAR_OU } }, haut.weight(1f), enabled = nom.isNotBlank()) {
-                        Text(stringResource(R.string.pl_continuer))
-                    }
+                    BoutonSecondaire(retour, { pas = Pas.POUR_QUI })
+                    BoutonPrincipal(stringResource(R.string.pl_continuer), { creerProfil { pas = Pas.PAR_OU } },
+                        Modifier.weight(1f), enabled = nom.isNotBlank())
                 }
-                Pas.PAR_OU -> OutlinedButton(onClick = { pas = Pas.PROFIL }, haut) { Text(stringResource(R.string.pl_retour)) }
+                Pas.PAR_OU -> BoutonSecondaire(retour, { pas = Pas.PROFIL })
                 Pas.EXEMPLES -> {
-                    OutlinedButton(onClick = { pas = Pas.PAR_OU }, haut) { Text(stringResource(R.string.pl_retour)) }
-                    Button(
-                        onClick = {
-                            portee.launch {
-                                vm.chargerExemple(profilId, choix.toSet())
-                                pas = Pas.FIN
-                            }
-                        },
-                        haut.weight(1f), enabled = choix.isNotEmpty(),
-                    ) { Text(stringResource(R.string.pl_ajouter_carnet)) }
+                    BoutonSecondaire(retour, { pas = Pas.PAR_OU })
+                    BoutonPrincipal(
+                        stringResource(R.string.pl_ajouter_carnet),
+                        { portee.launch { vm.chargerExemple(profilId, choix.toSet()); pas = Pas.FIN } },
+                        Modifier.weight(1f), enabled = choix.isNotEmpty(),
+                    )
                 }
-                Pas.FIN -> Button(onClick = ::sortir, haut.fillMaxWidth()) { Text(stringResource(R.string.pl_cest_parti)) }
+                Pas.FIN -> BoutonPrincipal(stringResource(R.string.pl_cest_parti), ::sortir, Modifier.fillMaxWidth())
             }
         }
     }
 }
 
-/* Des tirets, pas une barre : on voit combien il reste. */
+/* Des tirets droits, pas une barre : on voit combien il reste. */
 @Composable
 private fun Progression(index: Int, dernier: Int) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (i in 0..dernier) {
             Box(
-                Modifier.weight(1f).height(6.dp).background(
-                    if (i <= index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-                    RoundedCornerShape(3.dp),
+                Modifier.weight(1f).height(4.dp).background(
+                    if (i <= index) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant,
                 ),
             )
         }
@@ -205,37 +211,51 @@ private fun Progression(index: Int, dernier: Int) {
 }
 
 @Composable
-private fun Titre(t: String) = Text(t, style = MaterialTheme.typography.headlineSmall)
+private fun Titre(t: String) = Text(t, style = MaterialTheme.typography.headlineMedium)
 
 @Composable
 private fun Lead(t: String) = Text(t, style = MaterialTheme.typography.bodyLarge,
     color = MaterialTheme.colorScheme.onSurfaceVariant)
 
+/* Une promesse de l'accueil : une icône, un titre, une phrase, un filet dessous. */
 @Composable
-private fun Point(titre: String, detail: String) {
-    Column {
-        Text(titre, style = MaterialTheme.typography.titleMedium)
-        Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Point(icone: Int, titre: String, detail: String) {
+    Row(Modifier.padding(vertical = 16.dp)) {
+        Icon(painterResource(icone), null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onSurface)
+        Column(Modifier.padding(start = 16.dp)) {
+            Text(titre, style = MaterialTheme.typography.titleMedium)
+            Text(detail, style = MaterialTheme.typography.bodyMedium, color = LocalCouleursStatut.current.repere,
+                modifier = Modifier.padding(top = 4.dp))
+        }
     }
+    Filet()
 }
 
 @Composable
 private fun Option(
-    titre: String, detail: String, choisie: Boolean = false, coche: Boolean? = null, surClic: () -> Unit,
+    titre: String, detail: String, choisie: Boolean = false, coche: Boolean? = null, icone: Int? = null,
+    surClic: () -> Unit,
 ) {
-    Card(
-        onClick = surClic, modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        border = BorderStroke(if (choisie) 2.dp else 1.dp,
-            if (choisie) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+    val c = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth()
+            .cadre(if (choisie) c.onSurface else c.outline, if (choisie) Planche.filetAppuye else Planche.filet)
+            .clickable(onClick = surClic)
+            .padding(18.dp).heightIn(min = Planche.cible),
+        verticalAlignment = Alignment.Top,
     ) {
-        Row(Modifier.padding(16.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(titre, style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.size(2.dp))
-                Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (coche != null) Checkbox(checked = coche, onCheckedChange = { surClic() })
+        if (icone != null) {
+            Icon(painterResource(icone), null, Modifier.size(28.dp), tint = c.onSurface)
+            Spacer(Modifier.width(16.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(titre, style = MaterialTheme.typography.titleMedium)
+            Text(detail, style = MaterialTheme.typography.bodyMedium, color = LocalCouleursStatut.current.repere,
+                modifier = Modifier.padding(top = 4.dp))
+        }
+        if (coche != null) {
+            Spacer(Modifier.width(12.dp))
+            CaseACocher(coche, titre, surClic)
         }
     }
 }

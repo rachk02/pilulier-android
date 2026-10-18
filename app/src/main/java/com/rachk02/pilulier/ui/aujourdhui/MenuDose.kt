@@ -5,19 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
@@ -35,58 +29,60 @@ import com.rachk02.pilulier.domaine.HH_MM
 import com.rachk02.pilulier.domaine.Repas
 import com.rachk02.pilulier.domaine.Statut
 import com.rachk02.pilulier.domaine.formatDose
+import com.rachk02.pilulier.ui.BoutonDiscret
+import com.rachk02.pilulier.ui.BoutonPrincipal
+import com.rachk02.pilulier.ui.BoutonSecondaire
+import com.rachk02.pilulier.ui.Etiquette
+import com.rachk02.pilulier.ui.Feuille
 import com.rachk02.pilulier.ui.PilulierViewModel
+import com.rachk02.pilulier.ui.theme.LocalCouleursStatut
+import com.rachk02.pilulier.ui.theme.Planche
 import java.time.LocalTime
 
+/* Le menu d'une prise (today.js, doseMenu). */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun MenuDose(dose: Dose, vm: PilulierViewModel, fermer: () -> Unit, modifier: () -> Unit) {
     var choixHeure by remember { mutableStateOf(false) }
     val feuille = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(onDismissRequest = fermer, sheetState = feuille) {
+    Feuille(dose.med.nom, feuille, fermer) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp).padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = Planche.marge).padding(top = Planche.marge, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(Planche.espace),
         ) {
-            Text(dose.med.nom, style = MaterialTheme.typography.headlineSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val forme = stringResource(dose.med.forme.libelle)
-                AssistChip(onClick = {}, label = { Text("${dose.med.dosage} $forme".trim()) })
-                AssistChip(onClick = {}, label = {
-                    Text(stringResource(R.string.dose_a_heure, formatDose(dose.quantite),
-                        stringResource(dose.med.forme.unite), dose.heure.format(HH_MM)))
-                })
+                Etiquette("${dose.med.dosage} $forme".trim(), dose.med.forme.icone)
+                Etiquette(
+                    stringResource(R.string.dose_a_heure, formatDose(dose.quantite),
+                        stringResource(dose.med.forme.unite), dose.heure.format(HH_MM)),
+                    R.drawable.ic_heure,
+                )
                 if (dose.med.repas != Repas.PEU_IMPORTE) {
-                    AssistChip(onClick = {}, label = { Text(stringResource(dose.med.repas.libelle)) })
+                    Etiquette(stringResource(dose.med.repas.libelle), couleur = MaterialTheme.colorScheme.secondary)
                 }
             }
             if (dose.med.consignes.isNotBlank()) Text(dose.med.consignes, style = MaterialTheme.typography.bodyLarge)
             if (dose.med.notes.isNotBlank()) Text(
-                dose.med.notes, style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                dose.med.notes, style = MaterialTheme.typography.bodyMedium, color = LocalCouleursStatut.current.repere,
             )
 
-            val grand = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            val large = Modifier.fillMaxWidth()
             if (dose.statut == Statut.PRIS) {
-                OutlinedButton(onClick = { vm.annuler(dose); fermer() }, grand) {
-                    Text(stringResource(R.string.annuler_prise))
-                }
+                BoutonSecondaire(stringResource(R.string.annuler_prise), { vm.annuler(dose); fermer() }, large,
+                    icone = R.drawable.ic_fermer)
             } else {
-                Button(onClick = { vm.marquerPris(dose); fermer() }, grand) {
-                    Text(stringResource(R.string.marquer_pris))
-                }
-                OutlinedButton(onClick = { choixHeure = true }, grand) {
-                    Text(stringResource(R.string.pris_autre_heure))
-                }
+                BoutonPrincipal(stringResource(R.string.marquer_pris), { vm.marquerPris(dose); fermer() }, large,
+                    icone = R.drawable.ic_valider)
+                BoutonSecondaire(stringResource(R.string.pris_autre_heure), { choixHeure = true }, large,
+                    icone = R.drawable.ic_heure)
                 if (dose.statut != Statut.SAUTE) {
-                    OutlinedButton(onClick = { vm.sauter(dose); fermer() }, grand) {
-                        Text(stringResource(R.string.sauter_prise))
-                    }
+                    BoutonSecondaire(stringResource(R.string.sauter_prise), { vm.sauter(dose); fermer() }, large)
                 }
             }
-            OutlinedButton(onClick = modifier, grand) { Text(stringResource(R.string.modifier_medicament)) }
+            BoutonSecondaire(stringResource(R.string.modifier_medicament), modifier, large)
         }
     }
 
@@ -95,6 +91,7 @@ fun MenuDose(dose: Dose, vm: PilulierViewModel, fermer: () -> Unit, modifier: ()
         val horloge = rememberTimePickerState(maintenant.hour, maintenant.minute, is24Hour = true)
         AlertDialog(
             onDismissRequest = { choixHeure = false },
+            shape = MaterialTheme.shapes.small,
             title = { Text(stringResource(R.string.heure_reelle)) },
             text = {
                 Column {
@@ -107,12 +104,12 @@ fun MenuDose(dose: Dose, vm: PilulierViewModel, fermer: () -> Unit, modifier: ()
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                BoutonPrincipal(stringResource(R.string.enregistrer), {
                     vm.marquerPris(dose, LocalTime.of(horloge.hour, horloge.minute))
                     choixHeure = false; fermer()
-                }) { Text(stringResource(R.string.enregistrer)) }
+                })
             },
-            dismissButton = { TextButton(onClick = { choixHeure = false }) { Text(stringResource(R.string.annuler)) } },
+            dismissButton = { BoutonDiscret(stringResource(R.string.annuler), { choixHeure = false }) },
         )
     }
 }

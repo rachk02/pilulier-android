@@ -8,18 +8,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,11 +25,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.unit.dp
 import com.rachk02.pilulier.R
+import com.rachk02.pilulier.ui.theme.Planche
 import com.rachk02.pilulier.ui.accueil.PremierLancement
 import com.rachk02.pilulier.ui.aujourdhui.EcranAujourdhui
 import com.rachk02.pilulier.ui.traitement.EcranTraitement
@@ -76,31 +72,29 @@ fun PilulierApp(vm: PilulierViewModel) {
         }
     }
 
+    val onglets = listOf(
+        Onglet(R.drawable.ic_onglet_jour, stringResource(R.string.onglet_jour)),
+        Onglet(R.drawable.ic_comprime, stringResource(R.string.onglet_medic)),
+    )
+    val titres = listOf(stringResource(R.string.onglet_aujourdhui), stringResource(R.string.onglet_traitement))
+
     Scaffold(
-        snackbarHost = { SnackbarHost(annonces) },
-        bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                NavigationBarItem(
-                    selected = onglet == 0, onClick = { onglet = 0 },
-                    icon = { Icon(painterResource(R.drawable.ic_jour), null) },
-                    label = { Text(stringResource(R.string.onglet_aujourdhui)) }, colors = couleursOnglet(),
-                )
-                NavigationBarItem(
-                    selected = onglet == 1, onClick = { onglet = 1 },
-                    icon = { Icon(painterResource(R.drawable.ic_liste), null) },
-                    label = { Text(stringResource(R.string.onglet_traitement)) }, colors = couleursOnglet(),
-                )
+        topBar = {
+            BarreHaut(titres[onglet]) {
+                if (e.profil != null) {
+                    BoutonCase(R.drawable.ic_ajouter, stringResource(R.string.ajouter_medicament),
+                        { edition = NOUVEAU }, taille = Planche.boiteIcone + 12.dp)
+                }
             }
         },
-        floatingActionButton = {
-            if (onglet == 1 && e.profil != null && e.traitement.isNotEmpty()) {
-                ExtendedFloatingActionButton(
-                    onClick = { edition = NOUVEAU },
-                    icon = { Icon(painterResource(R.drawable.ic_ajouter), null) },
-                    text = { Text(stringResource(R.string.ajouter_medicament)) },
-                )
+        snackbarHost = {
+            SnackbarHost(annonces) { donnees ->
+                Snackbar(donnees, shape = MaterialTheme.shapes.small,
+                    containerColor = MaterialTheme.colorScheme.onSurface,
+                    contentColor = MaterialTheme.colorScheme.surface)
             }
         },
+        bottomBar = { BarreOnglets(onglets, onglet) { onglet = it } },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         if (e.profil == null) {
@@ -126,7 +120,7 @@ fun PilulierApp(vm: PilulierViewModel) {
         val relation = stringResource(R.string.relation_moi)
         AlertDialog(
             onDismissRequest = { creationProfil = false },
-            title = { Text(stringResource(R.string.creer_profil)) },
+            title = { Text(stringResource(R.string.creer_profil).capitales(), style = MaterialTheme.typography.titleMedium.espace()) },
             text = {
                 OutlinedTextField(
                     nom, { nom = it }, Modifier.fillMaxWidth(), singleLine = true,
@@ -135,19 +129,13 @@ fun PilulierApp(vm: PilulierViewModel) {
                 )
             },
             confirmButton = {
-                TextButton(enabled = nom.isNotBlank(), onClick = {
+                BoutonPrincipal(stringResource(R.string.pl_continuer), {
                     vm.creerProfil(nom, relation); creationProfil = false
-                }) { Text(stringResource(R.string.pl_continuer)) }
+                }, enabled = nom.isNotBlank())
             },
-            dismissButton = { TextButton(onClick = { creationProfil = false }) { Text(stringResource(R.string.annuler)) } },
+            dismissButton = { BoutonDiscret(stringResource(R.string.annuler), { creationProfil = false }) },
+            shape = MaterialTheme.shapes.small,
         )
     }
 }
 
-/* L'onglet choisi reste à l'encre : l'ocre est réservé à l'attention. */
-@Composable
-private fun couleursOnglet() = NavigationBarItemDefaults.colors(
-    selectedIconColor = MaterialTheme.colorScheme.onSurface,
-    selectedTextColor = MaterialTheme.colorScheme.onSurface,
-    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-)

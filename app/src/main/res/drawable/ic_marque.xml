@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tracé au trait, bouts ronds, sans aplat : le registre des icônes dessinées de l'ancien. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M3,7V3H7M17,3H21V7M21,17V21H17M7,21H3V17M5.38,14.38L14.38,5.38A3,3 0,0 1,18.62 9.62L9.62,18.62A3,3 0,0 1,5.38 14.38ZM9.88,9.88L14.12,14.12"
+        android:strokeColor="#FF000000" android:strokeWidth="1.7"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>

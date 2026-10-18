@@ -27,3 +27,11 @@ val NuitEncre3 = Color(0xFF7C765C)
 val NuitAccent = Color(0xFFC65A44)
 val NuitOk = Color(0xFF7D9E5F)
 val NuitAttention = Color(0xFFC99A3C)
+
+/* Les filets : standard, discret, appuyé. */
+val Filet = Color(0xFF9A9169)
+val FiletDiscret = Color(0xFFB3A97F)
+val FiletAppuye = Color(0xFF6E6749)
+val NuitFilet = Color(0xFF514C37)
+val NuitFiletDiscret = Color(0xFF3B3728)
+val NuitFiletAppuye = Color(0xFF6F684D)

@@ -1,12 +1,12 @@
 package com.rachk02.pilulier.ui.aujourdhui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,22 +15,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedIconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,35 +26,49 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rachk02.pilulier.R
 import com.rachk02.pilulier.domaine.Dose
 import com.rachk02.pilulier.domaine.EtatRepere
+import com.rachk02.pilulier.domaine.Groupe
 import com.rachk02.pilulier.domaine.HH_MM
 import com.rachk02.pilulier.domaine.Repas
 import com.rachk02.pilulier.domaine.Statut
 import com.rachk02.pilulier.domaine.dateLongue
 import com.rachk02.pilulier.domaine.formatDose
 import com.rachk02.pilulier.ui.Bandeau
+import com.rachk02.pilulier.ui.BoiteIcone
+import com.rachk02.pilulier.ui.BoutonCase
+import com.rachk02.pilulier.ui.BoutonSecondaire
+import com.rachk02.pilulier.ui.CaseACocher
 import com.rachk02.pilulier.ui.EtatApp
 import com.rachk02.pilulier.ui.EtatVide
+import com.rachk02.pilulier.ui.Filet
 import com.rachk02.pilulier.ui.MicroLibelle
+import com.rachk02.pilulier.ui.Panneau
 import com.rachk02.pilulier.ui.PilulierViewModel
+import com.rachk02.pilulier.ui.cadre
+import com.rachk02.pilulier.ui.capitales
 import com.rachk02.pilulier.ui.dureeRelative
+import com.rachk02.pilulier.ui.espace
 import com.rachk02.pilulier.ui.jourRelatif
 import com.rachk02.pilulier.ui.theme.LocalCouleursStatut
-import com.rachk02.pilulier.ui.theme.Mono
+import com.rachk02.pilulier.ui.theme.Planche
 import java.time.Instant
 import java.time.ZoneId
 
+/* L'écran du jour (today.js) : la journée en cours, prise par prise. */
 @Composable
 fun EcranAujourdhui(
     etat: EtatApp,
@@ -80,10 +82,10 @@ fun EcranAujourdhui(
 
     LazyColumn(
         contentPadding = PaddingValues(
-            start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 16.dp,
+            start = Planche.marge, end = Planche.marge, top = padding.calculateTopPadding() + Planche.marge,
             bottom = padding.calculateBottomPadding() + 24.dp,
         ),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(Planche.espace),
     ) {
         item { PanneauDuJour(etat, vm) }
 
@@ -93,6 +95,7 @@ fun EcranAujourdhui(
                 titre = if (bas.size == 1) stringResource(R.string.stock_bas_un)
                 else stringResource(R.string.stock_bas_plusieurs, bas.size),
                 detail = bas.joinToString(", ") { it.nom },
+                icone = R.drawable.ic_boite,
                 action = stringResource(R.string.voir), surAction = voirTraitement,
             )
         }
@@ -119,18 +122,8 @@ fun EcranAujourdhui(
         }
 
         for (g in etat.groupes) {
-            val repere = etat.repere?.takeIf { it.heure == g.heure }
             item(key = "h" + g.heure) {
-                EnteteCreneau(
-                    heure = g.heure.format(HH_MM),
-                    repere = repere?.etat,
-                    toutValider = if (g.doses.size > 1 && g.doses.any { it.statut != Statut.PRIS }) {
-                        { vm.toutValider(g.doses) }
-                    } else null,
-                )
-            }
-            items(g.doses, key = { it.cle }) { d ->
-                LigneDose(d, surCase = { vm.basculer(d) }, surLigne = { menu = d })
+                Creneau(g, etat.repere?.takeIf { it.heure == g.heure }?.etat, vm) { menu = it }
             }
         }
 
@@ -138,9 +131,9 @@ fun EcranAujourdhui(
             Text(
                 stringResource(R.string.aide_pastille),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = LocalCouleursStatut.current.repere,
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                textAlign = TextAlign.Center,
             )
         }
     }
@@ -154,132 +147,140 @@ fun EcranAujourdhui(
     }
 }
 
-/* Le panneau d'en-tête : la date, une réglette d'un segment par prise, et ce qui vient ensuite. */
+/* Le panneau d'en-tête : la date, une réglette d'une case par prise, et ce qui vient ensuite. */
 @Composable
 private fun PanneauDuJour(etat: EtatApp, vm: PilulierViewModel) {
     val prises = etat.doses.count { it.statut == Statut.PRIS }
     val total = etat.doses.size
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                MicroLibelle(jourRelatif(etat.date, etat.maintenant.toLocalDate()), Modifier.weight(1f))
-                OutlinedIconButton(onClick = { vm.changerJour(etat.date.minusDays(1)) }, Modifier.size(48.dp)) {
-                    Icon(painterResource(R.drawable.ic_precedent), stringResource(R.string.jour_precedent))
-                }
-                if (!etat.estAujourdhui) {
-                    TextButton(onClick = { vm.changerJour(etat.maintenant.toLocalDate()) },
-                        modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.jour_revenir))
-                    }
-                }
+    Panneau {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            MicroLibelle(jourRelatif(etat.date, etat.maintenant.toLocalDate()), Modifier.weight(1f))
+            if (!etat.estAujourdhui) {
+                BoutonSecondaire(stringResource(R.string.jour_revenir), { vm.changerJour(etat.maintenant.toLocalDate()) })
                 Spacer(Modifier.width(8.dp))
-                OutlinedIconButton(onClick = { vm.changerJour(etat.date.plusDays(1)) }, Modifier.size(48.dp)) {
-                    Icon(painterResource(R.drawable.ic_suivant), stringResource(R.string.jour_suivant))
-                }
             }
-            Text(dateLongue(etat.date), style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.height(12.dp))
-            Reglette(etat.doses, stringResource(R.string.prises_validees, prises, total))
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    if (total > 0) "${prises * 100 / total} %" else "-",
-                    style = MaterialTheme.typography.displaySmall,
+            BoutonCase(R.drawable.ic_precedent, stringResource(R.string.jour_precedent),
+                { vm.changerJour(etat.date.minusDays(1)) })
+            Spacer(Modifier.width(8.dp))
+            BoutonCase(R.drawable.ic_suivant, stringResource(R.string.jour_suivant),
+                { vm.changerJour(etat.date.plusDays(1)) })
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(dateLongue(etat.date).capitales(), style = MaterialTheme.typography.headlineSmall.espace())
+        Spacer(Modifier.height(16.dp))
+        Reglette(etat.doses, stringResource(R.string.prises_validees, prises, total))
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(if (total > 0) "${prises * 100 / total}%" else "-", style = MaterialTheme.typography.displaySmall)
+            Spacer(Modifier.width(14.dp))
+            MicroLibelle(stringResource(R.string.prises_validees, prises, total))
+        }
+        Filet(Modifier.padding(vertical = 16.dp))
+        val p = etat.prochaine
+        when {
+            total > 0 && prises == total -> {
+                MicroLibelle(stringResource(R.string.journee_complete))
+                if (etat.serie > 0) Text(
+                    pluralStringResource(R.plurals.serie_jours, etat.serie, etat.serie),
+                    style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp),
                 )
-                Spacer(Modifier.width(12.dp))
-                MicroLibelle(stringResource(R.string.prises_validees, prises, total), Modifier.padding(bottom = 8.dp))
             }
-            HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline)
-            val p = etat.prochaine
-            when {
-                total > 0 && prises == total -> {
-                    MicroLibelle(stringResource(R.string.journee_complete))
-                    if (etat.serie > 0) Text(
-                        pluralStringResource(R.plurals.serie_jours, etat.serie, etat.serie),
-                        style = MaterialTheme.typography.titleMedium,
+            p != null -> {
+                MicroLibelle(stringResource(R.string.prochaine_prise))
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        "${p.dose.heure.format(HH_MM)} · ${p.dose.med.nom}",
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                     )
+                    Text(dureeRelative(p.dose.prevu, etat.maintenant), style = MaterialTheme.typography.bodySmall,
+                        color = LocalCouleursStatut.current.repere, modifier = Modifier.padding(start = 8.dp))
                 }
-                p != null -> {
-                    MicroLibelle(stringResource(R.string.prochaine_prise))
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            "${p.dose.heure.format(HH_MM)} · ${p.dose.med.nom}",
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            dureeRelative(p.dose.prevu, etat.maintenant),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    if (p.memeHeure.size > 1) Text(
-                        pluralStringResource(R.plurals.meds_meme_heure, p.memeHeure.size, p.memeHeure.size),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                etat.estAujourdhui -> {
-                    MicroLibelle(stringResource(R.string.rien_a_venir))
-                    Text(stringResource(R.string.rien_a_venir_detail), style = MaterialTheme.typography.titleMedium)
-                }
+                if (p.memeHeure.size > 1) Text(
+                    pluralStringResource(R.plurals.meds_meme_heure, p.memeHeure.size, p.memeHeure.size),
+                    style = MaterialTheme.typography.bodySmall, color = LocalCouleursStatut.current.repere,
+                )
+            }
+            etat.estAujourdhui -> {
+                MicroLibelle(stringResource(R.string.rien_a_venir))
+                Text(stringResource(R.string.rien_a_venir_detail), style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(top = 8.dp))
             }
         }
     }
 }
 
-/* Rempli = pris, estompé = sauté, encadré rouge = en retard. */
+/* Encre = pris, hachure = sauté, cadre d'accent teinté = en retard, case vide = à venir. */
 @Composable
 private fun Reglette(doses: List<Dose>, description: String) {
     val c = MaterialTheme.colorScheme
+    val filet = LocalCouleursStatut.current.filetAppuye
     Row(
-        Modifier.fillMaxWidth().height(16.dp).semantics { contentDescription = description },
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        Modifier.fillMaxWidth().height(28.dp).semantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        val liste = doses.ifEmpty { listOf(null) }
-        for (d in liste) {
-            val forme = RoundedCornerShape(4.dp)
+        for (d in doses.ifEmpty { listOf(null) }) {
+            val forme = MaterialTheme.shapes.small
             val m = Modifier.weight(1f).fillMaxHeight()
             when (d?.statut) {
-                Statut.PRIS -> Box(m.background(c.primary, forme))
-                Statut.SAUTE -> Box(m.background(c.outline.copy(alpha = 0.45f), forme))
-                Statut.EN_RETARD -> Box(m.border(2.dp, c.error, forme))
-                else -> Box(m.background(c.surfaceContainerHighest, forme))
+                Statut.PRIS -> Box(m.background(c.onSurface, forme))
+                Statut.SAUTE -> Box(m.border(Planche.filet, filet, forme).clipToBounds().hachure(filet))
+                Statut.EN_RETARD -> Box(m.background(c.error.copy(alpha = 0.18f), forme).border(Planche.filet, c.error, forme))
+                else -> Box(m.border(Planche.filet, filet, forme))
             }
         }
     }
 }
 
+/** La hachure, seule matière que la planche autorise à la place d'un aplat. */
+private fun Modifier.hachure(couleur: Color) = drawBehind {
+    val pas = 6.dp.toPx()
+    var x = -size.height
+    while (x < size.width) {
+        drawLine(couleur, Offset(x, size.height), Offset(x + size.height, 0f), 1.dp.toPx())
+        x += pas
+    }
+}
+
+/* Un créneau : la grande heure, un filet, le repère ; puis ses prises dans un seul cadre. */
 @Composable
-private fun EnteteCreneau(heure: String, repere: EtatRepere?, toutValider: (() -> Unit)?) = Column {
-    Row(
-        Modifier.fillMaxWidth().padding(top = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(heure, style = MaterialTheme.typography.titleLarge.copy(fontFamily = Mono))
-        Spacer(Modifier.width(12.dp))
-        HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outline)
-        if (repere != null) {
-            Spacer(Modifier.width(8.dp))
-            val (texte, couleur) = when (repere) {
-                EtatRepere.MAINTENANT -> stringResource(R.string.repere_maintenant) to MaterialTheme.colorScheme.primary
-                EtatRepere.RETARD -> stringResource(R.string.repere_retard) to MaterialTheme.colorScheme.error
-                EtatRepere.SUIVANT -> stringResource(R.string.repere_suivant) to MaterialTheme.colorScheme.onSurfaceVariant
-            }
-            Surface(shape = RoundedCornerShape(8.dp), color = couleur) {
+private fun Creneau(g: Groupe, repere: EtatRepere?, vm: PilulierViewModel, ouvrir: (Dose) -> Unit) {
+    val c = MaterialTheme.colorScheme
+    Column(Modifier.padding(top = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(g.heure.format(HH_MM), style = MaterialTheme.typography.headlineMedium,
+                color = if (repere == EtatRepere.MAINTENANT) c.error else c.onSurface)
+            Spacer(Modifier.width(14.dp))
+            Filet(Modifier.weight(1f))
+            if (repere != null) {
+                Spacer(Modifier.width(10.dp))
+                val (texte, plein) = when (repere) {
+                    EtatRepere.MAINTENANT -> stringResource(R.string.repere_maintenant) to true
+                    EtatRepere.RETARD -> stringResource(R.string.repere_retard) to false
+                    EtatRepere.SUIVANT -> stringResource(R.string.repere_suivant) to false
+                }
+                val accent = if (repere == EtatRepere.SUIVANT) c.onSurface else c.error
                 Text(
-                    texte.uppercase(), style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.surface,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    texte.capitales(), style = MaterialTheme.typography.labelMedium.espace(),
+                    color = if (plein) c.onError else accent,
+                    modifier = Modifier
+                        .background(if (plein) c.error else Color.Transparent, MaterialTheme.shapes.small)
+                        .border(Planche.filet, accent, MaterialTheme.shapes.small)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                 )
             }
         }
-    }
-    /* Sur sa propre ligne : en grand texte, l'heure, le repère et ce bouton ne tiennent pas ensemble. */
-    if (toutValider != null) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = toutValider, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.tout_valider))
+        /* Sur sa propre ligne : en grand texte, l'heure, le repère et ce bouton ne tiennent pas ensemble. */
+        if (g.doses.size > 1 && g.doses.any { it.statut != Statut.PRIS }) {
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
+                BoutonSecondaire(stringResource(R.string.tout_valider), { vm.toutValider(g.doses) })
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Column(Modifier.fillMaxWidth().cadre()) {
+            g.doses.forEachIndexed { i, d ->
+                if (i > 0) Filet()
+                LigneDose(d, surCase = { vm.basculer(d) }, surLigne = { ouvrir(d) })
             }
         }
     }
@@ -290,7 +291,7 @@ fun metaDose(d: Dose): String {
     val morceaux = mutableListOf<String>()
     if (d.med.dosage.isNotBlank()) morceaux += d.med.dosage
     morceaux += "${formatDose(d.quantite)} ${stringResource(d.med.forme.unite)}"
-    if (d.med.repas != Repas.PEU_IMPORTE) morceaux += stringResource(d.med.repas.libelle).lowercase()
+    if (d.med.repas != Repas.PEU_IMPORTE) morceaux += stringResource(d.med.repas.libelle)
     when (d.statut) {
         Statut.PRIS -> d.prise?.priseA?.let {
             val h = Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalTime()
@@ -300,56 +301,42 @@ fun metaDose(d: Dose): String {
         Statut.EN_RETARD -> morceaux += stringResource(R.string.repere_retard)
         else -> Unit
     }
-    return morceaux.joinToString(" · ")
+    return morceaux.joinToString(" · ").capitales()
 }
 
 @Composable
 private fun LigneDose(d: Dose, surCase: () -> Unit, surLigne: () -> Unit) {
     val c = MaterialTheme.colorScheme
+    val repere = LocalCouleursStatut.current.repere
     val pris = d.statut == Statut.PRIS
-    val bord = when (d.statut) {
-        Statut.EN_RETARD -> BorderStroke(2.dp, c.error)
-        Statut.A_PRENDRE -> BorderStroke(2.dp, c.primary)
-        else -> null
-    }
-    Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = surLigne),
-        colors = CardDefaults.cardColors(containerColor = c.surfaceContainer),
-        border = bord,
-    ) {
-        Row(Modifier.heightIn(min = 72.dp), verticalAlignment = Alignment.CenterVertically) {
-            /* La couleur de repérage du médicament, en filet. */
-            Box(Modifier.width(8.dp).height(72.dp).background(Color(d.med.couleur)))
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 10.dp)) {
-                Text(
-                    d.med.nom, style = MaterialTheme.typography.titleMedium,
-                    textDecoration = if (pris) TextDecoration.LineThrough else null,
-                    color = if (d.statut == Statut.SAUTE) c.onSurfaceVariant else c.onSurface,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    metaDose(d), style = MaterialTheme.typography.bodyMedium,
-                    color = if (d.statut == Statut.EN_RETARD) c.error else c.onSurfaceVariant,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-            }
-            val description = stringResource(if (pris) R.string.annuler_prise else R.string.marquer_pris)
-            if (pris) {
-                FilledIconButton(
-                    onClick = surCase, modifier = Modifier.padding(end = 12.dp).size(56.dp),
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = LocalCouleursStatut.current.ok, contentColor = c.surface,
-                    ),
-                ) { Icon(painterResource(R.drawable.ic_valider), description) }
-            } else {
-                OutlinedIconButton(
-                    onClick = surCase, modifier = Modifier.padding(end = 12.dp).size(56.dp),
-                    border = BorderStroke(2.dp, c.primary),
-                ) {
-                    Icon(painterResource(R.drawable.ic_valider), description,
-                        tint = c.primary.copy(alpha = 0.35f))
-                }
-            }
+    val retard = d.statut == Statut.EN_RETARD
+    var m = Modifier.fillMaxWidth().height(IntrinsicSize.Min)
+    if (retard) m = m.background(c.error.copy(alpha = 0.16f)).border(Planche.filet, c.error)
+    if (d.statut == Statut.A_PRENDRE) m = m.border(Planche.filetAppuye, c.onSurface)
+    Row(m.clickable(onClick = surLigne).heightIn(min = 84.dp), verticalAlignment = Alignment.CenterVertically) {
+        /* La barre de repérage, dans la couleur du médicament ; éteinte une fois la prise faite. */
+        Box(Modifier.width(Planche.barre).fillMaxHeight()
+            .background(if (pris || d.statut == Statut.SAUTE) repere.copy(alpha = 0.5f) else Color(d.med.couleur)))
+        Spacer(Modifier.width(14.dp))
+        BoiteIcone(d.med.forme.icone, if (pris) repere else c.onSurface)
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Text(
+                d.med.nom, style = MaterialTheme.typography.titleMedium,
+                textDecoration = if (pris) TextDecoration.LineThrough else null,
+                color = if (pris || d.statut == Statut.SAUTE) repere else c.onSurface,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                metaDose(d), style = MaterialTheme.typography.bodySmall.espace(),
+                color = if (retard) c.error else repere,
+                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
+            )
         }
+        CaseACocher(
+            coche = pris,
+            description = stringResource(if (pris) R.string.annuler_prise else R.string.marquer_pris) + ", " + d.med.nom,
+            onClick = surCase, enRetard = retard,
+        )
+        Spacer(Modifier.width(14.dp))
     }
 }

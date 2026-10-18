@@ -1,7 +1,11 @@
 package com.rachk02.pilulier.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -27,7 +31,7 @@ private val Clair = lightColorScheme(
     surfaceContainerLowest = PapierHaut, surfaceContainerLow = PapierHaut,
     surfaceContainer = PapierHaut, surfaceContainerHigh = PapierBas,
     surfaceContainerHighest = PapierTerne,
-    outline = Encre3, outlineVariant = PapierTerne,
+    outline = Filet, outlineVariant = FiletDiscret,
     inverseSurface = Encre, inverseOnSurface = EncreInverse,
 )
 
@@ -45,26 +49,37 @@ private val Sombre = darkColorScheme(
     surfaceContainerLowest = NuitPapierHaut, surfaceContainerLow = NuitPapierHaut,
     surfaceContainer = NuitPapierHaut, surfaceContainerHigh = NuitPapierBas,
     surfaceContainerHighest = NuitPapierTerne,
-    outline = NuitEncre3, outlineVariant = NuitPapierTerne,
+    outline = NuitFilet, outlineVariant = NuitFiletDiscret,
     inverseSurface = NuitEncre, inverseOnSurface = NuitPapier,
 )
 
-/** Les couleurs de statut que Material n'a pas : pris (ok) et attention. */
+/** Ce que Material n'a pas : pris (ok), attention, l'encre des repères et le filet appuyé. */
 @Immutable
-data class CouleursStatut(val ok: Color, val attention: Color)
+data class CouleursStatut(val ok: Color, val attention: Color, val repere: Color, val filetAppuye: Color)
 
-val LocalCouleursStatut = staticCompositionLocalOf { CouleursStatut(Ok, Attention) }
+val LocalCouleursStatut = staticCompositionLocalOf { CouleursStatut(Ok, Attention, Encre3, FiletAppuye) }
 
+/* Un seul rayon pour tout, tiré de la planche. */
+private val Formes = Shapes(
+    extraSmall = RoundedCornerShape(Planche.rayon), small = RoundedCornerShape(Planche.rayon),
+    medium = RoundedCornerShape(Planche.rayon), large = RoundedCornerShape(Planche.rayon),
+    extraLarge = RoundedCornerShape(Planche.rayon),
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PilulierTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    val statut = if (darkTheme) CouleursStatut(NuitOk, NuitAttention) else CouleursStatut(Ok, Attention)
-    androidx.compose.runtime.CompositionLocalProvider(LocalCouleursStatut provides statut) {
-        MaterialTheme(
-            colorScheme = if (darkTheme) Sombre else Clair,
-            typography = Typography,
+    val statut = if (darkTheme) CouleursStatut(NuitOk, NuitAttention, NuitEncre3, NuitFiletAppuye)
+    else CouleursStatut(Ok, Attention, Encre3, FiletAppuye)
+    MaterialTheme(colorScheme = if (darkTheme) Sombre else Clair, typography = Typography, shapes = Formes) {
+        /* Pas d'ondulation au toucher : le mouvement est réduit au minimum, à la demande du
+           propriétaire de l'ancien Pilulier. */
+        androidx.compose.runtime.CompositionLocalProvider(
+            LocalCouleursStatut provides statut,
+            LocalRippleConfiguration provides null,
             content = content,
         )
     }

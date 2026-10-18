@@ -69,7 +69,16 @@ import com.rachk02.pilulier.domaine.dateCourte
 import com.rachk02.pilulier.domaine.formatDose
 import com.rachk02.pilulier.domaine.lireQuantite
 import com.rachk02.pilulier.ui.EtatApp
+import com.rachk02.pilulier.ui.BarreHaut
+import com.rachk02.pilulier.ui.BoutonCase
+import com.rachk02.pilulier.ui.BoutonDiscret
+import com.rachk02.pilulier.ui.BoutonPrincipal
+import com.rachk02.pilulier.ui.BoutonSecondaire
+import com.rachk02.pilulier.ui.Choix
+import com.rachk02.pilulier.ui.Filet
 import com.rachk02.pilulier.ui.MicroLibelle
+import com.rachk02.pilulier.ui.theme.LocalCouleursStatut
+import com.rachk02.pilulier.ui.theme.Planche
 import com.rachk02.pilulier.ui.PilulierViewModel
 import java.time.Instant
 import java.time.LocalDate
@@ -149,21 +158,11 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(if (existant == null) stringResource(R.string.nouveau_medicament) else base.nom) },
-                navigationIcon = {
-                    IconButton(onClick = fermer, Modifier.size(48.dp)) {
-                        Icon(painterResource(R.drawable.ic_fermer), stringResource(R.string.fermer))
-                    }
-                },
-                actions = {
-                    TextButton(onClick = ::enregistrer, Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.enregistrer))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-            )
+            BarreHaut(if (existant == null) stringResource(R.string.nouveau_medicament) else base.nom) {
+                BoutonCase(R.drawable.ic_fermer, stringResource(R.string.fermer), fermer)
+            }
         },
+        containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState())
@@ -188,17 +187,15 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
             MicroLibelle(stringResource(R.string.champ_forme))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Forme.entries.forEach { f ->
-                    FilterChip(forme == f, { forme = f }, { Text(stringResource(f.libelle)) },
-                        Modifier.heightIn(min = 48.dp))
+                    Choix(forme == f, stringResource(f.libelle), { forme = f })
                 }
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            Filet()
             MicroLibelle(stringResource(R.string.champ_plan))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TypePlan.entries.forEach { t ->
-                    FilterChip(type == t, { type = t }, { Text(stringResource(t.libelle)) },
-                        Modifier.heightIn(min = 48.dp))
+                    Choix(type == t, stringResource(t.libelle), { type = t })
                 }
             }
             when (type) {
@@ -207,8 +204,7 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         /* Lundi d'abord ; 0 = dimanche, comme l'ancien. */
                         listOf(1, 2, 3, 4, 5, 6, 0).forEach { j ->
-                            FilterChip(j in jours, { if (j in jours) jours.remove(j) else jours.add(j) },
-                                { Text(stringResource(JOURS_COURTS[j])) }, Modifier.heightIn(min = 48.dp))
+                            Choix(j in jours, stringResource(JOURS_COURTS[j])) { if (j in jours) jours.remove(j) else jours.add(j) }
                         }
                     }
                 }
@@ -234,8 +230,11 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
                 val unite = stringResource(forme.unite)
                 horaires.forEach { l ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { heureEnCours = l }, Modifier.heightIn(min = 56.dp)) {
-                            Text(l.heure.format(HH_MM), style = MaterialTheme.typography.titleMedium)
+                        OutlinedButton(onClick = { heureEnCours = l }, Modifier.heightIn(min = 56.dp),
+                            shape = MaterialTheme.shapes.small,
+                            border = BorderStroke(Planche.filet, MaterialTheme.colorScheme.onSurface)) {
+                            Text(l.heure.format(HH_MM), style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface)
                         }
                         OutlinedTextField(
                             l.dose, { l.dose = it }, Modifier.weight(1f),
@@ -251,43 +250,39 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
                         }
                     }
                 }
-                TextButton(onClick = {
+                BoutonSecondaire(stringResource(R.string.ajouter_heure), {
                     val derniere = horaires.lastOrNull()
                     val h = derniere?.let { minOf(23, it.heure.hour + 6) } ?: 8
                     horaires.add(LigneHoraire(LocalTime.of(h, 0), derniere?.dose ?: "1"))
-                }, Modifier.heightIn(min = 48.dp)) {
-                    Icon(painterResource(R.drawable.ic_ajouter), null)
-                    Text(stringResource(R.string.ajouter_heure), Modifier.padding(start = 8.dp))
-                }
+                }, icone = R.drawable.ic_ajouter)
                 Text(stringResource(R.string.avertissement_horaires), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    color = LocalCouleursStatut.current.repere)
             }
 
             MicroLibelle(stringResource(R.string.champ_repas))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Repas.entries.forEach { r ->
-                    FilterChip(repas == r, { repas = r }, { Text(stringResource(r.libelle)) },
-                        Modifier.heightIn(min = 48.dp))
+                    Choix(repas == r, stringResource(r.libelle), { repas = r })
                 }
             }
             OutlinedTextField(consignes, { consignes = it }, Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.champ_consignes)) },
                 placeholder = { Text(stringResource(R.string.champ_consignes_exemple)) })
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            Filet()
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ChampDate(stringResource(R.string.champ_debut), debut, Modifier.weight(1f)) { dateEnCours = "debut" }
                 ChampDate(stringResource(R.string.champ_fin), fin, Modifier.weight(1f)) { dateEnCours = "fin" }
             }
-            if (fin != null) TextButton(onClick = { fin = null }) { Text(stringResource(R.string.sans_fin)) }
+            if (fin != null) BoutonDiscret(stringResource(R.string.sans_fin), { fin = null })
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            Filet()
             /* L'un sous l'autre : côte à côte, en grand texte, les libellés sont coupés. */
             ChampNombre(stringResource(R.string.champ_stock), stock, Modifier.fillMaxWidth()) { stock = it }
             ChampNombre(stringResource(R.string.champ_seuil), seuil, Modifier.fillMaxWidth()) { seuil = it }
             ChampNombre(stringResource(R.string.champ_boite), boite, Modifier.fillMaxWidth()) { boite = it }
             Text(stringResource(R.string.champ_stock_aide), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                color = LocalCouleursStatut.current.repere)
 
             MicroLibelle(stringResource(R.string.champ_couleur))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -309,14 +304,10 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
                 label = { Text(stringResource(R.string.champ_notes)) },
                 placeholder = { Text(stringResource(R.string.champ_notes_exemple)) }, minLines = 2)
 
-            Button(onClick = ::enregistrer, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                Text(stringResource(R.string.enregistrer))
-            }
+            BoutonPrincipal(stringResource(R.string.enregistrer), ::enregistrer, Modifier.fillMaxWidth())
             if (existant != null) {
-                OutlinedButton(
-                    onClick = { confirmerSuppression = true }, Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
-                ) { Text(stringResource(R.string.supprimer), color = MaterialTheme.colorScheme.error) }
+                BoutonSecondaire(stringResource(R.string.supprimer), { confirmerSuppression = true },
+                    Modifier.fillMaxWidth(), icone = R.drawable.ic_supprimer, danger = true)
             }
         }
     }
@@ -327,11 +318,10 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
             onDismissRequest = { heureEnCours = null },
             text = { TimePicker(horloge) },
             confirmButton = {
-                TextButton(onClick = { l.heure = LocalTime.of(horloge.hour, horloge.minute); heureEnCours = null }) {
-                    Text(stringResource(R.string.choisir))
-                }
+                BoutonPrincipal(stringResource(R.string.choisir), { l.heure = LocalTime.of(horloge.hour, horloge.minute); heureEnCours = null })
             },
-            dismissButton = { TextButton(onClick = { heureEnCours = null }) { Text(stringResource(R.string.annuler)) } },
+            dismissButton = { BoutonDiscret(stringResource(R.string.annuler), { heureEnCours = null }) },
+            shape = MaterialTheme.shapes.small,
         )
     }
 
@@ -343,45 +333,44 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
         DatePickerDialog(
             onDismissRequest = { dateEnCours = null },
             confirmButton = {
-                TextButton(onClick = {
+                BoutonPrincipal(stringResource(R.string.choisir), {
                     /* Le sélecteur rend minuit UTC : on le relit en UTC pour ne pas glisser d'un jour. */
                     val choisie = calendrier.selectedDateMillis?.let {
                         Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
                     }
                     if (quel == "debut") debut = choisie else fin = choisie
                     dateEnCours = null
-                }) { Text(stringResource(R.string.choisir)) }
+                })
             },
-            dismissButton = { TextButton(onClick = { dateEnCours = null }) { Text(stringResource(R.string.annuler)) } },
+            dismissButton = { BoutonDiscret(stringResource(R.string.annuler), { dateEnCours = null }) },
+            shape = MaterialTheme.shapes.small,
         ) { DatePicker(calendrier) }
     }
 
     if (confirmerSuppression && existant != null) {
         AlertDialog(
             onDismissRequest = { confirmerSuppression = false },
-            title = { Text(stringResource(R.string.supprimer_titre, existant.med.nom)) },
+            title = { Text(stringResource(R.string.supprimer_titre, existant.med.nom), style = MaterialTheme.typography.titleMedium) },
+            shape = MaterialTheme.shapes.small,
             text = { Text(stringResource(R.string.supprimer_detail)) },
             confirmButton = {
-                TextButton(onClick = { vm.supprimer(existant.med.id); confirmerSuppression = false; fermer() }) {
-                    Text(stringResource(R.string.supprimer), color = MaterialTheme.colorScheme.error)
-                }
+                BoutonSecondaire(stringResource(R.string.supprimer),
+                    { vm.supprimer(existant.med.id); confirmerSuppression = false; fermer() }, danger = true)
             },
-            dismissButton = { TextButton(onClick = { confirmerSuppression = false }) { Text(stringResource(R.string.annuler)) } },
+            dismissButton = { BoutonDiscret(stringResource(R.string.annuler), { confirmerSuppression = false }) },
         )
     }
 }
 
-private val JOURS_COURTS = listOf(
-    R.string.jour_court_0, R.string.jour_court_1, R.string.jour_court_2, R.string.jour_court_3,
-    R.string.jour_court_4, R.string.jour_court_5, R.string.jour_court_6,
-)
 
 @Composable
 private fun ChampDate(libelle: String, valeur: LocalDate?, modifier: Modifier, ouvrir: () -> Unit) {
-    OutlinedButton(onClick = ouvrir, modifier.heightIn(min = 56.dp), shape = MaterialTheme.shapes.small) {
+    OutlinedButton(onClick = ouvrir, modifier.heightIn(min = 56.dp), shape = MaterialTheme.shapes.small,
+        border = BorderStroke(Planche.filet, MaterialTheme.colorScheme.outline)) {
         Column(horizontalAlignment = Alignment.Start, modifier = Modifier.fillMaxWidth()) {
             MicroLibelle(libelle)
-            Text(valeur?.let { dateCourte(it) } ?: "-", style = MaterialTheme.typography.bodyLarge)
+            Text(valeur?.let { dateCourte(it) } ?: "-", style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }
