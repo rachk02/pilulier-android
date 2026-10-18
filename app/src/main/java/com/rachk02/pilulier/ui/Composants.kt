@@ -35,6 +35,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -67,9 +68,21 @@ import kotlin.math.roundToInt
 
 fun String.capitales(): String = uppercase(LANGUE)
 
+/*
+ * Le texte agrandi par le système (utilisateur de plus de 65 ans). Au-delà, l'interlettrage se resserre :
+ * en monospace, espacé et agrandi, un mot ne tient plus sur une ligne et se coupe au milieu.
+ */
+@Composable
+fun grandTexte(): Boolean = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.4f
+
 /** Capitales espacées, la voix des étiquettes. */
 @Composable
-fun TextStyle.espace(): TextStyle = copy(letterSpacing = Planche.interlettrage)
+fun TextStyle.espace(): TextStyle =
+    copy(letterSpacing = if (grandTexte()) Planche.interlettrageLeger else Planche.interlettrage)
+
+@Composable
+fun TextStyle.espaceLeger(): TextStyle =
+    copy(letterSpacing = if (grandTexte()) androidx.compose.ui.unit.TextUnit.Unspecified else Planche.interlettrageLeger)
 
 @Composable
 fun MicroLibelle(texte: String, modifier: Modifier = Modifier, couleur: Color = Color.Unspecified) {
@@ -92,7 +105,8 @@ fun Modifier.cadre(
     fond: Color = MaterialTheme.colorScheme.surfaceContainer,
 ): Modifier {
     val forme = MaterialTheme.shapes.small
-    return this.background(fond, forme).border(epaisseur, couleur, forme)
+    /* Découpé à la forme : la barre de repérage d'une ligne ne déborde pas des coins. */
+    return this.clip(forme).background(fond, forme).border(epaisseur, couleur, forme)
 }
 
 /*
@@ -229,7 +243,7 @@ fun Etiquette(texte: String, @DrawableRes icone: Int? = null, couleur: Color = M
             Icon(painterResource(icone), null, tint = couleur, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
         }
-        Text(texte.capitales(), style = MaterialTheme.typography.labelMedium.espace(), color = couleur)
+        Text(texte.capitales(), style = MaterialTheme.typography.labelMedium.espaceLeger(), color = couleur)
     }
 }
 

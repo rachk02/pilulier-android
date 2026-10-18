@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -77,8 +78,12 @@ private fun CarteMedicament(l: LigneTraitement, ouvrir: () -> Unit) {
     val repere = LocalCouleursStatut.current.repere
     val m = l.med
     val unite = stringResource(m.forme.unite)
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).cadre().clickable(onClick = ouvrir)) {
-        Box(Modifier.width(Planche.barre).fillMaxHeight().background(Color(m.couleur)))
+    /* La barre de repérage est peinte derrière : une hauteur intrinsèque mesurerait mal les heures
+       qui passent à la ligne, et la fin de la fiche serait coupée. */
+    val barre = Color(m.couleur)
+    Row(Modifier.fillMaxWidth().cadre().drawBehind {
+        drawRect(barre, size = androidx.compose.ui.geometry.Size(Planche.barre.toPx(), size.height))
+    }.clickable(onClick = ouvrir).padding(start = Planche.barre)) {
         Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BoiteIcone(m.forme.icone)

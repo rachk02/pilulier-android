@@ -27,4 +27,6 @@ object Planche {
     val espace = 12.dp
     /** Interlettrage des capitales. */
     val interlettrage = 0.16.em
+    /** Pour les capitales longues (détails d'une prise, date) : assez pour le registre, sans tout couper. */
+    val interlettrageLeger = 0.06.em
 }

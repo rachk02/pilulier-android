@@ -52,6 +52,7 @@ import com.rachk02.pilulier.ui.aujourdhui.LigneDose
 import com.rachk02.pilulier.ui.cadre
 import com.rachk02.pilulier.ui.capitales
 import com.rachk02.pilulier.ui.espace
+import com.rachk02.pilulier.ui.grandTexte
 import com.rachk02.pilulier.ui.jourRelatif
 import com.rachk02.pilulier.ui.theme.LocalCouleursStatut
 import com.rachk02.pilulier.ui.theme.Planche
@@ -68,6 +69,7 @@ fun EcranCalendrier(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues
     val curseur = YearMonth.parse(mois)
     val aujourdhui = etat.maintenant.toLocalDate()
     val o = etat.observance30
+    val grand = grandTexte()
 
     LazyColumn(
         contentPadding = PaddingValues(
@@ -76,7 +78,18 @@ fun EcranCalendrier(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues
         ),
         verticalArrangement = Arrangement.spacedBy(Planche.espace),
     ) {
-        item {
+        /* En grand texte, les quatre chiffres l'un sous l'autre : à deux par ligne, les libellés se coupent. */
+        if (grand) item {
+            Column(Modifier.cadre()) {
+                Chiffre(o.taux?.let { "$it%" } ?: "-", stringResource(R.string.cal_observance), Modifier.fillMaxWidth())
+                Filet()
+                Chiffre(etat.serie.toString(), stringResource(R.string.cal_affilee), Modifier.fillMaxWidth())
+                Filet()
+                Chiffre(o.prises.toString(), stringResource(R.string.cal_validees), Modifier.fillMaxWidth())
+                Filet()
+                Chiffre(o.oubliees.toString(), stringResource(R.string.cal_oubliees), Modifier.fillMaxWidth())
+            }
+        } else item {
             Column(Modifier.cadre()) {
                 Row(Modifier.height(IntrinsicSize.Min)) {
                     Chiffre(o.taux?.let { "$it%" } ?: "-", stringResource(R.string.cal_observance), Modifier.weight(1f))
@@ -143,9 +156,12 @@ private fun Grille(
         }
         Filet(Modifier.padding(vertical = 12.dp))
         /* La semaine commence le lundi ; 0 = dimanche dans la table des noms courts. */
+        val initiale = grandTexte()
         Row {
             listOf(1, 2, 3, 4, 5, 6, 0).forEach {
-                Text(stringResource(JOURS_COURTS[it]), style = MaterialTheme.typography.bodySmall, color = s.repere,
+                val nom = stringResource(JOURS_COURTS[it])
+                /* En grand texte, l'initiale seule : trois lettres ne tiennent plus dans la colonne. */
+                Text(if (initiale) nom.take(1) else nom, style = MaterialTheme.typography.bodySmall, color = s.repere,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
             }
         }

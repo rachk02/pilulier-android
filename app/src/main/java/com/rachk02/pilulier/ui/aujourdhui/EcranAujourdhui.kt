@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -62,6 +64,8 @@ import com.rachk02.pilulier.ui.cadre
 import com.rachk02.pilulier.ui.capitales
 import com.rachk02.pilulier.ui.dureeRelative
 import com.rachk02.pilulier.ui.espace
+import com.rachk02.pilulier.ui.espaceLeger
+import com.rachk02.pilulier.ui.grandTexte
 import com.rachk02.pilulier.ui.jourRelatif
 import com.rachk02.pilulier.ui.theme.LocalCouleursStatut
 import com.rachk02.pilulier.ui.theme.Planche
@@ -148,6 +152,7 @@ fun EcranAujourdhui(
 }
 
 /* Le panneau d'en-tête : la date, une réglette d'une case par prise, et ce qui vient ensuite. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PanneauDuJour(etat: EtatApp, vm: PilulierViewModel) {
     val prises = etat.doses.count { it.statut == Statut.PRIS }
@@ -166,7 +171,7 @@ private fun PanneauDuJour(etat: EtatApp, vm: PilulierViewModel) {
                 { vm.changerJour(etat.date.plusDays(1)) })
         }
         Spacer(Modifier.height(16.dp))
-        Text(dateLongue(etat.date).capitales(), style = MaterialTheme.typography.headlineSmall.espace())
+        Text(dateLongue(etat.date).capitales(), style = MaterialTheme.typography.headlineSmall.espaceLeger())
         Spacer(Modifier.height(16.dp))
         Reglette(etat.doses, stringResource(R.string.prises_validees, prises, total))
         Spacer(Modifier.height(12.dp))
@@ -187,14 +192,12 @@ private fun PanneauDuJour(etat: EtatApp, vm: PilulierViewModel) {
             }
             p != null -> {
                 MicroLibelle(stringResource(R.string.prochaine_prise))
-                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        "${p.dose.heure.format(HH_MM)} · ${p.dose.med.nom}",
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                    )
+                /* L'heure relative passe dessous plutôt que de rogner le nom. */
+                FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    itemVerticalAlignment = Alignment.Bottom) {
+                    Text("${p.dose.heure.format(HH_MM)} · ${p.dose.med.nom}", style = MaterialTheme.typography.titleLarge)
                     Text(dureeRelative(p.dose.prevu, etat.maintenant), style = MaterialTheme.typography.bodySmall,
-                        color = LocalCouleursStatut.current.repere, modifier = Modifier.padding(start = 8.dp))
+                        color = LocalCouleursStatut.current.repere)
                 }
                 if (p.memeHeure.size > 1) Text(
                     pluralStringResource(R.plurals.meds_meme_heure, p.memeHeure.size, p.memeHeure.size),
@@ -277,7 +280,10 @@ private fun Creneau(g: Groupe, repere: EtatRepere?, vm: PilulierViewModel, ouvri
             }
         }
         Spacer(Modifier.height(10.dp))
-        Column(Modifier.fillMaxWidth().cadre()) {
+        /* Le créneau à l'heure prend le cadre appuyé, d'un seul tenant. */
+        val aLHeure = g.doses.any { it.statut == Statut.A_PRENDRE }
+        Column(Modifier.fillMaxWidth().cadre(
+            if (aLHeure) c.onSurface else c.outline, if (aLHeure) Planche.filetAppuye else Planche.filet)) {
             g.doses.forEachIndexed { i, d ->
                 if (i > 0) Filet()
                 LigneDose(d, surCase = { vm.basculer(d) }, surLigne = { ouvrir(d) })
@@ -312,13 +318,15 @@ fun LigneDose(d: Dose, surCase: () -> Unit, surLigne: () -> Unit) {
     val retard = d.statut == Statut.EN_RETARD
     var m = Modifier.fillMaxWidth().height(IntrinsicSize.Min)
     if (retard) m = m.background(c.error.copy(alpha = 0.16f)).border(Planche.filet, c.error)
-    if (d.statut == Statut.A_PRENDRE) m = m.border(Planche.filetAppuye, c.onSurface)
     Row(m.clickable(onClick = surLigne).heightIn(min = 84.dp), verticalAlignment = Alignment.CenterVertically) {
         /* La barre de repérage, dans la couleur du médicament ; éteinte une fois la prise faite. */
         Box(Modifier.width(Planche.barre).fillMaxHeight()
             .background(if (pris || d.statut == Statut.SAUTE) repere.copy(alpha = 0.5f) else Color(d.med.couleur)))
-        Spacer(Modifier.width(14.dp))
-        BoiteIcone(d.med.forme.icone, if (pris) repere else c.onSurface)
+        /* En grand texte, la case d'icône cède sa place au nom. */
+        if (!grandTexte()) {
+            Spacer(Modifier.width(14.dp))
+            BoiteIcone(d.med.forme.icone, if (pris) repere else c.onSurface)
+        }
         Column(Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 12.dp)) {
             Text(
                 d.med.nom, style = MaterialTheme.typography.titleMedium,
@@ -327,7 +335,7 @@ fun LigneDose(d: Dose, surCase: () -> Unit, surLigne: () -> Unit) {
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
             Text(
-                metaDose(d), style = MaterialTheme.typography.bodySmall.espace(),
+                metaDose(d), style = MaterialTheme.typography.bodySmall.espaceLeger(),
                 color = if (retard) c.error else repere,
                 maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
             )
