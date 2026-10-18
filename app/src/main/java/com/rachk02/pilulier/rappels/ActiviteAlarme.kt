@@ -143,7 +143,8 @@ private fun EcranAlarme(
         Box(Modifier.size(76.dp).border(Planche.filetAppuye, c.onSurface), contentAlignment = Alignment.Center) {
             Icon(painterResource(R.drawable.ic_cloche), null, tint = c.onSurface, modifier = Modifier.size(40.dp))
         }
-        Text(cr.heure.format(HH_MM), style = MaterialTheme.typography.displayMedium.copy(fontSize = 84.sp, lineHeight = 92.sp))
+        Text(cr.heure.format(HH_MM), color = c.onSurface,
+            style = MaterialTheme.typography.displayMedium.copy(fontSize = 84.sp, lineHeight = 92.sp))
         MicroLibelle(
             if (plusieurs) stringResource(R.string.rappel_c_est_l_heure_de, cr.profil.nom) else stringResource(R.string.repere_maintenant),
             couleur = repere,
