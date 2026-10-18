@@ -96,3 +96,25 @@ interface SymptomeDao {
     @Insert suspend fun inserer(s: Symptome): Long
     @Query("DELETE FROM symptomes WHERE id = :id") suspend fun supprimer(id: Long)
 }
+
+/* La sauvegarde et la restauration lisent et écrivent tout le carnet, table par table. */
+@Dao
+interface CopieDao {
+    @Query("SELECT * FROM profils") suspend fun profils(): List<Profil>
+    @Query("SELECT * FROM medicaments") suspend fun medicaments(): List<Medicament>
+    @Query("SELECT * FROM plans") suspend fun plans(): List<Plan>
+    @Query("SELECT * FROM prises") suspend fun prises(): List<Prise>
+    @Query("SELECT * FROM mouvements_stock") suspend fun mouvements(): List<MouvementStock>
+    @Query("SELECT * FROM reglages") suspend fun reglages(): List<Reglage>
+    @Query("SELECT * FROM mesures") suspend fun mesures(): List<Mesure>
+    @Query("SELECT * FROM symptomes") suspend fun symptomes(): List<Symptome>
+
+    @Insert suspend fun profils(l: List<Profil>)
+    @Insert suspend fun medicaments(l: List<Medicament>)
+    @Insert suspend fun plans(l: List<Plan>)
+    @Insert suspend fun prises(l: List<Prise>)
+    @Insert suspend fun mouvements(l: List<MouvementStock>)
+    @Insert suspend fun reglages(l: List<Reglage>)
+    @Insert suspend fun mesures(l: List<Mesure>)
+    @Insert suspend fun symptomes(l: List<Symptome>)
+}

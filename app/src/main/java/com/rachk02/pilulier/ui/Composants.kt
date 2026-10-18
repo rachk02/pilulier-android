@@ -251,16 +251,20 @@ fun Etiquette(texte: String, @DrawableRes icone: Int? = null, couleur: Color = M
 
 /** Le titre de l'écran en capitales espacées, une action à droite, un filet dessous. */
 @Composable
-fun BarreHaut(titre: String, action: (@Composable RowScope.() -> Unit)? = null) {
+fun BarreHaut(titre: String, sousTitre: String? = null, action: (@Composable RowScope.() -> Unit)? = null) {
     Column(Modifier.background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = Planche.marge, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                titre.capitales(), style = MaterialTheme.typography.titleMedium.espace(),
-                modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
+            Column(Modifier.weight(1f)) {
+                Text(titre.capitales(), style = MaterialTheme.typography.titleMedium.espace(),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                sousTitre?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = LocalCouleursStatut.current.repere,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
             action?.invoke(this)
         }
         Filet()
@@ -279,18 +283,24 @@ fun BarreOnglets(onglets: List<Onglet>, choisi: Int, choisir: (Int) -> Unit) {
             onglets.forEachIndexed { i, o ->
                 val actif = i == choisi
                 val encre = if (actif) c.surface else LocalCouleursStatut.current.repere
+                /* En grand texte, cinq libellés ne tiennent plus : l'icône seule, le libellé passe à la
+                   lecture d'écran. */
+                val iconeSeule = grandTexte()
                 Column(
                     Modifier.weight(1f).heightIn(min = Planche.barreOnglets)
                         .background(if (actif) c.onSurface else Color.Transparent)
                         .selectable(selected = actif, role = Role.Tab, onClick = { choisir(i) })
+                        .semantics { contentDescription = o.libelle }
                         .padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Icon(painterResource(o.icone), null, tint = encre, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.height(4.dp))
-                    Text(o.libelle.capitales(), style = MaterialTheme.typography.labelMedium.espace(), color = encre,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Icon(painterResource(o.icone), null, tint = encre, modifier = Modifier.size(if (iconeSeule) 28.dp else 22.dp))
+                    if (!iconeSeule) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(o.libelle.capitales(), style = MaterialTheme.typography.labelSmall.espaceLeger(), color = encre,
+                            maxLines = 1, softWrap = false)
+                    }
                 }
                 if (i < onglets.lastIndex) VerticalDivider(Modifier.fillMaxHeight(), Planche.filet, c.outlineVariant)
             }
@@ -412,4 +422,101 @@ fun Choix(choisi: Boolean, texte: String, onClick: () -> Unit) {
             borderWidth = Planche.filet, selectedBorderWidth = Planche.filet,
         ),
     )
+}
+
+/* ------------------------------------------------------------ RÉGLAGES */
+
+/** Une section de relevé : micro-libellé, puis ses lignes dans un seul cadre, séparées de filets. */
+@Composable
+fun Section(titre: String, modifier: Modifier = Modifier, contenu: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth().padding(top = 8.dp)) {
+        MicroLibelle(titre, Modifier.padding(bottom = 8.dp))
+        Column(Modifier.fillMaxWidth().cadre(), content = contenu)
+    }
+}
+
+/** Une ligne de réglage : icône, titre, précision, et à droite une valeur, un interrupteur ou une flèche. */
+@Composable
+fun LigneReglage(
+    titre: String,
+    sousTitre: String? = null,
+    @DrawableRes icone: Int? = null,
+    surClic: (() -> Unit)? = null,
+    droite: (@Composable () -> Unit)? = null,
+) {
+    val repere = LocalCouleursStatut.current.repere
+    var m = Modifier.fillMaxWidth().heightIn(min = 64.dp)
+    if (surClic != null) m = m.clickable(onClick = surClic)
+    Row(m.padding(horizontal = Planche.marge, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (icone != null) {
+            Icon(painterResource(icone), null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.width(14.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(titre, style = MaterialTheme.typography.titleSmall)
+            sousTitre?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = repere, modifier = Modifier.padding(top = 2.dp)) }
+        }
+        if (droite != null) {
+            Spacer(Modifier.width(12.dp))
+            droite()
+        } else if (surClic != null) {
+            Icon(painterResource(R.drawable.ic_suivant), null, tint = repere, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+/** L'interrupteur de la planche : encre pleine quand il est mis. */
+@Composable
+fun Interrupteur(mis: Boolean, changer: (Boolean) -> Unit) {
+    val c = MaterialTheme.colorScheme
+    androidx.compose.material3.Switch(
+        mis, changer,
+        colors = androidx.compose.material3.SwitchDefaults.colors(
+            checkedThumbColor = c.surface, checkedTrackColor = c.onSurface, checkedBorderColor = c.onSurface,
+            uncheckedThumbColor = LocalCouleursStatut.current.filetAppuye, uncheckedTrackColor = c.surfaceContainer,
+            uncheckedBorderColor = LocalCouleursStatut.current.filetAppuye,
+        ),
+    )
+}
+
+/** Une valeur choisie à droite d'une ligne : son libellé, en capitales. */
+@Composable
+fun Valeur(texte: String) {
+    Text(texte.capitales(), style = MaterialTheme.typography.labelMedium.espaceLeger(),
+        modifier = Modifier.border(Planche.filet, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
+            .padding(horizontal = 10.dp, vertical = 8.dp))
+}
+
+/** La confirmation d'un geste qui ne se défait pas. */
+@Composable
+fun Confirmation(
+    titre: String, message: String, ok: String, danger: Boolean = false,
+    confirmer: () -> Unit, annuler: () -> Unit,
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = annuler, shape = MaterialTheme.shapes.small,
+        title = { Text(titre, style = MaterialTheme.typography.titleMedium) },
+        text = { Text(message, style = MaterialTheme.typography.bodyMedium) },
+        confirmButton = { if (danger) BoutonSecondaire(ok, confirmer, danger = true) else BoutonPrincipal(ok, confirmer) },
+        dismissButton = { BoutonDiscret(stringResource(R.string.annuler), annuler) },
+    )
+}
+
+data class Option<T>(val valeur: T, val libelle: String, val detail: String? = null)
+
+/** Le choix d'une valeur parmi quelques-unes, dans une feuille du bas (ui.js, choice). */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun <T> FeuilleChoix(titre: String, options: List<Option<T>>, actuelle: T, choisir: (T) -> Unit, fermer: () -> Unit) {
+    val etat = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    Feuille(titre, etat, fermer) {
+        Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+            options.forEachIndexed { i, o ->
+                if (i > 0) Filet()
+                LigneReglage(o.libelle, o.detail, surClic = { choisir(o.valeur); fermer() }) {
+                    if (o.valeur == actuelle) Icon(painterResource(R.drawable.ic_valider), null, Modifier.size(24.dp))
+                }
+            }
+        }
+    }
 }

@@ -190,6 +190,97 @@
     <string name="choisir">Choisir</string>
     <string name="avertissement_horaires">Horaires à confirmer avec l’ordonnance, le médecin ou le pharmacien.</string>
 
+    <!-- Réglages -->
+    <string name="onglet_suivi">Suivi</string>
+    <string name="onglet_reglages">Régl.</string>
+    <string name="titre_reglages">Réglages</string>
+    <string name="reg_apparence">Apparence</string>
+    <string name="reg_theme">Thème</string>
+    <string name="reg_theme_detail">Clair, sombre ou automatique</string>
+    <string name="reg_theme_auto">Automatique</string>
+    <string name="reg_theme_auto_detail">Suit le réglage du téléphone</string>
+    <string name="reg_theme_clair">Clair</string>
+    <string name="reg_theme_clair_detail">Papier kaki, encre sombre</string>
+    <string name="reg_theme_sombre">Sombre</string>
+    <string name="reg_theme_sombre_detail">Encre claire sur fond sombre</string>
+    <string name="reg_taille">Taille du texte</string>
+    <string name="reg_taille_detail">Confort de lecture, en plus du réglage du téléphone</string>
+    <string name="reg_taille_normale">Normale</string>
+    <string name="reg_taille_grande">Grande</string>
+    <string name="reg_taille_grande_detail">Le réglage par défaut</string>
+    <string name="reg_taille_tres_grande">Très grande</string>
+    <string name="reg_contraste">Contraste renforcé</string>
+    <string name="reg_contraste_detail">Bordures et textes plus marqués</string>
+    <string name="reg_rappels">Rappels</string>
+    <string name="reg_fenetre">Fenêtre de rappel</string>
+    <string name="reg_fenetre_detail">Au-delà, la prise est comptée comme oubliée</string>
+    <string name="reg_minutes">%1$d min</string>
+    <string name="reg_rappels_a_venir">Sonnerie, voix et alarmes du téléphone arrivent avec les rappels sonores.</string>
+    <string name="reg_proche">Le proche qui suit</string>
+    <string name="reg_proche_nom">Nom</string>
+    <string name="reg_proche_tel">Numéro WhatsApp</string>
+    <string name="reg_proche_tel_aide">Indicatif du pays compris, sans + ni espaces.</string>
+    <string name="reg_envoyer_bulletin">Envoyer le bulletin du jour</string>
+    <string name="reg_traitement">Traitement</string>
+    <string name="reg_stock">Décompter le stock</string>
+    <string name="reg_stock_detail">Retirer automatiquement à chaque prise validée</string>
+    <string name="reg_devise">Devise</string>
+    <string name="reg_devise_detail">Changer de devise demandera de convertir les prix : à venir.</string>
+    <string name="reg_profils">Profils</string>
+    <plurals name="nb_medicaments">
+        <item quantity="one">%1$d médicament</item>
+        <item quantity="many">%1$d médicaments</item>
+        <item quantity="other">%1$d médicaments</item>
+    </plurals>
+    <string name="reg_ajouter_profil">Ajouter un profil</string>
+    <string name="reg_ouvrir">Ouvrir</string>
+    <string name="reg_ouvert">Ouvert</string>
+    <string name="reg_urgence">Urgence</string>
+    <string name="reg_consignes">Consignes générales</string>
+    <string name="reg_consignes_titre">À garder en tête</string>
+    <string name="reg_consignes_pied">Ces rappels ne remplacent ni l’ordonnance ni le pharmacien.</string>
+    <string name="reg_donnees">Données</string>
+    <string name="reg_sauvegarder">Sauvegarder</string>
+    <string name="reg_sauvegarder_detail">Fichier .json à conserver</string>
+    <string name="reg_restaurer">Restaurer</string>
+    <string name="reg_restaurer_detail">Depuis une sauvegarde, y compris de l’ancien Pilulier</string>
+    <string name="reg_restaurer_titre">Restaurer cette sauvegarde ?</string>
+    <string name="reg_restaurer_message">Toutes les données actuelles seront remplacées.</string>
+    <string name="reg_exemples">Charger des exemples</string>
+    <string name="reg_exemples_detail">Quatre traitements fictifs, pour explorer</string>
+    <string name="reg_exemples_titre">Charger des exemples ?</string>
+    <string name="reg_exemples_message">Quatre médicaments entièrement fictifs seront ajoutés au carnet de %1$s, avec leurs horaires. Ils s’effacent un par un comme les autres.</string>
+    <string name="reg_exemples_message_vide">Aucun carnet n’est ouvert : un profil de démonstration sera créé avec quatre médicaments fictifs.</string>
+    <string name="reg_exemples_charges">Exemples chargés.</string>
+    <string name="reg_effacer">Tout effacer</string>
+    <string name="reg_effacer_detail">Remet l’application à zéro</string>
+    <string name="reg_effacer_message">Profils, médicaments et historique seront définitivement supprimés de ce téléphone.</string>
+    <string name="reg_sauvegarde_ok">Sauvegarde enregistrée.</string>
+    <string name="reg_sauvegarde_echec">Écriture impossible. Vérifiez l’espace libre du téléphone.</string>
+    <string name="reg_restaure">Sauvegarde restaurée.</string>
+    <string name="reg_lecture_echec">Lecture du fichier impossible.</string>
+    <string name="reg_a_propos">À propos</string>
+    <string name="reg_confidentialite">Confidentialité</string>
+    <string name="reg_confidentialite_detail">Tout reste sur ce téléphone. Aucun compte, aucun serveur, aucune sauvegarde dans le nuage.</string>
+    <string name="reg_version">Version</string>
+    <string name="charger">Charger</string>
+    <string name="confirmer">Confirmer</string>
+
+    <!-- Profil -->
+    <string name="profil_nouveau">Nouveau profil</string>
+    <string name="profil_nom">Prénom et nom</string>
+    <string name="profil_relation">Lien</string>
+    <string name="profil_medecin">Médecin</string>
+    <string name="profil_medecin_tel">Téléphone du médecin</string>
+    <string name="profil_pharmacie">Pharmacie</string>
+    <string name="profil_pharmacie_tel">Téléphone de la pharmacie</string>
+    <string name="profil_supprimer_titre">Supprimer le carnet de %1$s ?</string>
+    <string name="profil_supprimer_message">Ses médicaments, son historique, ses constantes et son ressenti seront effacés de ce téléphone.</string>
+
+    <!-- Suivi -->
+    <string name="suivi_releve_note">Relevé enregistré.</string>
+    <string name="suivi_ressenti_note">Noté. Ça remontera dans le bulletin.</string>
+
     <!-- Catalogues -->
     <string name="mesure_tension">Tension artérielle</string>
     <string name="mesure_glycemie">Glycémie</string>

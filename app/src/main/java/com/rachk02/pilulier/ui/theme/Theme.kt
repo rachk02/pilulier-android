@@ -2,6 +2,7 @@ package com.rachk02.pilulier.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
@@ -9,49 +10,64 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 
 /*
  * Pas de couleurs dynamiques : le papier kaki est l'identité de l'application, et un contraste
- * maîtrisé compte plus qu'un accord avec le fond d'écran.
+ * maîtrisé compte plus qu'un accord avec le fond d'écran. Une planche se décrit par sa palette ; le
+ * contraste renforcé de l'ancien (encre plus noire, filets plus marqués) n'en change que quelques
+ * valeurs.
  */
-private val Clair = lightColorScheme(
-    primary = Encre, onPrimary = EncreInverse,
-    primaryContainer = PapierBas, onPrimaryContainer = Encre,
-    secondary = Attention, onSecondary = AccentEncre,
-    secondaryContainer = PapierTerne, onSecondaryContainer = Encre,
-    tertiary = Ok, onTertiary = AccentEncre,
-    error = Accent, onError = AccentEncre,
-    errorContainer = Color(0xFFD9B79E), onErrorContainer = Encre,
-    background = Papier, onBackground = Encre,
-    surface = Papier, onSurface = Encre,
-    surfaceVariant = PapierBas, onSurfaceVariant = Encre2,
-    surfaceContainerLowest = PapierHaut, surfaceContainerLow = PapierHaut,
-    surfaceContainer = PapierHaut, surfaceContainerHigh = PapierBas,
-    surfaceContainerHighest = PapierTerne,
-    outline = Filet, outlineVariant = FiletDiscret,
-    inverseSurface = Encre, inverseOnSurface = EncreInverse,
+private data class Palette(
+    val papier: Color, val papierHaut: Color, val papierBas: Color, val papierTerne: Color,
+    val encre: Color, val encre2: Color, val encre3: Color, val encreInverse: Color,
+    val accent: Color, val accentEncre: Color, val ok: Color, val attention: Color,
+    val filet: Color, val filetDiscret: Color, val filetAppuye: Color, val sombre: Boolean,
 )
 
-private val Sombre = darkColorScheme(
-    primary = NuitEncre, onPrimary = NuitPapier,
-    primaryContainer = NuitPapierTerne, onPrimaryContainer = NuitEncre,
-    secondary = NuitAttention, onSecondary = NuitPapier,
-    secondaryContainer = NuitPapierTerne, onSecondaryContainer = NuitEncre,
-    tertiary = NuitOk, onTertiary = NuitPapier,
-    error = NuitAccent, onError = NuitPapier,
-    errorContainer = Color(0xFF4A2219), onErrorContainer = NuitEncre,
-    background = NuitPapier, onBackground = NuitEncre,
-    surface = NuitPapier, onSurface = NuitEncre,
-    surfaceVariant = NuitPapierBas, onSurfaceVariant = NuitEncre2,
-    surfaceContainerLowest = NuitPapierHaut, surfaceContainerLow = NuitPapierHaut,
-    surfaceContainer = NuitPapierHaut, surfaceContainerHigh = NuitPapierBas,
-    surfaceContainerHighest = NuitPapierTerne,
-    outline = NuitFilet, outlineVariant = NuitFiletDiscret,
-    inverseSurface = NuitEncre, inverseOnSurface = NuitPapier,
+private val CLAIR = Palette(
+    Papier, PapierHaut, PapierBas, PapierTerne, Encre, Encre2, Encre3, EncreInverse,
+    Accent, AccentEncre, Ok, Attention, Filet, FiletDiscret, FiletAppuye, sombre = false,
 )
+private val SOMBRE = Palette(
+    NuitPapier, NuitPapierHaut, NuitPapierBas, NuitPapierTerne, NuitEncre, NuitEncre2, NuitEncre3, NuitPapier,
+    NuitAccent, NuitPapier, NuitOk, NuitAttention, NuitFilet, NuitFiletDiscret, NuitFiletAppuye, sombre = true,
+)
+private val CLAIR_CONTRASTE = CLAIR.copy(
+    encre = Color(0xFF0C0B06), encre2 = Color(0xFF241F13), encre3 = Color(0xFF3D3826),
+    filet = Color(0xFF5F593F), filetDiscret = Color(0xFF7B7454), filetAppuye = Color(0xFF33301F),
+    papier = Color(0xFFD6CFA8), papierHaut = Color(0xFFDED7B3),
+)
+private val SOMBRE_CONTRASTE = SOMBRE.copy(
+    encre = Color(0xFFF2ECD0), encre2 = Color(0xFFCEC6A2), encre3 = Color(0xFFA49C7C),
+    filet = Color(0xFF776F52), filetDiscret = Color(0xFF5A5540),
+)
+
+private fun Palette.schema(): ColorScheme {
+    val base = if (sombre) darkColorScheme() else lightColorScheme()
+    return base.copy(
+        primary = encre, onPrimary = encreInverse,
+        primaryContainer = papierBas, onPrimaryContainer = encre,
+        secondary = attention, onSecondary = accentEncre,
+        secondaryContainer = papierTerne, onSecondaryContainer = encre,
+        tertiary = ok, onTertiary = accentEncre,
+        error = accent, onError = accentEncre,
+        errorContainer = if (sombre) Color(0xFF4A2219) else Color(0xFFD9B79E), onErrorContainer = encre,
+        background = papier, onBackground = encre,
+        surface = papier, onSurface = encre,
+        surfaceVariant = papierBas, onSurfaceVariant = encre2,
+        surfaceContainerLowest = papierHaut, surfaceContainerLow = papierHaut,
+        surfaceContainer = papierHaut, surfaceContainerHigh = papierBas,
+        surfaceContainerHighest = papierTerne,
+        outline = filet, outlineVariant = filetDiscret,
+        inverseSurface = encre, inverseOnSurface = papier,
+    )
+}
 
 /** Ce que Material n'a pas : pris (ok), attention, l'encre des repères et le filet appuyé. */
 @Immutable
@@ -66,20 +82,33 @@ private val Formes = Shapes(
     extraLarge = RoundedCornerShape(Planche.rayon),
 )
 
+/**
+ * [echelleTexte] multiplie la taille de police du système (réglage « Taille du texte ») : passer par la
+ * densité plutôt que par la typographie fait que tout ce qui lit l'échelle effective, comme les mises en
+ * page pour grand texte, voit la même valeur.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PilulierTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    contraste: Boolean = false,
+    echelleTexte: Float = 1f,
     content: @Composable () -> Unit,
 ) {
-    val statut = if (darkTheme) CouleursStatut(NuitOk, NuitAttention, NuitEncre3, NuitFiletAppuye)
-    else CouleursStatut(Ok, Attention, Encre3, FiletAppuye)
-    MaterialTheme(colorScheme = if (darkTheme) Sombre else Clair, typography = Typography, shapes = Formes) {
+    val p = when {
+        darkTheme && contraste -> SOMBRE_CONTRASTE
+        darkTheme -> SOMBRE
+        contraste -> CLAIR_CONTRASTE
+        else -> CLAIR
+    }
+    val d = LocalDensity.current
+    MaterialTheme(colorScheme = p.schema(), typography = Typography, shapes = Formes) {
         /* Pas d'ondulation au toucher : le mouvement est réduit au minimum, à la demande du
            propriétaire de l'ancien Pilulier. */
-        androidx.compose.runtime.CompositionLocalProvider(
-            LocalCouleursStatut provides statut,
+        CompositionLocalProvider(
+            LocalCouleursStatut provides CouleursStatut(p.ok, p.attention, p.encre3, p.filetAppuye),
             LocalRippleConfiguration provides null,
+            LocalDensity provides Density(d.density, d.fontScale * echelleTexte),
             content = content,
         )
     }

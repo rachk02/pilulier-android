@@ -11,7 +11,12 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-/** Les réglages dont cette première tranche a besoin, avec les valeurs par défaut de l'ancien. */
+enum class ChoixTheme { AUTO, CLAIR, SOMBRE }
+
+/** Le réglage « Taille du texte » de l'ancien ; « grande » est le défaut, l'utilisateur a plus de 65 ans. */
+enum class TailleTexte(val echelle: Float) { NORMALE(0.88f), GRANDE(1f), TRES_GRANDE(1.18f) }
+
+/** Les réglages, avec les valeurs par défaut de l'ancien. */
 data class Reglages(
     val profilActif: Long? = null,
     val accueilli: Boolean = false,
@@ -19,12 +24,26 @@ data class Reglages(
     val fenetreMinutes: Long = 90,
     /** Décompter le stock à chaque prise. */
     val stockAuto: Boolean = true,
+    val theme: ChoixTheme = ChoixTheme.AUTO,
+    val taille: TailleTexte = TailleTexte.GRANDE,
+    val contraste: Boolean = false,
+    val procheNom: String = "",
+    /** Numéro WhatsApp, indicatif du pays compris. */
+    val procheTel: String = "",
+    /* Affichée seulement : changer de devise demande de convertir les prix, ce qui n'existe pas encore. */
+    val devise: String = "FCFA",
 ) {
     companion object {
         const val PROFIL_ACTIF = "profil_actif"
         const val ACCUEILLI = "accueilli"
         const val FENETRE = "fenetre_rappel_min"
         const val STOCK_AUTO = "stock_auto"
+        const val THEME = "theme"
+        const val TAILLE = "taille_texte"
+        const val CONTRASTE = "contraste"
+        const val PROCHE_NOM = "proche_nom"
+        const val PROCHE_TEL = "proche_tel"
+        const val DEVISE = "devise"
 
         fun depuis(lignes: List<Reglage>): Reglages {
             val m = lignes.associate { it.cle to it.valeur }
@@ -34,6 +53,12 @@ data class Reglages(
                 accueilli = m[ACCUEILLI]?.toBooleanStrictOrNull() ?: d.accueilli,
                 fenetreMinutes = m[FENETRE]?.toLongOrNull() ?: d.fenetreMinutes,
                 stockAuto = m[STOCK_AUTO]?.toBooleanStrictOrNull() ?: d.stockAuto,
+                theme = ChoixTheme.entries.firstOrNull { it.name == m[THEME] } ?: d.theme,
+                taille = TailleTexte.entries.firstOrNull { it.name == m[TAILLE] } ?: d.taille,
+                contraste = m[CONTRASTE]?.toBooleanStrictOrNull() ?: d.contraste,
+                procheNom = m[PROCHE_NOM] ?: d.procheNom,
+                procheTel = m[PROCHE_TEL] ?: d.procheTel,
+                devise = m[DEVISE]?.takeIf { it.isNotBlank() } ?: d.devise,
             )
         }
     }
@@ -49,6 +74,8 @@ class Depot(private val base: BaseDePilulier) {
     val profils: Flow<List<Profil>> = base.profils().observer()
 
     fun medicaments(profilId: Long) = base.medicaments().observer(profilId)
+    fun mesures(profilId: Long) = base.mesures().observer(profilId)
+    fun symptomes(profilId: Long) = base.symptomes().observer(profilId)
     fun plans(profilId: Long) = base.plans().observer(profilId)
     fun prises(profilId: Long) = base.prises().observer(profilId)
 
@@ -68,6 +95,60 @@ class Depot(private val base: BaseDePilulier) {
     }
 
     suspend fun terminerAccueil() = regler(Reglages.ACCUEILLI, "true")
+
+    suspend fun choisirProfil(id: Long) = regler(Reglages.PROFIL_ACTIF, id.toString())
+
+    /** Nouveau profil si [p] n'a pas d'identifiant ; il devient alors le carnet ouvert. */
+    suspend fun enregistrerProfil(p: Profil): Long =
+        if (p.id == 0L) base.profils().inserer(p).also { choisirProfil(it) }
+        else p.id.also { base.profils().maj(p) }
+
+    /** Médicaments, prises, constantes et ressenti partent avec lui (clés en cascade). */
+    suspend fun supprimerProfil(id: Long) {
+        val p = base.profils().parId(id) ?: return
+        base.profils().supprimer(p)
+    }
+
+    /* ------------------------------------------------------------- SUIVI */
+
+    suspend fun noterMesure(m: Mesure) = base.mesures().inserer(m)
+    suspend fun supprimerMesure(id: Long) = base.mesures().supprimer(id)
+    suspend fun noterSymptome(s: Symptome) = base.symptomes().inserer(s)
+    suspend fun supprimerSymptome(id: Long) = base.symptomes().supprimer(id)
+
+    /* ----------------------------------------------------------- DONNÉES */
+
+    suspend fun exporter(): String {
+        val c = base.copie()
+        return Sauvegarde.exporter(Contenu(c.profils(), c.medicaments(), c.plans(), c.prises(), c.mouvements(),
+            c.reglages(), c.mesures(), c.symptomes()))
+    }
+
+    /**
+     * Remplace tout le carnet. Le fichier est lu en entier avant que rien ne soit effacé : une
+     * sauvegarde illisible laisse les données en place.
+     */
+    suspend fun restaurer(texte: String) {
+        val c = Sauvegarde.importer(texte)
+        base.withTransaction {
+            viderTables()
+            val d = base.copie()
+            d.profils(c.profils); d.medicaments(c.medicaments); d.plans(c.plans); d.prises(c.prises)
+            d.mouvements(c.mouvements); d.reglages(c.reglages); d.mesures(c.mesures); d.symptomes(c.symptomes)
+        }
+    }
+
+    /** Remet l'application à zéro : le premier lancement revient. */
+    suspend fun toutEffacer() = base.withTransaction { viderTables() }
+
+    /* Dans une transaction, clearAllTables() est interdit : on vide les tables une à une, les enfants
+       partant avec leurs parents par les cascades. */
+    private fun viderTables() {
+        val db = base.openHelper.writableDatabase
+        for (t in listOf("prises", "mouvements_stock", "plans", "medicaments", "mesures", "symptomes", "profils", "reglages")) {
+            db.execSQL("DELETE FROM $t")
+        }
+    }
 
     /**
      * Dépose les exemples choisis dans un carnet existant, ou crée le profil « Exemple » quand il

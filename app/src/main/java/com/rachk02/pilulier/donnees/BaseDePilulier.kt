@@ -25,6 +25,7 @@ abstract class BaseDePilulier : RoomDatabase() {
     abstract fun reglages(): ReglageDao
     abstract fun mesures(): MesureDao
     abstract fun symptomes(): SymptomeDao
+    abstract fun copie(): CopieDao
 
     companion object {
         fun ouvrir(context: Context): BaseDePilulier =

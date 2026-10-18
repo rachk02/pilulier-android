@@ -34,6 +34,9 @@ import com.rachk02.pilulier.ui.theme.Planche
 import com.rachk02.pilulier.ui.accueil.PremierLancement
 import com.rachk02.pilulier.ui.aujourdhui.EcranAujourdhui
 import com.rachk02.pilulier.ui.calendrier.EcranCalendrier
+import com.rachk02.pilulier.ui.reglages.EcranReglages
+import com.rachk02.pilulier.ui.reglages.FormulaireProfil
+import com.rachk02.pilulier.ui.suivi.EcranSuivi
 import com.rachk02.pilulier.ui.traitement.EcranTraitement
 import com.rachk02.pilulier.ui.traitement.FormulaireMedicament
 
@@ -46,6 +49,7 @@ fun PilulierApp(vm: PilulierViewModel) {
     var edition by rememberSaveable { mutableStateOf<Long?>(null) }
     /* Déclaré avant les sorties anticipées : fermer le formulaire ramène à l'onglet d'où l'on venait. */
     var onglet by rememberSaveable { mutableIntStateOf(0) }
+    var profilEdite by rememberSaveable { mutableStateOf<Long?>(null) }
     val e = etat
     if (e == null) {
         /* Le temps d'ouvrir la base : du papier, plutôt qu'un premier lancement qui clignote. */
@@ -61,14 +65,20 @@ fun PilulierApp(vm: PilulierViewModel) {
         FormulaireMedicament(e, id.takeIf { it != NOUVEAU }, vm, fermer = { edition = null })
         return
     }
+    profilEdite?.let { id ->
+        BackHandler { profilEdite = null }
+        FormulaireProfil(e, id.takeIf { it != NOUVEAU }, vm, fermer = { profilEdite = null })
+        return
+    }
 
     var creationProfil by remember { mutableStateOf(false) }
     val annonces = remember { SnackbarHostState() }
     val contexte = LocalContext.current
     LaunchedEffect(vm) {
         vm.messages.collect { m ->
-            val texte = if (m.pluriel != 0) contexte.resources.getQuantityString(m.pluriel, m.n, m.n)
-            else contexte.getString(m.texte)
+            val texte = m.texteLibre
+                ?: if (m.pluriel != 0) contexte.resources.getQuantityString(m.pluriel, m.n, m.n)
+                else contexte.getString(m.texte)
             annonces.showSnackbar(texte)
         }
     }
@@ -77,14 +87,18 @@ fun PilulierApp(vm: PilulierViewModel) {
         Onglet(R.drawable.ic_onglet_jour, stringResource(R.string.onglet_jour)),
         Onglet(R.drawable.ic_onglet_mois, stringResource(R.string.onglet_mois)),
         Onglet(R.drawable.ic_comprime, stringResource(R.string.onglet_medic)),
+        Onglet(R.drawable.ic_onglet_suivi, stringResource(R.string.onglet_suivi)),
+        Onglet(R.drawable.ic_onglet_reglages, stringResource(R.string.onglet_reglages)),
     )
     val titres = listOf(stringResource(R.string.onglet_aujourdhui), stringResource(R.string.titre_calendrier),
-        stringResource(R.string.onglet_traitement))
+        stringResource(R.string.onglet_traitement), stringResource(R.string.onglet_suivi), stringResource(R.string.titre_reglages))
 
     Scaffold(
         topBar = {
-            BarreHaut(titres[onglet]) {
-                if (e.profil != null) {
+            /* Avec plusieurs carnets, le nom de celui qui est ouvert reste sous les yeux : cocher la prise
+               de la mauvaise personne est l'erreur à ne pas permettre. */
+            BarreHaut(titres[onglet], e.profil?.nom?.takeIf { e.profils.size > 1 }) {
+                if (e.profil != null && onglet <= 2) {
                     BoutonCase(R.drawable.ic_ajouter, stringResource(R.string.ajouter_medicament),
                         { edition = NOUVEAU }, taille = Planche.boiteIcone + 12.dp)
                 }
@@ -100,7 +114,8 @@ fun PilulierApp(vm: PilulierViewModel) {
         bottomBar = { BarreOnglets(onglets, onglet) { onglet = it } },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
-        if (e.profil == null) {
+        /* Sans carnet, les réglages restent ouverts : c'est par eux qu'on restaure une sauvegarde. */
+        if (e.profil == null && onglet != 4) {
             Box(Modifier.padding(padding)) {
                 EtatVide(
                     stringResource(R.string.aucun_profil), stringResource(R.string.aucun_profil_detail),
@@ -115,7 +130,9 @@ fun PilulierApp(vm: PilulierViewModel) {
                 voirTraitement = { onglet = 2 },
             )
             1 -> EcranCalendrier(e, vm, padding, voirLeJour = { onglet = 0 })
-            else -> EcranTraitement(e, padding, ajouter = { edition = NOUVEAU }, modifier = { edition = it })
+            2 -> EcranTraitement(e, padding, ajouter = { edition = NOUVEAU }, modifier = { edition = it })
+            3 -> EcranSuivi(e, vm, padding)
+            else -> EcranReglages(e, vm, padding, ouvrirProfil = { profilEdite = it ?: NOUVEAU }, allerAuSuivi = { onglet = 3 })
         }
     }
 

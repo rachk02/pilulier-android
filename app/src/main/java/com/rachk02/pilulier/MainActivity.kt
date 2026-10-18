@@ -1,12 +1,19 @@
 package com.rachk02.pilulier
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.rachk02.pilulier.donnees.ChoixTheme
 import com.rachk02.pilulier.ui.PilulierApp
 import com.rachk02.pilulier.ui.PilulierViewModel
 import com.rachk02.pilulier.ui.theme.PilulierTheme
@@ -20,7 +27,22 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            PilulierTheme {
+            val r by vm.reglages.collectAsStateWithLifecycle()
+            val systeme = isSystemInDarkTheme()
+            val sombre = when (r?.theme) {
+                ChoixTheme.CLAIR -> false
+                ChoixTheme.SOMBRE -> true
+                else -> systeme
+            }
+            /* Les icônes de la barre d'état suivent le thème choisi, pas celui du téléphone : sans quoi un
+               thème clair forcé sur un téléphone en mode sombre laisse des icônes claires sur le kaki. */
+            DisposableEffect(sombre) {
+                val style = if (sombre) SystemBarStyle.dark(Color.TRANSPARENT)
+                else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                onDispose {}
+            }
+            PilulierTheme(darkTheme = sombre, contraste = r?.contraste ?: false, echelleTexte = r?.taille?.echelle ?: 1f) {
                 PilulierApp(vm)
             }
         }

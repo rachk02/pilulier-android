@@ -6,6 +6,22 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rachk02.pilulier.R
 import com.rachk02.pilulier.donnees.Depot
+import com.rachk02.pilulier.donnees.EXEMPLE_MEDICAMENTS
+import com.rachk02.pilulier.donnees.Mesure
+import com.rachk02.pilulier.donnees.SauvegardeIllisible
+import com.rachk02.pilulier.donnees.Symptome
+import com.rachk02.pilulier.domaine.BilanSymptome
+import com.rachk02.pilulier.domaine.Ecart
+import com.rachk02.pilulier.domaine.EtatStock
+import com.rachk02.pilulier.domaine.JourObservance
+import com.rachk02.pilulier.domaine.ObservanceMedicament
+import com.rachk02.pilulier.domaine.SymptomeConnu
+import com.rachk02.pilulier.domaine.bilanSymptomes
+import com.rachk02.pilulier.domaine.ecartsDePrise
+import com.rachk02.pilulier.domaine.etatsDuStock
+import com.rachk02.pilulier.domaine.observanceParMedicament
+import com.rachk02.pilulier.domaine.serieObservance
+import com.rachk02.pilulier.domaine.symptomesSurveilles
 import com.rachk02.pilulier.donnees.Medicament
 import com.rachk02.pilulier.donnees.Plan
 import com.rachk02.pilulier.donnees.Prise
@@ -47,7 +63,7 @@ import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 
 /** Un message bref, résolu par l'écran pour rester dans la langue de l'appareil. */
-data class Message(@StringRes val texte: Int = 0, @PluralsRes val pluriel: Int = 0, val n: Int = 0)
+data class Message(@StringRes val texte: Int = 0, @PluralsRes val pluriel: Int = 0, val n: Int = 0, val texteLibre: String? = null)
 
 data class LigneTraitement(
     val med: Medicament,
@@ -72,10 +88,26 @@ data class EtatApp(
     /** Les prises de n'importe quel jour, pour le calendrier. */
     val dosesDe: (LocalDate) -> List<Dose>,
     val observance30: Observance,
+    val mesures: List<Mesure>,
+    val symptomes: List<Symptome>,
+    val suivi: EtatSuivi,
 ) {
     val estAujourdhui: Boolean get() = date == maintenant.toLocalDate()
     val stocksBas: List<Medicament> get() = traitement.filter { it.stockBas }.map { it.med }
 }
+
+/** Ce que montre l'onglet Suivi, calculé sur la période choisie (7, 14, 30 ou 90 jours). */
+data class EtatSuivi(
+    val periode: Int,
+    val observance: Observance,
+    val prevues: Int,
+    val serie: List<JourObservance>,
+    val ecarts: List<Ecart>,
+    val parMedicament: List<ObservanceMedicament>,
+    val stocks: List<EtatStock>,
+    val ressenti30: List<BilanSymptome>,
+    val surveilles: List<SymptomeConnu>,
+)
 
 private data class Donnees(
     val reglages: Reglages,
@@ -84,6 +116,8 @@ private data class Donnees(
     val meds: List<Medicament> = emptyList(),
     val plans: List<Plan> = emptyList(),
     val prises: List<Prise> = emptyList(),
+    val mesures: List<Mesure> = emptyList(),
+    val symptomes: List<Symptome> = emptyList(),
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -108,17 +142,22 @@ class PilulierViewModel(private val depot: Depot) : ViewModel() {
         .flatMapLatest { (r, ps) ->
             val p = ps.firstOrNull { it.id == r.profilActif } ?: ps.firstOrNull()
             if (p == null) flowOf(Donnees(r, ps, null))
-            else combine(depot.medicaments(p.id), depot.plans(p.id), depot.prises(p.id)) { m, pl, pr ->
-                Donnees(r, ps, p, m.sortedWith(parNom), pl, pr)
-            }
+            else combine(
+                depot.medicaments(p.id), depot.plans(p.id), depot.prises(p.id), depot.mesures(p.id), depot.symptomes(p.id),
+            ) { m, pl, pr, me, sy -> Donnees(r, ps, p, m.sortedWith(parNom), pl, pr, me, sy) }
         }
 
-    val etat: StateFlow<EtatApp?> = combine(donnees, horloge, jourChoisi) { d, maintenant, jour ->
-        calculer(d, maintenant, jour ?: maintenant.toLocalDate())
+    private val periode = MutableStateFlow(14)
+
+    /** Les réglages seuls, pour le thème : il s'applique dès l'ouverture, premier lancement compris. */
+    val reglages: StateFlow<Reglages?> = depot.reglages.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val etat: StateFlow<EtatApp?> = combine(donnees, horloge, jourChoisi, periode) { d, maintenant, jour, n ->
+        calculer(d, maintenant, jour ?: maintenant.toLocalDate(), n)
     }.flowOn(Dispatchers.Default) /* la série remonte jusqu'à un an : hors du fil de l'écran */
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    private fun calculer(d: Donnees, maintenant: LocalDateTime, date: LocalDate): EtatApp {
+    private fun calculer(d: Donnees, maintenant: LocalDateTime, date: LocalDate, periode: Int): EtatApp {
         /* Un jour n'est calculé qu'une fois par état : la série, l'observance et le calendrier se
            recouvrent largement. */
         val memoire = java.util.concurrent.ConcurrentHashMap<LocalDate, List<Dose>>()
@@ -143,6 +182,20 @@ class PilulierViewModel(private val depot: Depot) : ViewModel() {
             plans = d.plans,
             dosesDe = dosesDe,
             observance30 = observance(aujourdhui, 30, dosesDe),
+            mesures = d.mesures,
+            symptomes = d.symptomes,
+            suivi = EtatSuivi(
+                periode = periode,
+                observance = observance(aujourdhui, periode, dosesDe),
+                prevues = (0 until periode).sumOf { dosesDe(aujourdhui.minusDays(it.toLong())).size },
+                serie = serieObservance(aujourdhui, periode, dosesDe),
+                ecarts = ecartsDePrise(aujourdhui, periode, dosesDe),
+                parMedicament = observanceParMedicament(aujourdhui, periode, dosesDe),
+                stocks = etatsDuStock(d.meds, { plansParMed[it].orEmpty() }, aujourdhui),
+                ressenti30 = bilanSymptomes(d.symptomes,
+                    aujourdhui.minusDays(29).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()),
+                surveilles = symptomesSurveilles(d.meds),
+            ),
         )
     }
 
@@ -205,4 +258,38 @@ class PilulierViewModel(private val depot: Depot) : ViewModel() {
     suspend fun chargerExemple(profilId: Long?, choix: Set<String>) = depot.chargerExemple(profilId, choix)
 
     fun terminerAccueil() = viewModelScope.launch { depot.terminerAccueil() }
+
+    fun choisirProfil(id: Long) = viewModelScope.launch { depot.choisirProfil(id) }
+    fun enregistrerProfil(p: Profil) = viewModelScope.launch { depot.enregistrerProfil(p) }
+    fun supprimerProfil(id: Long) = viewModelScope.launch { depot.supprimerProfil(id) }
+
+    /* --------------------------------------------------------------- RÉGLAGES */
+
+    fun regler(cle: String, valeur: String) = viewModelScope.launch { depot.regler(cle, valeur) }
+
+    /** Les exemples vont dans le carnet ouvert ; sans carnet, un profil de démonstration est créé. */
+    fun chargerExemples() = viewModelScope.launch {
+        depot.chargerExemple(etat.value?.profil?.id, EXEMPLE_MEDICAMENTS.map { it.med.nom }.toSet())
+        dire(Message(R.string.reg_exemples_charges))
+    }
+
+    fun toutEffacer() = viewModelScope.launch { depot.toutEffacer() }
+
+    suspend fun exporter(): String = depot.exporter()
+
+    /** Rend nul si tout s'est bien passé, sinon la raison à dire à l'écran. */
+    suspend fun restaurer(texte: String): String? = try {
+        depot.restaurer(texte); dire(Message(R.string.reg_restaure)); null
+    } catch (e: SauvegardeIllisible) {
+        e.message
+    }
+
+    /* ------------------------------------------------------------------ SUIVI */
+
+    fun changerPeriode(n: Int) { periode.value = n }
+    fun noterMesure(m: Mesure) = viewModelScope.launch { depot.noterMesure(m); dire(Message(R.string.suivi_releve_note)) }
+    fun supprimerMesure(id: Long) = viewModelScope.launch { depot.supprimerMesure(id) }
+    fun noterSymptome(s: Symptome) = viewModelScope.launch { depot.noterSymptome(s); dire(Message(R.string.suivi_ressenti_note)) }
+    fun supprimerSymptome(id: Long) = viewModelScope.launch { depot.supprimerSymptome(id) }
+    fun annoncer(m: Message) = dire(m)
 }
