@@ -109,10 +109,12 @@ fun voixDeLEcran(): Pair<com.rachk02.pilulier.rappels.Voix, com.rachk02.pilulier
     androidx.compose.runtime.DisposableEffect(voix) { onDispose { voix.fermer() } }
     var etat by remember { mutableStateOf(voix.etat) }
     androidx.compose.runtime.LaunchedEffect(voix) {
-        repeat(30) {
+        /* Le moteur de synthèse peut mettre bien plus de six secondes à répondre au premier lancement :
+           on attend tant que l'écran est ouvert, l'effet s'arrête avec lui. */
+        while (true) {
             etat = voix.etat
             if (etat != com.rachk02.pilulier.rappels.Voix.Etat.ATTENTE) return@LaunchedEffect
-            kotlinx.coroutines.delay(200)
+            kotlinx.coroutines.delay(250)
         }
     }
     return voix to etat
