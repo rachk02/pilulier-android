@@ -1,6 +1,11 @@
 package com.rachk02.pilulier.rappels
 
+import android.media.AudioAttributes
+import android.media.Ringtone
+import android.media.RingtoneManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -48,6 +53,8 @@ import com.rachk02.pilulier.domaine.Creneau
 import com.rachk02.pilulier.domaine.Dose
 import com.rachk02.pilulier.domaine.HH_MM
 import com.rachk02.pilulier.domaine.Repas
+import com.rachk02.pilulier.domaine.dureeRestante
+import com.rachk02.pilulier.domaine.phraseRappel
 import com.rachk02.pilulier.domaine.formatDose
 import com.rachk02.pilulier.ui.BoutonDiscret
 import com.rachk02.pilulier.ui.BoutonPrincipal
@@ -72,6 +79,42 @@ import java.time.LocalTime
  */
 class ActiviteAlarme : ComponentActivity() {
 
+    /*
+     * Quand l'écran s'ouvre, il prend la sonnerie à son compte : la notification se tait, l'écran sonne
+     * avec la sonnerie de réveil et s'interrompt le temps de l'annonce, sans quoi la voix serait couverte.
+     * Quitté sans réponse (bouton d'accueil, écran éteint), il rend la main à la notification, qui
+     * reprend : un rappel ne doit pas se taire parce qu'on l'a perdu de vue.
+     */
+    private var sonnerie: Ringtone? = null
+    private var voix: Voix? = null
+    private val fil = Handler(Looper.getMainLooper())
+    private var repondu = false
+    private var creneauAffiche: Creneau? = null
+    private var fenetre = 90L
+
+    private fun sonner() {
+        if (repondu) return
+        val r = sonnerie ?: RingtoneManager.getRingtone(this, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
+            ?.apply {
+                audioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+                if (Build.VERSION.SDK_INT >= 28) isLooping = true
+            }
+        sonnerie = r
+        if (r?.isPlaying == false) r.play()
+    }
+
+    private fun silence() { sonnerie?.stop() }
+
+    /** L'annonce passe après une seconde de sonnerie : on entend d'abord qu'il se passe quelque chose. */
+    private fun annoncer(texte: String, debit: Float) {
+        fil.postDelayed({
+            if (repondu) return@postDelayed
+            silence()
+            if (voix?.dire(texte, debit) != true) sonner()
+        }, 1400)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         /* Par-dessus l'écran verrouillé, écran allumé : il n'y a rien à déverrouiller quand l'heure arrive. */
@@ -90,22 +133,38 @@ class ActiviteAlarme : ComponentActivity() {
         if (date == null || heure == null) { finish(); return }
         val cle = Rappels.cle(profil, date, heure)
         val depot = Rappels.depot(this)
+        voix = Voix(this) { fil.post { sonner() } }
 
         setContent {
             var creneau by remember { mutableStateOf<Creneau?>(null) }
             var plusieurs by remember { mutableStateOf(false) }
             var echelle by remember { mutableStateOf(1f) }
+            var parle by remember { mutableStateOf(false) }
+            var debit by remember { mutableStateOf(0.9f) }
             var version by remember { mutableIntStateOf(0) }
             val portee = rememberCoroutineScope()
             LaunchedEffect(version) {
                 val carnets = depot.carnets()
+                val r = depot.reglagesActuels()
                 plusieurs = carnets.profils.size > 1
-                echelle = depot.reglagesActuels().taille.echelle
+                echelle = r.taille.echelle
+                parle = r.voix
+                debit = r.debitVoix
+                fenetre = carnets.fenetreMinutes
+                val premier = creneau == null
                 creneau = carnets.creneau(profil, date, heure, LocalDateTime.now())
+                creneauAffiche = creneau
                 /* Tout a été pris entre-temps : il n'y a plus rien à rappeler. */
-                if (creneau == null) { Rappels.taire(this@ActiviteAlarme, cle); finish() }
+                if (creneau == null) { repondu = true; silence(); Rappels.taire(this@ActiviteAlarme, cle); finish() }
+                else if (premier) {
+                    Rappels.taire(this@ActiviteAlarme, cle)
+                    sonner()
+                    if (parle) annoncer(phraseRappel(creneau!!, plusieurs), debit)
+                    /* La sonnerie s'arrête avec la fenêtre de rappel, quand la prise passe en retard. */
+                    fil.postDelayed({ silence() }, dureeRestante(creneau!!, LocalDateTime.now(), fenetre))
+                }
             }
-            fun fermer() { Rappels.taire(this@ActiviteAlarme, cle); finish() }
+            fun fermer() { repondu = true; silence(); voix?.taire(); Rappels.taire(this@ActiviteAlarme, cle); finish() }
 
             PilulierTheme(darkTheme = true, echelleTexte = echelle) {
                 creneau?.let { cr ->
@@ -121,16 +180,34 @@ class ActiviteAlarme : ComponentActivity() {
                         } },
                         reporter = { Rappels.reporter(this@ActiviteAlarme, profil, date, heure); fermer() },
                         fermer = ::fermer,
+                        repeter = if (parle && voix?.etat != Voix.Etat.ABSENTE) ({ annoncer(phraseRappel(cr, plusieurs), debit) }) else null,
                     )
                 }
             }
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (repondu || isChangingConfigurations) return
+        silence(); voix?.taire()
+        creneauAffiche?.let { Rappels.notifier(this, it, fenetre) }
+        repondu = true
+        finish()
+    }
+
+    override fun onDestroy() {
+        fil.removeCallbacksAndMessages(null)
+        silence()
+        voix?.fermer()
+        super.onDestroy()
     }
 }
 
 @Composable
 private fun EcranAlarme(
     cr: Creneau, plusieurs: Boolean, prendre: (Dose) -> Unit, toutPrendre: () -> Unit, reporter: () -> Unit, fermer: () -> Unit,
+    repeter: (() -> Unit)?,
 ) {
     val c = MaterialTheme.colorScheme
     val repere = LocalCouleursStatut.current.repere
@@ -159,6 +236,8 @@ private fun EcranAlarme(
             Modifier.fillMaxWidth().heightIn(min = 64.dp), icone = R.drawable.ic_valider)
         BoutonSecondaire(stringResource(R.string.rappel_me_rappeler, Rappels.REPORT_MINUTES.toInt()), reporter,
             Modifier.fillMaxWidth(), icone = R.drawable.ic_report)
+        if (repeter != null) BoutonSecondaire(stringResource(R.string.voix_repeter), repeter, Modifier.fillMaxWidth(),
+            icone = R.drawable.ic_haut_parleur)
         BoutonDiscret(stringResource(R.string.fermer), fermer)
         Text(stringResource(R.string.rappel_une_partie), style = MaterialTheme.typography.bodySmall, color = repere,
             textAlign = TextAlign.Center)

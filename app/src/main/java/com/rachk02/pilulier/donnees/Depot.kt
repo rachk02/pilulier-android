@@ -33,6 +33,10 @@ data class Reglages(
     val procheTel: String = "",
     /* Affichée seulement : changer de devise demande de convertir les prix, ce qui n'existe pas encore. */
     val devise: String = "FCFA",
+    /** Annoncer la prise à voix haute à l'heure du rappel. */
+    val voix: Boolean = true,
+    /** Un peu plus lent que la normale, comme l'ancien. */
+    val debitVoix: Float = 0.9f,
 ) {
     companion object {
         const val PROFIL_ACTIF = "profil_actif"
@@ -45,6 +49,8 @@ data class Reglages(
         const val PROCHE_NOM = "proche_nom"
         const val PROCHE_TEL = "proche_tel"
         const val DEVISE = "devise"
+        const val VOIX = "voix"
+        const val DEBIT_VOIX = "debit_voix"
 
         fun depuis(lignes: List<Reglage>): Reglages {
             val m = lignes.associate { it.cle to it.valeur }
@@ -60,6 +66,8 @@ data class Reglages(
                 procheNom = m[PROCHE_NOM] ?: d.procheNom,
                 procheTel = m[PROCHE_TEL] ?: d.procheTel,
                 devise = m[DEVISE]?.takeIf { it.isNotBlank() } ?: d.devise,
+                voix = m[VOIX]?.toBooleanStrictOrNull() ?: d.voix,
+                debitVoix = m[DEBIT_VOIX]?.toFloatOrNull() ?: d.debitVoix,
             )
         }
     }

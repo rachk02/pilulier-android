@@ -18,6 +18,7 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,6 +73,14 @@ fun MenuDose(dose: Dose, vm: PilulierViewModel, fermer: () -> Unit, modifier: ()
             )
 
             val large = Modifier.fillMaxWidth()
+            /* Écouter la consigne : l'aide de qui lit mal un écran à bout de bras. */
+            val (voix, etatVoix) = com.rachk02.pilulier.ui.reglages.voixDeLEcran()
+            val reglages by vm.reglages.collectAsState()
+            if (reglages?.voix != false && etatVoix == com.rachk02.pilulier.rappels.Voix.Etat.PRETE) {
+                BoutonSecondaire(stringResource(R.string.voix_ecouter),
+                    { voix.dire(com.rachk02.pilulier.domaine.phraseDose(dose), reglages?.debitVoix ?: 0.9f) }, large,
+                    icone = R.drawable.ic_haut_parleur)
+            }
             if (dose.statut == Statut.PRIS) {
                 BoutonSecondaire(stringResource(R.string.annuler_prise), { vm.annuler(dose); fermer() }, large,
                     icone = R.drawable.ic_fermer)

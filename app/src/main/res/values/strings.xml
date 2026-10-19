@@ -413,6 +413,21 @@
     <string name="rappel_c_est_l_heure_de">C’est l’heure · %1$s</string>
     <string name="rappel_une_partie">Appuyez sur un médicament pour n’en valider qu’une partie.</string>
 
+    <!-- Voix -->
+    <string name="voix_repeter">Répéter à voix haute</string>
+    <string name="voix_ecouter">Écouter la consigne</string>
+    <string name="voix_titre">La voix</string>
+    <string name="voix_annoncer">Annoncer à voix haute</string>
+    <string name="voix_annoncer_detail">À l’heure de la prise, le téléphone dit le nom et la dose</string>
+    <string name="voix_debit">Débit</string>
+    <string name="voix_lente">Lente</string>
+    <string name="voix_normale">Normale</string>
+    <string name="voix_rapide">Rapide</string>
+    <string name="voix_exemple">Écouter un exemple</string>
+    <string name="voix_exemple_texte">Il est huit heures. Un demi-comprimé de Paracétamol, 500 milligrammes.</string>
+    <string name="voix_absente">Aucune voix française sur ce téléphone. Installer « Synthèse vocale Google » et sa voix française depuis le Play Store suffit.</string>
+    <string name="voix_attente">Le moteur de synthèse du téléphone se prépare…</string>
+
     <!-- Catalogues -->
     <string name="mesure_tension">Tension artérielle</string>
     <string name="mesure_glycemie">Glycémie</string>

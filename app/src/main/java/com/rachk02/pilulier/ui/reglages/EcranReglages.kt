@@ -59,7 +59,7 @@ import java.time.LocalDate
  * qui ne répond pas est pire qu'un bouton absent. Sonnerie, voix, alarmes, suivi à distance, agenda et
  * fiche d'urgence viendront avec ce qu'ils règlent.
  */
-private enum class Choix { THEME, TAILLE, FENETRE }
+private enum class Choix { THEME, TAILLE, FENETRE, DEBIT }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -129,6 +129,7 @@ fun EcranReglages(
             }
         }
         item { Section(stringResource(R.string.reg_rappels_systeme)) { SectionRappelsSysteme(vm) } }
+        item { Section(stringResource(R.string.voix_titre)) { SectionVoix(r, vm) { choix = Choix.DEBIT } } }
         item { SectionProche(r, vm, allerAuSuivi) }
         item {
             Section(stringResource(R.string.reg_traitement)) {
@@ -210,6 +211,9 @@ fun EcranReglages(
         Choix.FENETRE -> FeuilleChoix(stringResource(R.string.reg_fenetre),
             listOf(30L, 60L, 90L, 120L, 180L).map { Option(it, stringResource(R.string.reg_minutes, it.toInt())) },
             r.fenetreMinutes, { vm.regler(Reglages.FENETRE, it.toString()) }, { choix = null })
+        Choix.DEBIT -> FeuilleChoix(stringResource(R.string.voix_debit),
+            DEBITS.map { Option(it, stringResource(libelleDebit(it))) },
+            DEBITS.minBy { kotlin.math.abs(it - r.debitVoix) }, { vm.regler(Reglages.DEBIT_VOIX, it.toString()) }, { choix = null })
         null -> Unit
     }
 

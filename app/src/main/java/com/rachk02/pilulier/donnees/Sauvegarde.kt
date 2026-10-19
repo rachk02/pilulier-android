@@ -283,6 +283,8 @@ object Sauvegarde {
         p("caregiver_name")?.content?.let { out += Reglage(Reglages.PROCHE_NOM, it) }
         p("caregiver_phone")?.content?.let { out += Reglage(Reglages.PROCHE_TEL, it) }
         p("currency")?.content?.let { out += Reglage(Reglages.DEVISE, it) }
+        p("voice")?.booleanOrNull?.let { out += Reglage(Reglages.VOIX, it.toString()) }
+        p("voice_rate")?.doubleOrNull?.let { out += Reglage(Reglages.DEBIT_VOIX, it.toString()) }
         when (p("theme")?.content) {
             "light" -> out += Reglage(Reglages.THEME, ChoixTheme.CLAIR.name)
             "dark" -> out += Reglage(Reglages.THEME, ChoixTheme.SOMBRE.name)

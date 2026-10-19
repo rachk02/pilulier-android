@@ -100,3 +100,54 @@ fun SectionRappelsSysteme(vm: PilulierViewModel) {
             })
     }
 }
+
+/** Une voix pour l'écran en cours, fermée avec lui ; son état est relu tant que le moteur se prépare. */
+@Composable
+fun voixDeLEcran(): Pair<com.rachk02.pilulier.rappels.Voix, com.rachk02.pilulier.rappels.Voix.Etat> {
+    val c = LocalContext.current
+    val voix = remember { com.rachk02.pilulier.rappels.Voix(c) }
+    androidx.compose.runtime.DisposableEffect(voix) { onDispose { voix.fermer() } }
+    var etat by remember { mutableStateOf(voix.etat) }
+    androidx.compose.runtime.LaunchedEffect(voix) {
+        repeat(30) {
+            etat = voix.etat
+            if (etat != com.rachk02.pilulier.rappels.Voix.Etat.ATTENTE) return@LaunchedEffect
+            kotlinx.coroutines.delay(200)
+        }
+    }
+    return voix to etat
+}
+
+/** La section « La voix » des réglages (settings.js). */
+@Composable
+fun SectionVoix(r: com.rachk02.pilulier.donnees.Reglages, vm: PilulierViewModel, choisirDebit: () -> Unit) {
+    val (voix, etat) = voixDeLEcran()
+    val exemple = stringResource(R.string.voix_exemple_texte)
+    Column {
+        LigneReglage(stringResource(R.string.voix_annoncer), stringResource(R.string.voix_annoncer_detail), R.drawable.ic_haut_parleur,
+            { vm.regler(com.rachk02.pilulier.donnees.Reglages.VOIX, (!r.voix).toString()) }) {
+            com.rachk02.pilulier.ui.Interrupteur(r.voix) { vm.regler(com.rachk02.pilulier.donnees.Reglages.VOIX, it.toString()) }
+        }
+        Filet()
+        LigneReglage(stringResource(R.string.voix_debit), icone = R.drawable.ic_heure, surClic = choisirDebit) {
+            Valeur(stringResource(libelleDebit(r.debitVoix)))
+        }
+        Filet()
+        when (etat) {
+            com.rachk02.pilulier.rappels.Voix.Etat.ABSENTE ->
+                LigneReglage(stringResource(R.string.voix_exemple), stringResource(R.string.voix_absente), R.drawable.ic_alerte)
+            com.rachk02.pilulier.rappels.Voix.Etat.ATTENTE ->
+                LigneReglage(stringResource(R.string.voix_exemple), stringResource(R.string.voix_attente), R.drawable.ic_haut_parleur)
+            else -> LigneReglage(stringResource(R.string.voix_exemple), icone = R.drawable.ic_haut_parleur,
+                surClic = { voix.dire(exemple, r.debitVoix) })
+        }
+    }
+}
+
+val DEBITS = listOf(0.75f, 0.9f, 1.05f)
+
+fun libelleDebit(d: Float) = when {
+    d < 0.85f -> R.string.voix_lente
+    d > 0.97f -> R.string.voix_rapide
+    else -> R.string.voix_normale
+}
