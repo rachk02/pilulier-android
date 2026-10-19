@@ -152,7 +152,7 @@ object Rappels {
             "${d.med.nom} ${formatDose(d.quantite)} ${c.getString(d.med.forme.unite)}"
         }
         val n = Notification.Builder(c, CANAL)
-            .setSmallIcon(R.drawable.ic_cloche)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(c.getString(R.string.rappel_titre, cr.heure.format(HH_MM), cr.profil.nom))
             .setContentText(noms)
             .setStyle(Notification.BigTextStyle().bigText(noms))

@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="papier">#FF16150E</color>
+    <!-- L'encre de la marque sur l'ecran de demarrage. -->
+    <color name="marque">#FFD8D0AA</color>
 </resources>

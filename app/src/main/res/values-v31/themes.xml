@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12 et apres : l'ecran de demarrage du systeme, au papier et a la marque du Pilulier,
+         plutot que le fond blanc et l'icone generique. -->
+    <style name="Theme.Pilulier" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/papier</item>
+        <item name="android:windowSplashScreenBackground">@color/papier</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_demarrage</item>
+    </style>
+</resources>
