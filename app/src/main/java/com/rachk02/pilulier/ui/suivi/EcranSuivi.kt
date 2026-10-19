@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import com.rachk02.pilulier.R
 import com.rachk02.pilulier.domaine.DRAPEAUX_ROUGES
 import com.rachk02.pilulier.domaine.Dossier
@@ -78,13 +79,14 @@ private sealed interface Feuille {
     data object Historique : Feuille
     data object Pharmacie : Feuille
     data class Bulletin(val texte: String) : Feuille
+    data object Urgence : Feuille
 }
 
 private fun jourDe(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun EcranSuivi(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues) {
+fun EcranSuivi(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues, ouvrirProfil: () -> Unit = {}) {
     val profil = etat.profil ?: return
     val s = etat.suivi
     val o = s.observance
@@ -315,6 +317,20 @@ fun EcranSuivi(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues) {
                 }
             }
         }
+
+        /* --------------------------------------------- MÉDECIN ET SECOURS */
+        item {
+            val portee = androidx.compose.runtime.rememberCoroutineScope()
+            Column(Modifier.fillMaxWidth().cadre().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.urg_rapport_titre), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.urg_rapport_detail), style = MaterialTheme.typography.bodySmall, color = repere)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    BoutonSecondaire(stringResource(R.string.urg_imprimer), { portee.launch { imprimerRapport(contexte, etat, vm) } },
+                        icone = R.drawable.ic_telecharger)
+                    BoutonSecondaire(stringResource(R.string.urg_titre), { feuille = Feuille.Urgence }, icone = R.drawable.ic_bouclier)
+                }
+            }
+        }
     }
 
     when (val f = feuille) {
@@ -324,6 +340,7 @@ fun EcranSuivi(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues) {
         Feuille.Historique -> FeuilleHistorique(etat.symptomes, vm) { feuille = null }
         Feuille.Pharmacie -> FeuillePharmacie(dossier, s.stocks, etat.reglages.devise, vm) { feuille = null }
         is Feuille.Bulletin -> FeuilleBulletin(f.texte, etat.reglages.procheTel, vm) { feuille = null }
+        Feuille.Urgence -> FeuilleUrgence(etat, vm, ouvrirProfil) { feuille = null }
         null -> Unit
     }
     aSupprimer?.let { m ->

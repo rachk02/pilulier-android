@@ -75,6 +75,7 @@ fun EcranReglages(
     val portee = rememberCoroutineScope()
     var choix by remember { mutableStateOf<Choix?>(null) }
     var consignes by remember { mutableStateOf(false) }
+    var urgence by remember { mutableStateOf(false) }
     var confirmerExemples by remember { mutableStateOf(false) }
     var confirmerEffacer by remember { mutableStateOf(false) }
     var aRestaurer by remember { mutableStateOf<String?>(null) }
@@ -163,6 +164,11 @@ fun EcranReglages(
         }
         item {
             Section(stringResource(R.string.reg_urgence)) {
+                if (etat.profil != null) {
+                    LigneReglage(stringResource(R.string.urg_titre), stringResource(R.string.urg_ligne), R.drawable.ic_bouclier,
+                        surClic = { urgence = true })
+                    Filet()
+                }
                 LigneReglage(stringResource(R.string.reg_consignes), icone = R.drawable.ic_alerte, surClic = { consignes = true })
             }
         }
@@ -228,6 +234,7 @@ fun EcranReglages(
             }
         }
     }
+    if (urgence) com.rachk02.pilulier.ui.suivi.FeuilleUrgence(etat, vm, { ouvrirProfil(etat.profil?.id) }) { urgence = false }
     if (confirmerExemples) Confirmation(
         stringResource(R.string.reg_exemples_titre),
         etat.profil?.let { stringResource(R.string.reg_exemples_message, it.nom) } ?: stringResource(R.string.reg_exemples_message_vide),

@@ -427,6 +427,20 @@
     <string name="rappel_c_est_l_heure_de">C’est l’heure · %1$s</string>
     <string name="rappel_une_partie">Appuyez sur un médicament pour n’en valider qu’une partie.</string>
 
+    <!-- Impression -->
+    <string name="urg_titre">Fiche d’urgence</string>
+    <string name="urg_ligne">Carte de poche imprimable, avec QR code</string>
+    <string name="urg_explication">À imprimer et à glisser dans le portefeuille. Le QR contient le même texte : un secouriste le lit avec l’appareil photo de n’importe quel téléphone, sans réseau.</string>
+    <string name="urg_traitement">Traitement en cours</string>
+    <string name="urg_manquants">Champs manquants</string>
+    <string name="urg_manquants_detail">À compléter dans le profil : %1$s.</string>
+    <string name="urg_completer">Compléter</string>
+    <string name="urg_double">Imprimer en double : un pour le portefeuille, un pour le frigo</string>
+    <string name="urg_imprimer">Imprimer</string>
+    <string name="urg_impression_echec">L’impression n’a pas pu s’ouvrir.</string>
+    <string name="urg_rapport_titre">Rapport pour le médecin</string>
+    <string name="urg_rapport_detail">Une page imprimable avec le traitement, l’observance et les constantes. « Enregistrer en PDF » dans l’impression en fait un fichier à envoyer.</string>
+
     <!-- Voix -->
     <string name="voix_repeter">Répéter à voix haute</string>
     <string name="voix_ecouter">Écouter la consigne</string>

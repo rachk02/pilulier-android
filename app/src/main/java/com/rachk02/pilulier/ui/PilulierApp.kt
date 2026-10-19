@@ -134,7 +134,7 @@ fun PilulierApp(vm: PilulierViewModel) {
             )
             1 -> EcranCalendrier(e, vm, padding, voirLeJour = { onglet = 0 })
             2 -> EcranTraitement(e, padding, ajouter = { edition = NOUVEAU }, modifier = { edition = it })
-            3 -> EcranSuivi(e, vm, padding)
+            3 -> EcranSuivi(e, vm, padding, ouvrirProfil = { profilEdite = e.profil?.id })
             else -> EcranReglages(e, vm, padding, ouvrirProfil = { profilEdite = it ?: NOUVEAU }, allerAuSuivi = { onglet = 3 })
         }
     }
