@@ -75,6 +75,10 @@ object Sauvegarde {
                     put("medecinNom", p.medecinNom); put("medecinTelephone", p.medecinTelephone)
                     put("pharmacieNom", p.pharmacieNom); put("pharmacieTelephone", p.pharmacieTelephone)
                     put("archive", p.archive); put("creeLe", p.creeLe)
+                    put("naissance", p.naissance?.toString()); put("sexe", p.sexe); put("groupeSanguin", p.groupeSanguin)
+                    put("poidsKg", p.poidsKg); put("allergies", p.allergies); put("aucuneAllergie", p.aucuneAllergie)
+                    put("pathologies", p.pathologies); put("urgenceNom", p.urgenceNom)
+                    put("urgenceTelephone", p.urgenceTelephone)
                 })
                 put("medicaments", liste(c.medicaments) { m ->
                     put("id", m.id); put("profilId", m.profilId); put("nom", m.nom); put("dci", m.dci)
@@ -142,7 +146,11 @@ object Sauvegarde {
             Profil(o.long("id"), o.texte("nom") ?: "", o.texte("relation") ?: "", o.texte("notes") ?: "",
                 o.texte("medecinNom") ?: "", o.texte("medecinTelephone") ?: "",
                 o.texte("pharmacieNom") ?: "", o.texte("pharmacieTelephone") ?: "",
-                o.bool("archive"), o.nombre("creeLe")?.toLong() ?: 0)
+                o.bool("archive"), o.nombre("creeLe")?.toLong() ?: 0,
+                /* Absents des sauvegardes d'avant la v3 : les valeurs par défaut s'appliquent. */
+                Convertisseurs.texteVersDate(o.texte("naissance")), o.texte("sexe") ?: "", o.texte("groupeSanguin") ?: "",
+                o.nombre("poidsKg"), o.texte("allergies") ?: "", o.bool("aucuneAllergie"), o.texte("pathologies") ?: "",
+                o.texte("urgenceNom") ?: "", o.texte("urgenceTelephone") ?: "")
         },
         medicaments = t.lignes("medicaments").map { o ->
             Medicament(o.long("id"), o.long("profilId"), o.texte("nom") ?: "", o.texte("dci") ?: "",
@@ -219,7 +227,11 @@ object Sauvegarde {
             Profil(o.long("id"), o.texte("name") ?: "", o.texte("relation") ?: "", o.texte("notes") ?: "",
                 o.texte("doctor_name") ?: "", o.texte("doctor_phone") ?: "",
                 o.texte("pharmacy_name") ?: "", o.texte("pharmacy_phone") ?: "",
-                o.bool("archived"), o.nombre("created_at")?.toLong() ?: 0)
+                o.bool("archived"), o.nombre("created_at")?.toLong() ?: 0,
+                Convertisseurs.texteVersDate(o.texte("birthdate")),
+                o.texte("sex")?.takeIf { it == "M" || it == "F" } ?: "", o.texte("blood_type") ?: "",
+                o.nombre("weight_kg"), o.texte("allergies") ?: "", false, o.texte("conditions") ?: "",
+                o.texte("emergency_name") ?: "", o.texte("emergency_phone") ?: "")
         }
         val meds = d.anciennes("meds").map { o ->
             Medicament(o.long("id"), o.long("profile_id"), o.texte("name") ?: "", o.texte("dci") ?: "",

@@ -18,7 +18,9 @@ class SauvegardeTest {
 
     @Test fun `aller-retour au format 2`() {
         val c = Contenu(
-            profils = listOf(Profil(id = 1, nom = "Exemple", medecinNom = "Dr Martin", creeLe = 5)),
+            profils = listOf(Profil(id = 1, nom = "Exemple", medecinNom = "Dr Martin", creeLe = 5,
+                naissance = LocalDate.of(1960, 1, 1), sexe = "M", groupeSanguin = "O+", poidsKg = 70.5,
+                aucuneAllergie = true, pathologies = "Exemple", urgenceNom = "Marie Dupont", urgenceTelephone = "00 00 00 00 00")),
             medicaments = listOf(Medicament(id = 3, profilId = 1, nom = "Paracétamol", forme = Forme.GELULE,
                 repas = Repas.A_JEUN, debut = LocalDate.of(2026, 1, 2), stock = 12.5, prixBoite = null, creeLe = 7)),
             plans = listOf(Plan(id = 4, medId = 3, profilId = 1, type = TypePlan.CERTAINS_JOURS,
@@ -35,7 +37,9 @@ class SauvegardeTest {
     @Test fun `lecture d'une sauvegarde de l'ancien Pilulier`() {
         val ancien = """
         {"app":"pilulier","format":1,"version":3,"data":{
-          "profiles":{"rows":[{"id":1,"name":"Exemple","relation":"Proche","doctor_name":"Dr Martin","archived":0,"created_at":10}],"seq":1},
+          "profiles":{"rows":[{"id":1,"name":"Exemple","relation":"Proche","doctor_name":"Dr Martin","archived":0,"created_at":10,
+             "birthdate":"1960-01-01","sex":"M","blood_type":"A+","weight_kg":72,"allergies":"Exemple","conditions":"Exemple",
+             "emergency_name":"Marie Dupont","emergency_phone":"00 00 00 00 00"}],"seq":1},
           "meds":{"rows":[
             {"id":2,"profile_id":1,"name":"Paracétamol","dci":"Paracétamol","form":"gelule","strength":"500 mg",
              "color":"#2f5068","food_rule":"during","start_date":"2026-01-01","end_date":null,
@@ -55,6 +59,11 @@ class SauvegardeTest {
         }}""".trimIndent()
         val c = Sauvegarde.importer(ancien)
         assertEquals(listOf("Exemple"), c.profils.map { it.nom })
+        val pr = c.profils.single()
+        assertEquals(LocalDate.of(1960, 1, 1), pr.naissance)
+        assertEquals("A+", pr.groupeSanguin)
+        assertEquals("Marie Dupont", pr.urgenceNom)
+        assertEquals(false, pr.aucuneAllergie)
         /* Le médicament d'un profil absent est écarté : la base refuserait sa clé étrangère. */
         assertEquals(listOf(2L), c.medicaments.map { it.id })
         val m = c.medicaments.single()
@@ -76,6 +85,14 @@ class SauvegardeTest {
         assertEquals("Marie Dupont", r.procheNom)
         assertEquals(1L, r.profilActif)
         assertTrue(r.accueilli)
+    }
+
+    @Test fun `une sauvegarde d'avant la v3 garde les valeurs par defaut`() {
+        val v2 = """{"app":"pilulier","format":2,"tables":{"profils":[{"id":1,"nom":"Exemple","archive":false,"creeLe":1}]}}"""
+        val p = Sauvegarde.importer(v2).profils.single()
+        assertEquals(null, p.naissance)
+        assertEquals("", p.allergies)
+        assertEquals(false, p.aucuneAllergie)
     }
 
     @Test fun `un fichier etranger est refuse sans rien toucher`() {

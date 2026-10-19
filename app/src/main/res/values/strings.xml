@@ -299,6 +299,20 @@
     <string name="profil_supprimer_titre">Supprimer le carnet de %1$s ?</string>
     <string name="profil_supprimer_message">Ses médicaments, son historique, ses constantes et son ressenti seront effacés de ce téléphone.</string>
 
+    <string name="profil_pour_urgence">Pour la fiche d’urgence</string>
+    <string name="profil_naissance">Date de naissance</string>
+    <string name="profil_ne_le">Né(e) le %1$s</string>
+    <string name="profil_sexe">Sexe</string>
+    <string name="profil_homme">Homme</string>
+    <string name="profil_femme">Femme</string>
+    <string name="profil_groupe">Groupe sanguin</string>
+    <string name="profil_poids">Poids</string>
+    <string name="profil_allergies">Allergies</string>
+    <string name="profil_aucune_allergie">Aucune allergie connue</string>
+    <string name="profil_pathologies">Pathologies</string>
+    <string name="profil_prevenir">Personne à prévenir</string>
+    <string name="profil_prevenir_tel">Son téléphone</string>
+
     <!-- Suivi -->
     <string name="suivi_releve_note">Relevé enregistré.</string>
     <string name="suivi_ressenti_note">Noté. Ça remontera dans le bulletin.</string>

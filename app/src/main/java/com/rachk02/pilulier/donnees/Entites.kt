@@ -1,5 +1,6 @@
 package com.rachk02.pilulier.donnees
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -30,6 +31,21 @@ data class Profil(
     val pharmacieTelephone: String = "",
     val archive: Boolean = false,
     val creeLe: Long = System.currentTimeMillis(),
+    /* v3 : ce que demande la fiche d'urgence. Valeurs par défaut en base pour la migration. */
+    val naissance: LocalDate? = null,
+    /** « M », « F » ou vide. */
+    @ColumnInfo(defaultValue = "") val sexe: String = "",
+    @ColumnInfo(defaultValue = "") val groupeSanguin: String = "",
+    val poidsKg: Double? = null,
+    @ColumnInfo(defaultValue = "") val allergies: String = "",
+    /**
+     * « Aucune allergie connue », affirmé par l'utilisateur. Un champ vide ne le dit pas : sur une fiche
+     * lue par les secours, l'ancien imprimait « Aucune connue » pour un champ simplement laissé vide.
+     */
+    @ColumnInfo(defaultValue = "0") val aucuneAllergie: Boolean = false,
+    @ColumnInfo(defaultValue = "") val pathologies: String = "",
+    @ColumnInfo(defaultValue = "") val urgenceNom: String = "",
+    @ColumnInfo(defaultValue = "") val urgenceTelephone: String = "",
 )
 
 @Entity(
