@@ -156,10 +156,3 @@ fun listePourLaPharmacie(d: Dossier, liste: ListePharmacie, devise: String): Str
     return l.joinToString("\n")
 }
 
-/** Le franc CFA n'a pas de centimes ; les milliers se séparent d'une espace insécable fine. */
-fun montant(v: Double, devise: String): String {
-    val entier = devise.uppercase() in setOf("FCFA", "XOF", "XAF")
-    val t = if (entier) String.format(java.util.Locale.FRENCH, "%,.0f", v)
-    else String.format(java.util.Locale.FRENCH, "%,.2f", v)
-    return "$t $devise"
-}

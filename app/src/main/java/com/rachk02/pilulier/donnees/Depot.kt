@@ -4,6 +4,9 @@ import androidx.room.withTransaction
 import com.rachk02.pilulier.domaine.Carnets
 import com.rachk02.pilulier.domaine.Dose
 import com.rachk02.pilulier.domaine.StatutEnregistre
+import com.rachk02.pilulier.domaine.arrondiDevise
+import com.rachk02.pilulier.domaine.devise
+import com.rachk02.pilulier.domaine.normaliserDevise
 import com.rachk02.pilulier.domaine.deltaStock
 import com.rachk02.pilulier.domaine.stockApres
 import kotlinx.coroutines.flow.Flow
@@ -31,8 +34,8 @@ data class Reglages(
     val procheNom: String = "",
     /** Numéro WhatsApp, indicatif du pays compris. */
     val procheTel: String = "",
-    /* Affichée seulement : changer de devise demande de convertir les prix, ce qui n'existe pas encore. */
-    val devise: String = "FCFA",
+    /** Un code (« XOF ») ; les anciens réglages gardaient l'étiquette (« FCFA »), relue par [normaliserDevise]. */
+    val devise: String = "XOF",
     /** Annoncer la prise à voix haute à l'heure du rappel. */
     val voix: Boolean = true,
     /** Un peu plus lent que la normale, comme l'ancien. */
@@ -65,7 +68,7 @@ data class Reglages(
                 contraste = m[CONTRASTE]?.toBooleanStrictOrNull() ?: d.contraste,
                 procheNom = m[PROCHE_NOM] ?: d.procheNom,
                 procheTel = m[PROCHE_TEL] ?: d.procheTel,
-                devise = m[DEVISE]?.takeIf { it.isNotBlank() } ?: d.devise,
+                devise = normaliserDevise(m[DEVISE]),
                 voix = m[VOIX]?.toBooleanStrictOrNull() ?: d.voix,
                 debitVoix = m[DEBIT_VOIX]?.toFloatOrNull() ?: d.debitVoix,
             )
@@ -89,6 +92,28 @@ class Depot(private val base: BaseDePilulier) {
     fun prises(profilId: Long) = base.prises().observer(profilId)
 
     suspend fun regler(cle: String, valeur: String) = base.reglages().ecrire(Reglage(cle, valeur))
+
+    /* --------------------------------------------------------------- DEVISE */
+
+    /** Les prix enregistrés, du plus cher au moins cher : l'aperçu de la conversion montre de vrais prix. */
+    suspend fun prixDuDossier(): List<Double> = base.medicaments().avecPrix().mapNotNull { it.prixBoite }.sortedDescending()
+
+    /**
+     * Change de devise ; avec un [facteur], convertit tous les prix, tous profils confondus, dans la même
+     * transaction. Le facteur vient de l'appelant, pour qu'un taux corrigé à la main soit respecté.
+     * Rend le nombre de prix convertis.
+     */
+    suspend fun changerDevise(code: String, facteur: Double?): Int = base.withTransaction {
+        var n = 0
+        if (facteur != null && facteur > 0) {
+            val dec = devise(code).decimales
+            for (m in base.medicaments().avecPrix()) {
+                base.medicaments().majPrix(m.id, arrondiDevise(m.prixBoite!! * facteur, dec)); n++
+            }
+        }
+        regler(Reglages.DEVISE, normaliserDevise(code))
+        n
+    }
 
     /* ------------------------------------------------------------- RAPPELS */
 

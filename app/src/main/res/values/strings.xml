@@ -247,7 +247,22 @@
     <string name="reg_stock">Décompter le stock</string>
     <string name="reg_stock_detail">Retirer automatiquement à chaque prise validée</string>
     <string name="reg_devise">Devise</string>
-    <string name="reg_devise_detail">Changer de devise demandera de convertir les prix : à venir.</string>
+    <string name="reg_devise_detail">Celle des prix des boîtes ; en changer propose de les convertir</string>
+    <string name="dev_titre">Changer de devise</string>
+    <string name="dev_question">Les prix enregistrés sont en %1$s. Faut-il les convertir en %2$s ?</string>
+    <string name="dev_taux">1 %1$s vaut, en %2$s</string>
+    <string name="dev_exact">Parité fixe par traité : ce taux ne change pas.</string>
+    <string name="dev_indicatif">Taux indicatif de %1$s, embarqué dans l’application : elle ne consulte aucun serveur. À corriger si le taux du jour est connu.</string>
+    <string name="dev_total">%1$d prix enregistrés · total %2$s → %3$s</string>
+    <string name="dev_garder">Garder les nombres</string>
+    <string name="dev_convertir">Convertir</string>
+    <string name="dev_garde">Devise changée. Les nombres n’ont pas bougé.</string>
+    <plurals name="dev_convertis">
+        <item quantity="one">%1$d prix converti.</item>
+        <item quantity="many">%1$d prix convertis.</item>
+        <item quantity="other">%1$d prix convertis.</item>
+    </plurals>
+    <string name="champ_prix">Prix de la boîte (%1$s)</string>
     <string name="reg_profils">Profils</string>
     <plurals name="nb_medicaments">
         <item quantity="one">%1$d médicament</item>

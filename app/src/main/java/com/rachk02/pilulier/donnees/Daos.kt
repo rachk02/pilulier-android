@@ -39,6 +39,13 @@ interface MedicamentDao {
 
     @Query("UPDATE medicaments SET stock = :stock WHERE id = :id")
     suspend fun majStock(id: Long, stock: Double)
+
+    /** Les prix de tous les profils : une devise se règle pour toute l'application. */
+    @Query("SELECT * FROM medicaments WHERE prixBoite > 0")
+    suspend fun avecPrix(): List<Medicament>
+
+    @Query("UPDATE medicaments SET prixBoite = :prix WHERE id = :id")
+    suspend fun majPrix(id: Long, prix: Double)
 }
 
 @Dao

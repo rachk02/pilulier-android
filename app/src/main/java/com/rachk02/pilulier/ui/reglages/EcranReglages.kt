@@ -30,6 +30,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.rachk02.pilulier.R
 import com.rachk02.pilulier.domaine.CONSIGNES_GENERALES
+import com.rachk02.pilulier.domaine.DEVISES
+import com.rachk02.pilulier.domaine.devise
+import com.rachk02.pilulier.domaine.taux
 import com.rachk02.pilulier.donnees.ChoixTheme
 import com.rachk02.pilulier.donnees.Reglages
 import com.rachk02.pilulier.donnees.TailleTexte
@@ -59,7 +62,7 @@ import java.time.LocalDate
  * qui ne répond pas est pire qu'un bouton absent. Sonnerie, voix, alarmes, suivi à distance, agenda et
  * fiche d'urgence viendront avec ce qu'ils règlent.
  */
-private enum class Choix { THEME, TAILLE, FENETRE, DEBIT }
+private enum class Choix { THEME, TAILLE, FENETRE, DEBIT, DEVISE }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,6 +82,7 @@ fun EcranReglages(
     var confirmerExemples by remember { mutableStateOf(false) }
     var confirmerEffacer by remember { mutableStateOf(false) }
     var aRestaurer by remember { mutableStateOf<String?>(null) }
+    var conversion by remember { mutableStateOf<Conversion?>(null) }
 
     val ecrire = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -139,7 +143,8 @@ fun EcranReglages(
                     Interrupteur(r.stockAuto) { vm.regler(Reglages.STOCK_AUTO, it.toString()) }
                 }
                 Filet()
-                LigneReglage(stringResource(R.string.reg_devise), stringResource(R.string.reg_devise_detail)) { Valeur(r.devise) }
+                LigneReglage(stringResource(R.string.reg_devise), stringResource(R.string.reg_devise_detail),
+                    surClic = { choix = Choix.DEVISE }) { Valeur(devise(r.devise).libelle) }
             }
         }
         item {
@@ -220,7 +225,21 @@ fun EcranReglages(
         Choix.DEBIT -> FeuilleChoix(stringResource(R.string.voix_debit),
             DEBITS.map { Option(it, stringResource(libelleDebit(it))) },
             DEBITS.minBy { kotlin.math.abs(it - r.debitVoix) }, { vm.regler(Reglages.DEBIT_VOIX, it.toString()) }, { choix = null })
+        Choix.DEVISE -> FeuilleChoix(stringResource(R.string.reg_devise),
+            DEVISES.map { Option(it.code, it.nom, "${it.libelle} · ${it.code}") }, r.devise, { apres ->
+                if (apres != r.devise) portee.launch {
+                    val prix = vm.prixDuDossier()
+                    val t = taux(r.devise, apres)
+                    /* Rien à convertir : l'étiquette change et on n'ennuie personne. */
+                    if (prix.isEmpty() || t == null) vm.changerDevise(apres, null, direLeResultat = false)
+                    else conversion = Conversion(r.devise, apres, prix, t)
+                }
+            }, { choix = null })
         null -> Unit
+    }
+    conversion?.let { cv ->
+        FeuilleConversion(cv, convertir = { vm.changerDevise(cv.apres, it) }, garder = { vm.changerDevise(cv.apres, null) },
+            fermer = { conversion = null })
     }
 
     if (consignes) {

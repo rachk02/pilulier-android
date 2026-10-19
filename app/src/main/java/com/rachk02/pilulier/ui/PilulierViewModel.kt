@@ -275,6 +275,15 @@ class PilulierViewModel(private val depot: Depot) : ViewModel() {
 
     fun toutEffacer() = viewModelScope.launch { depot.toutEffacer() }
 
+    suspend fun prixDuDossier(): List<Double> = depot.prixDuDossier()
+
+    /** Sans [facteur], seule l'étiquette change ; [dire] reste muet quand il n'y avait aucun prix à convertir. */
+    fun changerDevise(code: String, facteur: Double?, direLeResultat: Boolean = true) = viewModelScope.launch {
+        val n = depot.changerDevise(code, facteur)
+        if (!direLeResultat) return@launch
+        dire(if (facteur != null) Message(pluriel = R.plurals.dev_convertis, n = n) else Message(R.string.dev_garde))
+    }
+
     suspend fun exporter(): String = depot.exporter()
 
     /** Rend nul si tout s'est bien passé, sinon la raison à dire à l'écran. */

@@ -62,6 +62,8 @@ import com.rachk02.pilulier.R
 import com.rachk02.pilulier.donnees.COULEURS_MEDICAMENT
 import com.rachk02.pilulier.donnees.Medicament
 import com.rachk02.pilulier.donnees.Plan
+import com.rachk02.pilulier.domaine.arrondiDevise
+import com.rachk02.pilulier.domaine.devise
 import com.rachk02.pilulier.domaine.Forme
 import com.rachk02.pilulier.domaine.HH_MM
 import com.rachk02.pilulier.domaine.Horaire
@@ -119,6 +121,8 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
     var stock by remember { mutableStateOf(nombre(base.stock)) }
     var seuil by remember { mutableStateOf(nombre(base.seuilAlerte)) }
     var boite by remember { mutableStateOf(nombre(base.qteBoite)) }
+    val laDevise = devise(etat.reglages.devise)
+    var prix by remember { mutableStateOf(base.prixBoite?.let { String.format(java.util.Locale.FRENCH, "%.${laDevise.decimales}f", it) } ?: "") }
 
     var type by remember { mutableStateOf(planBase?.type ?: TypePlan.QUOTIDIEN) }
     val jours = remember { mutableStateListOf<Int>().apply { addAll(planBase?.joursSemaine ?: setOf(1, 2, 3, 4, 5)) } }
@@ -143,6 +147,7 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
             nom = nom.trim(), dci = dci.trim(), dosage = dosage.trim(), forme = forme, repas = repas,
             consignes = consignes.trim(), notes = notes.trim(), couleur = couleur, debut = debut, fin = fin,
             stock = lireQuantite(stock), seuilAlerte = lireQuantite(seuil), qteBoite = lireQuantite(boite),
+            prixBoite = lireQuantite(prix.replace(" ", ""))?.takeIf { it > 0 }?.let { arrondiDevise(it, laDevise.decimales) },
         )
         val plan = Plan(
             medId = med.id, profilId = med.profilId, type = type,
@@ -287,6 +292,7 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
             ChampNombre(stringResource(R.string.champ_boite), boite, Modifier.fillMaxWidth()) { boite = it }
             Text(stringResource(R.string.champ_stock_aide), style = MaterialTheme.typography.bodySmall,
                 color = LocalCouleursStatut.current.repere)
+            ChampNombre(stringResource(R.string.champ_prix, laDevise.libelle), prix, Modifier.fillMaxWidth()) { prix = it }
 
             MicroLibelle(stringResource(R.string.champ_couleur))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
