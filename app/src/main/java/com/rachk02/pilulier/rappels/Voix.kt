@@ -15,7 +15,7 @@ import java.util.Locale
  * une phrase demandée trop tôt qui est gardée puis dite dès que le moteur répond, au lieu d'être perdue.
  * Le son passe par le flux des alarmes : il s'entend au volume du réveil, même téléphone en silencieux.
  */
-class Voix(contexte: Context, private val apres: () -> Unit = {}) {
+class Voix(contexte: Context, private val avant: () -> Unit = {}, private val apres: () -> Unit = {}) {
     enum class Etat { ATTENTE, PRETE, ABSENTE }
 
     @Volatile var etat = Etat.ATTENTE
@@ -34,7 +34,7 @@ class Voix(contexte: Context, private val apres: () -> Unit = {}) {
                 t.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
                 t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(id: String?) = Unit
+                    override fun onStart(id: String?) = avant()
                     override fun onDone(id: String?) = apres()
                     @Deprecated("Remplacée par la variante à code d'erreur")
                     override fun onError(id: String?) = apres()

@@ -106,13 +106,13 @@ class ActiviteAlarme : ComponentActivity() {
 
     private fun silence() { sonnerie?.stop() }
 
-    /** L'annonce passe après une seconde de sonnerie : on entend d'abord qu'il se passe quelque chose. */
+    /*
+     * L'annonce passe après une seconde de sonnerie : on entend d'abord qu'il se passe quelque chose. La
+     * sonnerie ne s'arrête qu'au premier mot, pas avant : le moteur met parfois quelques secondes à
+     * répondre, et ce silence-là ferait croire que le rappel s'est tu.
+     */
     private fun annoncer(texte: String, debit: Float) {
-        fil.postDelayed({
-            if (repondu) return@postDelayed
-            silence()
-            if (voix?.dire(texte, debit) != true) sonner()
-        }, 1400)
+        fil.postDelayed({ if (!repondu) voix?.dire(texte, debit) }, 1400)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -133,7 +133,7 @@ class ActiviteAlarme : ComponentActivity() {
         if (date == null || heure == null) { finish(); return }
         val cle = Rappels.cle(profil, date, heure)
         val depot = Rappels.depot(this)
-        voix = Voix(this) { fil.post { sonner() } }
+        voix = Voix(this, avant = { fil.post { silence() } }, apres = { fil.post { sonner() } })
 
         setContent {
             var creneau by remember { mutableStateOf<Creneau?>(null) }
