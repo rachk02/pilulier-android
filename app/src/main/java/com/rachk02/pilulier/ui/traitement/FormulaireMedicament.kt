@@ -86,6 +86,22 @@ import com.rachk02.pilulier.ui.MicroLibelle
 import com.rachk02.pilulier.ui.theme.LocalCouleursStatut
 import com.rachk02.pilulier.ui.theme.Planche
 import com.rachk02.pilulier.ui.PilulierViewModel
+import com.rachk02.pilulier.ui.LigneTraitement
+import com.rachk02.pilulier.boite.cibleDePriseDeVue
+import com.rachk02.pilulier.boite.lirePhoto
+import com.rachk02.pilulier.domaine.CodeLu
+import com.rachk02.pilulier.domaine.NiveauPeremption
+import com.rachk02.pilulier.domaine.TypeCode
+import com.rachk02.pilulier.domaine.etatPeremption
+import com.rachk02.pilulier.domaine.lirePeremptionEcrite
+import android.content.ActivityNotFoundException
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -124,6 +140,12 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
     var boite by remember { mutableStateOf(nombre(base.qteBoite)) }
     val laDevise = devise(etat.reglages.devise)
     var prix by remember { mutableStateOf(base.prixBoite?.let { String.format(java.util.Locale.FRENCH, "%.${laDevise.decimales}f", it) } ?: "") }
+    var peremption by remember { mutableStateOf(base.peremption) }
+    var peremptionEcrite by remember { mutableStateOf("") }
+    var lot by remember { mutableStateOf(base.lot) }
+    var gtin by remember { mutableStateOf(base.gtin) }
+    var photo by remember { mutableStateOf(base.photo) }
+    var photoDos by remember { mutableStateOf(base.photoDos) }
 
     var type by remember { mutableStateOf(planBase?.type ?: TypePlan.QUOTIDIEN) }
     val jours = remember { mutableStateListOf<Int>().apply { addAll(planBase?.joursSemaine ?: setOf(1, 2, 3, 4, 5)) } }
@@ -146,6 +168,58 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
     var dateEnCours by remember { mutableStateOf<String?>(null) }
     var confirmerSuppression by remember { mutableStateOf(false) }
 
+    /* La lecture de la boîte. La face visée survit à l'aller-retour vers l'appareil photo. */
+    val context = LocalContext.current
+    val portee = rememberCoroutineScope()
+    var dosVise by rememberSaveable { mutableStateOf(false) }
+    var choixSource by remember { mutableStateOf(false) }
+    var lectureEnCours by remember { mutableStateOf(false) }
+    var ligneLecture by remember { mutableStateOf<String?>(null) }
+    var loupe by remember { mutableStateOf<java.io.File?>(null) }
+    var connue by remember { mutableStateOf<LigneTraitement?>(null) }
+
+    /* Verse dans la fiche ce que dit le code. Le code-barres a raison sur la péremption et le lot : il est
+       encodé, pas deviné. */
+    fun appliquer(code: CodeLu?) {
+        if (code == null) { ligneLecture = context.getString(R.string.boite_rien_lu); return }
+        if (code.type == TypeCode.TEXTE) { ligneLecture = context.getString(R.string.boite_pas_un_code); return }
+        val dit = mutableListOf<String>()
+        code.gtin?.let { g ->
+            gtin = g
+            dit += context.getString(R.string.boite_lu_code)
+            /* Une boîte d'un médicament déjà suivi : proposer, ne rien faire sans l'appui. */
+            if (existant == null) etat.traitement.firstOrNull { it.med.gtin == g }?.let { connue = it }
+        }
+        code.peremption?.let {
+            peremption = it; peremptionEcrite = ""
+            dit += context.getString(R.string.boite_lu_peremption, dateCourte(it))
+        }
+        code.lot?.let { lot = it; dit += context.getString(R.string.boite_lu_lot, it) }
+        ligneLecture = context.getString(R.string.boite_lu, dit.joinToString(" · ")) +
+            if (code.peremption == null) "\n" + context.getString(R.string.boite_sans_date) else ""
+    }
+
+    fun traiter(uri: Uri, dos: Boolean) {
+        lectureEnCours = true
+        ligneLecture = context.getString(R.string.boite_lecture)
+        portee.launch {
+            val lu = lirePhoto(context, uri, if (dos) 1100 else 720)
+            val nomFichier = lu?.let { vm.garderPhoto(it.jpeg) }
+            lectureEnCours = false
+            if (lu == null || nomFichier == null) { ligneLecture = context.getString(R.string.boite_illisible); return@launch }
+            if (dos) photoDos = nomFichier else photo = nomFichier
+            appliquer(lu.code)
+        }
+    }
+
+    val priseDeVue = remember { cibleDePriseDeVue(context) }
+    val prendre = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        if (ok) traiter(priseDeVue, dosVise)
+    }
+    val choisirImage = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri?.let { traiter(it, dosVise) }
+    }
+
     fun enregistrer() {
         if (nom.isBlank()) { nomManquant = true; return }
         val med = base.copy(
@@ -153,6 +227,7 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
             consignes = consignes.trim(), notes = notes.trim(), debut = debut, fin = fin,
             stock = lireQuantite(stock), seuilAlerte = lireQuantite(seuil), qteBoite = lireQuantite(boite),
             prixBoite = lireQuantite(prix.replace(" ", ""))?.takeIf { it > 0 }?.let { arrondiDevise(it, laDevise.decimales) },
+            peremption = peremption, lot = lot.trim(), gtin = gtin, photo = photo, photoDos = photoDos,
         )
         val plan = Plan(
             medId = med.id, profilId = med.profilId, type = type,
@@ -185,6 +260,22 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            MicroLibelle(stringResource(R.string.boite_titre))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TuilePhoto(stringResource(R.string.boite_face), stringResource(R.string.boite_face_aide),
+                    photo.takeIf { it.isNotBlank() }?.let(vm::fichierPhoto), Modifier.weight(1f)) {
+                    dosVise = false; choixSource = true
+                }
+                TuilePhoto(stringResource(R.string.boite_dos), stringResource(R.string.boite_dos_aide),
+                    photoDos.takeIf { it.isNotBlank() }?.let(vm::fichierPhoto), Modifier.weight(1f)) {
+                    dosVise = true; choixSource = true
+                }
+            }
+            Text(ligneLecture ?: stringResource(R.string.boite_aide), style = MaterialTheme.typography.bodySmall,
+                color = if (ligneLecture != null && !lectureEnCours) MaterialTheme.colorScheme.onSurface
+                else LocalCouleursStatut.current.repere)
+            Filet()
+
             OutlinedTextField(
                 nom, { nom = it; nomManquant = false }, Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.champ_nom)) }, singleLine = true,
@@ -240,6 +331,28 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
                 Forme.entries.forEach { f ->
                     Choix(forme == f, stringResource(f.libelle), { forme = f })
                 }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                ChampDate(stringResource(R.string.champ_peremption), peremption, Modifier.weight(1f)) { dateEnCours = "peremption" }
+                OutlinedTextField(lot, { lot = it }, Modifier.weight(1f),
+                    label = { Text(stringResource(R.string.champ_lot)) }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters))
+            }
+            OutlinedTextField(
+                peremptionEcrite, { t -> peremptionEcrite = t; lirePeremptionEcrite(t)?.let { peremption = it } },
+                Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.champ_peremption_ecrite)) },
+                placeholder = { Text(stringResource(R.string.champ_peremption_exemple)) },
+                singleLine = true,
+            )
+            etatPeremption(peremption)?.let { e ->
+                Text(libellePeremption(e), style = MaterialTheme.typography.bodySmall,
+                    color = if (e.niveau == NiveauPeremption.BON) LocalCouleursStatut.current.repere else MaterialTheme.colorScheme.error)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val aLire = (photoDos.takeIf { it.isNotBlank() } ?: photo.takeIf { it.isNotBlank() })?.let(vm::fichierPhoto)
+                if (aLire != null) BoutonSecondaire(stringResource(R.string.boite_agrandir), { loupe = aLire }, icone = R.drawable.ic_loupe)
+                if (peremption != null) BoutonDiscret(stringResource(R.string.sans_peremption), { peremption = null; peremptionEcrite = "" })
             }
 
             Filet()
@@ -362,7 +475,7 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
     }
 
     dateEnCours?.let { quel ->
-        val initiale = if (quel == "debut") debut else fin
+        val initiale = when (quel) { "debut" -> debut; "fin" -> fin; else -> peremption }
         val calendrier = rememberDatePickerState(
             initialSelectedDateMillis = (initiale ?: LocalDate.now()).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
         )
@@ -374,13 +487,101 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
                     val choisie = calendrier.selectedDateMillis?.let {
                         Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
                     }
-                    if (quel == "debut") debut = choisie else fin = choisie
+                    when (quel) { "debut" -> debut = choisie; "fin" -> fin = choisie; else -> peremption = choisie }
                     dateEnCours = null
                 })
             },
             dismissButton = echelle { BoutonDiscret(stringResource(R.string.annuler), { dateEnCours = null }) },
             shape = MaterialTheme.shapes.small,
         ) { Echelle { DatePicker(calendrier) } }
+    }
+
+    if (choixSource) {
+        val actuelle = (if (dosVise) photoDos else photo).takeIf { it.isNotBlank() }
+        AlertDialog(
+            onDismissRequest = { choixSource = false },
+            title = echelle {
+                Text(stringResource(if (dosVise) R.string.boite_dos else R.string.boite_face), style = MaterialTheme.typography.titleMedium)
+            },
+            shape = MaterialTheme.shapes.small,
+            text = echelle {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    BoutonPrincipal(stringResource(R.string.boite_prendre), {
+                        choixSource = false
+                        /* Pas d'appareil photo : le dire, jamais un bouton qui ne fait rien. */
+                        try { prendre.launch(priseDeVue) } catch (e: ActivityNotFoundException) {
+                            ligneLecture = context.getString(R.string.boite_pas_d_appareil)
+                        }
+                    }, Modifier.fillMaxWidth(), icone = R.drawable.ic_appareil)
+                    BoutonSecondaire(stringResource(R.string.boite_choisir), {
+                        choixSource = false; choisirImage.launch("image/*")
+                    }, Modifier.fillMaxWidth())
+                    if (actuelle != null) {
+                        BoutonSecondaire(stringResource(R.string.boite_agrandir), {
+                            choixSource = false; loupe = vm.fichierPhoto(actuelle)
+                        }, Modifier.fillMaxWidth(), icone = R.drawable.ic_loupe)
+                        BoutonSecondaire(stringResource(R.string.boite_retirer), {
+                            choixSource = false; if (dosVise) photoDos = "" else photo = ""
+                        }, Modifier.fillMaxWidth(), icone = R.drawable.ic_supprimer, danger = true)
+                    }
+                }
+            },
+            confirmButton = echelle { BoutonDiscret(stringResource(R.string.annuler), { choixSource = false }) },
+        )
+    }
+
+    loupe?.let { f -> Loupe(f) { loupe = null } }
+
+    connue?.let { l ->
+        val unite = stringResource(l.med.forme.unite)
+        val plan = l.plans.firstOrNull()
+        val repere = LocalCouleursStatut.current.repere
+        AlertDialog(
+            onDismissRequest = { connue = null },
+            title = echelle { Text(stringResource(R.string.connue_titre), style = MaterialTheme.typography.titleMedium) },
+            shape = MaterialTheme.shapes.small,
+            text = echelle {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.connue_detail,
+                        listOf(l.med.nom, l.med.dosage).filter { it.isNotBlank() }.joinToString(" ")))
+                    plan?.horaires?.takeIf { it.isNotEmpty() }?.let { h ->
+                        Text(stringResource(R.string.connue_horaires,
+                            h.sortedBy { it.heure }.joinToString("   ") { "${it.texte} · ${formatDose(it.dose)} $unite" }),
+                            style = MaterialTheme.typography.bodySmall, color = repere)
+                    }
+                    BoutonPrincipal(stringResource(R.string.connue_maj), {
+                        /* La même fiche, la boîte neuve : péremption, lot et photos ; les horaires ne bougent pas. */
+                        vm.enregistrer(l.med.copy(
+                            peremption = peremption ?: l.med.peremption, lot = lot.trim().ifBlank { l.med.lot }, gtin = gtin,
+                            photo = photo.ifBlank { l.med.photo }, photoDos = photoDos.ifBlank { l.med.photoDos },
+                        ), l.plans)
+                        vm.annoncer(context.getString(R.string.connue_mise_a_jour, l.med.nom))
+                        connue = null
+                        fermer()
+                    }, Modifier.fillMaxWidth())
+                    Text(stringResource(R.string.connue_maj_detail), style = MaterialTheme.typography.bodySmall, color = repere)
+                    BoutonSecondaire(stringResource(R.string.connue_reprendre), {
+                        val m = l.med
+                        nom = m.nom; dci = m.dci; dosage = m.dosage; forme = m.forme; repas = m.repas
+                        consignes = m.consignes; notes = m.notes; boite = nombre(m.qteBoite)
+                        plan?.let { p ->
+                            type = p.type
+                            jours.clear(); jours.addAll(p.joursSemaine)
+                            if (p.intervalleJours > 1) intervalle = p.intervalleJours.toString()
+                            if (p.cycleOn > 0) cycleOn = p.cycleOn.toString()
+                            if (p.cycleOff > 0) cycleOff = p.cycleOff.toString()
+                            if (p.horaires.isNotEmpty()) {
+                                horaires.clear(); horaires.addAll(p.horaires.map { LigneHoraire(it.heure, formatDose(it.dose)) })
+                            }
+                        }
+                        ligneLecture = context.getString(R.string.connue_repris, m.nom)
+                        connue = null
+                    }, Modifier.fillMaxWidth())
+                    Text(stringResource(R.string.connue_reprendre_detail), style = MaterialTheme.typography.bodySmall, color = repere)
+                }
+            },
+            confirmButton = echelle { BoutonDiscret(stringResource(R.string.connue_nouveau), { connue = null }) },
+        )
     }
 
     if (confirmerSuppression && existant != null) {

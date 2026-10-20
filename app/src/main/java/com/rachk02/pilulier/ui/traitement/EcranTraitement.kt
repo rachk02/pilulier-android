@@ -39,6 +39,9 @@ import com.rachk02.pilulier.domaine.consommationJournaliere
 import com.rachk02.pilulier.domaine.dateCourte
 import com.rachk02.pilulier.domaine.formatDose
 import com.rachk02.pilulier.donnees.Plan
+import com.rachk02.pilulier.domaine.NiveauPeremption
+import com.rachk02.pilulier.domaine.etatPeremption
+import com.rachk02.pilulier.ui.Bandeau
 import com.rachk02.pilulier.ui.BoiteIcone
 import com.rachk02.pilulier.ui.EtatApp
 import com.rachk02.pilulier.ui.EtatVide
@@ -58,6 +61,20 @@ fun EcranTraitement(etat: EtatApp, padding: PaddingValues, ajouter: () -> Unit, 
         ),
         verticalArrangement = Arrangement.spacedBy(Planche.espace),
     ) {
+        /* Ce qui ne doit plus être avalé, en tête (expiryWatch) : les périmées d'abord. */
+        val aSurveiller = etat.traitement.mapNotNull { l -> etatPeremption(l.med.peremption)?.let { l.med to it } }
+            .filter { it.second.niveau != NiveauPeremption.BON }.sortedBy { it.second.jours }
+        if (aSurveiller.isNotEmpty()) {
+            item {
+                val perimee = aSurveiller.any { it.second.niveau == NiveauPeremption.PERIME }
+                val liste = aSurveiller.joinToString(" · ") { (m, _) -> "${m.nom} : ${dateCourte(m.peremption!!)}" }
+                Bandeau(
+                    stringResource(if (perimee) R.string.peremption_perime_titre else R.string.peremption_proche_titre),
+                    if (perimee) liste + "\n" + stringResource(R.string.peremption_perime_conseil) else liste,
+                    grave = perimee,
+                )
+            }
+        }
         if (etat.traitement.isEmpty()) {
             item {
                 EtatVide(
@@ -108,6 +125,16 @@ private fun CarteMedicament(l: LigneTraitement, ouvrir: () -> Unit) {
                 val rythme = rythme(plan)
                 if (rythme != null) Etiquette(rythme, couleur = repere)
                 m.fin?.let { Etiquette(stringResource(R.string.fin_le, dateCourte(it)), couleur = repere) }
+            }
+
+            etatPeremption(m.peremption)?.let { e ->
+                val alerte = e.niveau != NiveauPeremption.BON
+                Column {
+                    Text(stringResource(R.string.peremption_le, dateCourte(m.peremption!!)), style = MaterialTheme.typography.bodyMedium,
+                        color = if (alerte) c.error else c.onSurface)
+                    Text(if (e.niveau == NiveauPeremption.PERIME) stringResource(R.string.peremption_perime) else libellePeremption(e),
+                        style = MaterialTheme.typography.bodySmall, color = if (alerte) c.error else repere)
+                }
             }
 
             if (m.stock == null) {

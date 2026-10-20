@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Le seul dossier que l'appareil photo du système peut écrire : la prise de vue en cours, dans le cache. -->
+<paths>
+    <cache-path name="prise" path="prise/" />
+</paths>

@@ -46,6 +46,10 @@ interface MedicamentDao {
 
     @Query("UPDATE medicaments SET prixBoite = :prix WHERE id = :id")
     suspend fun majPrix(id: Long, prix: Double)
+
+    /** Les photos encore citées, pour ne jamais effacer un fichier qui sert. */
+    @Query("SELECT photo FROM medicaments WHERE photo != '' UNION SELECT photoDos FROM medicaments WHERE photoDos != ''")
+    suspend fun photos(): List<String>
 }
 
 @Dao

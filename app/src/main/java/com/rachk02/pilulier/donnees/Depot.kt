@@ -88,7 +88,7 @@ data class Reglages(
  * Le dépôt écrit ; le domaine décide. Toute écriture qui touche à la fois une prise et un stock passe
  * par une transaction, pour qu'un comprimé ne soit jamais décompté sans que la prise soit notée.
  */
-class Depot(private val base: BaseDePilulier) {
+class Depot(private val base: BaseDePilulier, val photos: Photos? = null) {
 
     val reglages: Flow<Reglages> = base.reglages().observer().map(Reglages::depuis)
     val profils: Flow<List<Profil>> = base.profils().observer()
@@ -176,8 +176,11 @@ class Depot(private val base: BaseDePilulier) {
 
     suspend fun exporter(): String {
         val c = base.copie()
-        return Sauvegarde.exporter(Contenu(c.profils(), c.medicaments(), c.plans(), c.prises(), c.mouvements(),
-            c.reglages(), c.mesures(), c.symptomes()))
+        val meds = c.medicaments()
+        val images = meds.flatMap { listOf(it.photo, it.photoDos) }.filter { it.isNotBlank() }.distinct()
+            .mapNotNull { n -> photos?.lire(n)?.let { n to it } }.toMap()
+        return Sauvegarde.exporter(Contenu(c.profils(), meds, c.plans(), c.prises(), c.mouvements(),
+            c.reglages(), c.mesures(), c.symptomes(), images))
     }
 
     /**
@@ -192,10 +195,15 @@ class Depot(private val base: BaseDePilulier) {
             d.profils(c.profils); d.medicaments(c.medicaments); d.plans(c.plans); d.prises(c.prises)
             d.mouvements(c.mouvements); d.reglages(c.reglages); d.mesures(c.mesures); d.symptomes(c.symptomes)
         }
+        c.photos.forEach { (n, o) -> photos?.ecrire(o, n) }
+        menagePhotos()
     }
 
     /** Remet l'application à zéro : le premier lancement revient. */
-    suspend fun toutEffacer() = base.withTransaction { viderTables() }
+    suspend fun toutEffacer() {
+        base.withTransaction { viderTables() }
+        menagePhotos()
+    }
 
     /* Dans une transaction, clearAllTables() est interdit : on vide les tables une à une, les enfants
        partant avec leurs parents par les cascades. */
@@ -234,22 +242,32 @@ class Depot(private val base: BaseDePilulier) {
      * Les plans sont remplacés, les prises restent : elles tiennent au médicament et au créneau, pas au plan.
      * Dans l'ancien, une prise tenait au plan, et modifier un médicament effaçait son historique.
      */
-    suspend fun enregistrerMedicament(med: Medicament, plans: List<Plan>): Long = base.withTransaction {
-        val id = if (med.id == 0L) base.medicaments().inserer(med)
-        else med.id.also { base.medicaments().maj(med) }
-        base.plans().supprimerDuMedicament(id)
-        base.plans().inserer(plans.map {
-            it.copy(id = 0, medId = id, profilId = med.profilId,
-                ancre = it.ancre ?: med.debut ?: LocalDate.now())
-        })
-        id
+    suspend fun enregistrerMedicament(med: Medicament, plans: List<Plan>): Long {
+        val id = base.withTransaction {
+            val id = if (med.id == 0L) base.medicaments().inserer(med)
+            else med.id.also { base.medicaments().maj(med) }
+            base.plans().supprimerDuMedicament(id)
+            base.plans().inserer(plans.map {
+                it.copy(id = 0, medId = id, profilId = med.profilId,
+                    ancre = it.ancre ?: med.debut ?: LocalDate.now())
+            })
+            id
+        }
+        /* Une photo remplacée n'est plus citée : son fichier part. */
+        menagePhotos()
+        return id
     }
+
+    private suspend fun menagePhotos() { photos?.menage(base.medicaments().photos()) }
 
     suspend fun medicament(id: Long) = base.medicaments().parId(id)
     suspend fun plansDe(medId: Long) = base.plans().duMedicament(medId)
 
     /** Les plans, les prises et les mouvements de stock partent avec lui (clés en cascade). */
-    suspend fun supprimerMedicament(id: Long) = base.medicaments().supprimer(id)
+    suspend fun supprimerMedicament(id: Long) {
+        base.medicaments().supprimer(id)
+        menagePhotos()
+    }
 
     /* ---------------------------------------------------------------- PRISES */
 

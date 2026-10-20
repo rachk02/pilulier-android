@@ -81,6 +81,14 @@ data class Medicament(
     val prixBoite: Double? = null,
     val archive: Boolean = false,
     val creeLe: Long = System.currentTimeMillis(),
+    /* v4 : ce que dit la boîte. La péremption et le lot sont ceux de la boîte en cours ; le code produit
+       (GTIN) sert à reconnaître la boîte suivante du même médicament. */
+    val peremption: LocalDate? = null,
+    @ColumnInfo(defaultValue = "") val lot: String = "",
+    @ColumnInfo(defaultValue = "") val gtin: String = "",
+    /** Noms de fichier dans filesDir/boites, vides sans photo. */
+    @ColumnInfo(defaultValue = "") val photo: String = "",
+    @ColumnInfo(defaultValue = "") val photoDos: String = "",
 )
 
 @Entity(

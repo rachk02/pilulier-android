@@ -26,6 +26,17 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Pilulier">
+        <!-- L'appareil photo du système écrit la photo de la boîte ici. Aucune permission CAMERA : la
+             déclarer sans l'avoir obtenue ferait refuser l'appel à l'appareil photo. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.photos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/chemins_photos" />
+        </provider>
         <activity
             android:name=".MainActivity"
             android:exported="true"

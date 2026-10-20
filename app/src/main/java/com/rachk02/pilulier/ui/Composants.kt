@@ -107,7 +107,7 @@ fun Modifier.cadre(
     fond: Color = MaterialTheme.colorScheme.surfaceContainer,
 ): Modifier {
     val forme = MaterialTheme.shapes.small
-    /* Découpé à la forme : la barre de repérage d'une ligne ne déborde pas des coins. */
+    /* Découpé à la forme : le fond et ce qu'il porte ne débordent pas des coins. */
     return this.clip(forme).background(fond, forme).border(epaisseur, couleur, forme)
 }
 

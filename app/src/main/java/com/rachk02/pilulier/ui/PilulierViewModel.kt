@@ -246,6 +246,14 @@ class PilulierViewModel(private val depot: Depot) : ViewModel() {
 
     fun supprimer(medId: Long) = viewModelScope.launch { depot.supprimerMedicament(medId) }
 
+    /** Garde la copie d'une photo de boîte ; rend son nom, cité ensuite par le médicament. */
+    suspend fun garderPhoto(jpeg: ByteArray): String? =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { depot.photos?.ecrire(jpeg) }
+
+    fun fichierPhoto(nom: String): java.io.File? = depot.photos?.fichier(nom)
+
+    fun annoncer(texte: String) = dire(Message(texteLibre = texte))
+
     /* --------------------------------------------------------------- PROFILS */
 
     /** Le profil de la visite d'accueil : créé une fois, renommé si l'on revient en arrière. */

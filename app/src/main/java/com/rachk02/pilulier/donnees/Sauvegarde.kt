@@ -22,6 +22,7 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import java.time.Instant
 import java.time.LocalTime
+import java.util.Base64
 
 /*
  * La sauvegarde du carnet, en JSON lisible : les données ne sont pas prisonnières de l'application.
@@ -39,6 +40,8 @@ data class Contenu(
     val reglages: List<Reglage> = emptyList(),
     val mesures: List<Mesure> = emptyList(),
     val symptomes: List<Symptome> = emptyList(),
+    /** Les photos de boîtes, par nom de fichier : une sauvegarde restaurée doit les rendre aussi. */
+    val photos: Map<String, ByteArray> = emptyMap(),
 ) {
     /** Retire ce qui pointe vers une ligne absente : la base refuserait une clé étrangère orpheline. */
     fun coherent(): Contenu {
@@ -52,6 +55,7 @@ data class Contenu(
             mouvements = mouvements.filter { it.medId in m },
             mesures = mesures.filter { it.profilId in p },
             symptomes = symptomes.filter { it.profilId in p },
+            photos = photos.filterKeys { n -> Photos.nomValide(n) && meds.any { it.photo == n || it.photoDos == n } },
         )
     }
 }
@@ -88,6 +92,8 @@ object Sauvegarde {
                     put("debut", m.debut?.toString()); put("fin", m.fin?.toString())
                     put("stock", m.stock); put("seuilAlerte", m.seuilAlerte); put("qteBoite", m.qteBoite)
                     put("prixBoite", m.prixBoite); put("archive", m.archive); put("creeLe", m.creeLe)
+                    put("peremption", m.peremption?.toString()); put("lot", m.lot); put("gtin", m.gtin)
+                    put("photo", m.photo); put("photoDos", m.photoDos)
                 })
                 put("plans", liste(c.plans) { p ->
                     put("id", p.id); put("medId", p.medId); put("profilId", p.profilId); put("type", p.type.name)
@@ -115,6 +121,7 @@ object Sauvegarde {
                     put("intensite", s.intensite); put("note", s.note); put("le", s.le)
                 })
             })
+            put("photos", buildJsonObject { c.photos.forEach { (n, o) -> put(n, Base64.getEncoder().encodeToString(o)) } })
         },
     )
 
@@ -130,7 +137,7 @@ object Sauvegarde {
         if (racine.texte("app") != "pilulier") throw SauvegardeIllisible("Ce fichier n’est pas une sauvegarde de Pilulier.")
         return try {
             when (racine.nombre("format")?.toInt()) {
-                2 -> lireFormat2(racine.objet("tables"))
+                2 -> lireFormat2(racine.objet("tables")).copy(photos = photosDe(racine.objet("photos")))
                 1, null -> lireAncien(racine.objet("data"))
                 else -> throw SauvegardeIllisible("Cette sauvegarde vient d’une version plus récente de Pilulier.")
             }.coherent()
@@ -160,7 +167,10 @@ object Sauvegarde {
                 o.texte("prescripteur") ?: "", o.texte("refOrdonnance") ?: "",
                 Convertisseurs.texteVersDate(o.texte("debut")), Convertisseurs.texteVersDate(o.texte("fin")),
                 o.nombre("stock"), o.nombre("seuilAlerte"), o.nombre("qteBoite"), o.nombre("prixBoite"),
-                o.bool("archive"), o.nombre("creeLe")?.toLong() ?: 0)
+                o.bool("archive"), o.nombre("creeLe")?.toLong() ?: 0,
+                /* Absents des sauvegardes d'avant la v4. */
+                peremption = Convertisseurs.texteVersDate(o.texte("peremption")), lot = o.texte("lot") ?: "",
+                gtin = o.texte("gtin") ?: "", photo = o.texte("photo") ?: "", photoDos = o.texte("photoDos") ?: "")
         },
         plans = t.lignes("plans").map { o ->
             Plan(o.long("id"), o.long("medId"), o.long("profilId"), Convertisseurs.texteVersType(o.texte("type") ?: ""),
@@ -233,6 +243,14 @@ object Sauvegarde {
                 o.nombre("weight_kg"), o.texte("allergies") ?: "", false, o.texte("conditions") ?: "",
                 o.texte("emergency_name") ?: "", o.texte("emergency_phone") ?: "")
         }
+        val photos = mutableMapOf<String, ByteArray>()
+        /* L'ancien gardait la photo dans la ligne, en data-URL : on la décode en fichier. */
+        fun photoAncienne(o: JsonObject, cle: String, nom: String): String {
+            val octets = o.texte(cle)?.substringAfter("base64,", "")?.takeIf { it.isNotEmpty() }
+                ?.let { runCatching { Base64.getDecoder().decode(it) }.getOrNull() } ?: return ""
+            photos[nom] = octets
+            return nom
+        }
         val meds = d.anciennes("meds").map { o ->
             Medicament(o.long("id"), o.long("profile_id"), o.texte("name") ?: "", o.texte("dci") ?: "",
                 FORMES_ANCIENNES[o.texte("form")] ?: Forme.COMPRIME, o.texte("strength") ?: "",
@@ -241,7 +259,11 @@ object Sauvegarde {
                 o.texte("prescriber") ?: "", o.texte("prescription_ref") ?: "",
                 Convertisseurs.texteVersDate(o.texte("start_date")), Convertisseurs.texteVersDate(o.texte("end_date")),
                 o.nombre("stock_qty"), o.nombre("stock_alert"), o.nombre("pack_qty"), o.nombre("pack_price"),
-                o.bool("archived"), o.nombre("created_at")?.toLong() ?: 0)
+                o.bool("archived"), o.nombre("created_at")?.toLong() ?: 0,
+                peremption = Convertisseurs.texteVersDate(o.texte("expiry")), lot = o.texte("lot") ?: "",
+                gtin = o.texte("gtin") ?: "",
+                photo = photoAncienne(o, "photo", "ancien-${o.long("id")}.jpg"),
+                photoDos = photoAncienne(o, "photo_back", "ancien-${o.long("id")}-dos.jpg"))
         }
         val plans = d.anciennes("schedules").map { o ->
             val horaires = (o.jsonInterne("times") as? JsonArray).orEmpty().mapNotNull { h ->
@@ -279,7 +301,7 @@ object Sauvegarde {
             Symptome(o.long("id"), o.long("profile_id"), o.texte("key") ?: "autre",
                 o.nombre("severity")?.toInt() ?: 1, o.texte("note") ?: "", o.long("at"))
         }
-        return Contenu(profils, meds, plans, prises, mouvements, reglagesAnciens(d), mesures, symptomes)
+        return Contenu(profils, meds, plans, prises, mouvements, reglagesAnciens(d), mesures, symptomes, photos)
     }
 
     /* Les réglages qui ont un équivalent ici ; les autres (sonnerie, voix, relais) n'existent pas encore. */
@@ -314,6 +336,11 @@ object Sauvegarde {
     }
 
     /* --------------------------------------------------------- OUTILS */
+
+    private fun photosDe(o: JsonObject): Map<String, ByteArray> = o.mapNotNull { (n, v) ->
+        val b64 = (v as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return@mapNotNull null
+        runCatching { n to Base64.getDecoder().decode(b64) }.getOrNull()
+    }.toMap()
 
     private fun JsonObject.objet(cle: String) = this[cle]?.jsonObject ?: JsonObject(emptyMap())
     private fun JsonObject.lignes(cle: String) = this[cle]?.jsonArray?.map { it.jsonObject }.orEmpty()

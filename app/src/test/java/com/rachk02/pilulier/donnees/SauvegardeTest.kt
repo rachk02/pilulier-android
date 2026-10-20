@@ -34,6 +34,25 @@ class SauvegardeTest {
         assertEquals(c, Sauvegarde.importer(Sauvegarde.exporter(c)))
     }
 
+    @Test fun `la boite et ses photos survivent a l'aller-retour`() {
+        val med = Medicament(id = 3, profilId = 1, nom = "Essairine", peremption = LocalDate.of(2027, 11, 30),
+            lot = "ESSAI42", gtin = "09990000000012", photo = "a.jpg", photoDos = "b.jpg", creeLe = 7)
+        val c = Contenu(profils = listOf(Profil(id = 1, nom = "Exemple", creeLe = 5)), medicaments = listOf(med),
+            photos = mapOf("a.jpg" to byteArrayOf(1, 2, 3), "b.jpg" to byteArrayOf(4), "orpheline.jpg" to byteArrayOf(9)))
+        val lu = Sauvegarde.importer(Sauvegarde.exporter(c))
+        assertEquals(med, lu.medicaments.single())
+        /* Une photo qu'aucun médicament ne cite n'est pas restaurée. */
+        assertEquals(setOf("a.jpg", "b.jpg"), lu.photos.keys)
+        assertTrue(lu.photos.getValue("a.jpg").contentEquals(byteArrayOf(1, 2, 3)))
+    }
+
+    @Test fun `un nom de photo qui sort du dossier est refuse`() {
+        val med = Medicament(id = 3, profilId = 1, nom = "X", photo = "../x.jpg", creeLe = 7)
+        val c = Contenu(profils = listOf(Profil(id = 1, nom = "Exemple", creeLe = 5)), medicaments = listOf(med),
+            photos = mapOf("../x.jpg" to byteArrayOf(1)))
+        assertTrue(Sauvegarde.importer(Sauvegarde.exporter(c)).photos.isEmpty())
+    }
+
     @Test fun `lecture d'une sauvegarde de l'ancien Pilulier`() {
         val ancien = """
         {"app":"pilulier","format":1,"version":3,"data":{
