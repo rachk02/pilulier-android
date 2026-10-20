@@ -284,6 +284,10 @@
         <item quantity="many">%1$d prix convertis.</item>
         <item quantity="other">%1$d prix convertis.</item>
     </plurals>
+    <string name="carnet_reconnu">Reconnu dans le carnet</string>
+    <string name="carnet_dosages">Dosages courants</string>
+    <string name="carnet_schemas">Schémas habituels : un appui pour reprendre</string>
+    <string name="carnet_confirmer">À confirmer avec l’ordonnance, le médecin ou le pharmacien.</string>
     <string name="champ_prix">Prix de la boîte (%1$s)</string>
     <string name="reg_profils">Profils</string>
     <plurals name="nb_medicaments">

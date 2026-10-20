@@ -1,5 +1,6 @@
 package com.rachk02.pilulier.ui.traitement
 
+import com.rachk02.pilulier.ui.Bandeau
 import com.rachk02.pilulier.ui.theme.Echelle
 import com.rachk02.pilulier.ui.theme.echelle
 import androidx.compose.foundation.BorderStroke
@@ -61,6 +62,8 @@ import androidx.compose.ui.unit.dp
 import com.rachk02.pilulier.R
 import com.rachk02.pilulier.donnees.Medicament
 import com.rachk02.pilulier.donnees.Plan
+import com.rachk02.pilulier.domaine.EntreeCarnet
+import com.rachk02.pilulier.domaine.chercherAuCarnet
 import com.rachk02.pilulier.domaine.arrondiDevise
 import com.rachk02.pilulier.domaine.devise
 import com.rachk02.pilulier.domaine.Forme
@@ -135,6 +138,10 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
     }
 
     var nomManquant by remember { mutableStateOf(false) }
+    /* Le carnet ne propose qu'à la saisie d'un nouveau médicament : il ne retouche pas une fiche faite. */
+    var reconnue by remember { mutableStateOf<EntreeCarnet?>(null) }
+    var schemaRepris by remember { mutableStateOf<com.rachk02.pilulier.domaine.Schema?>(null) }
+    val trouvailles = remember(nom) { if (existant == null) chercherAuCarnet(nom) else emptyList() }
     var heureEnCours by remember { mutableStateOf<LigneHoraire?>(null) }
     var dateEnCours by remember { mutableStateOf<String?>(null) }
     var confirmerSuppression by remember { mutableStateOf(false) }
@@ -185,6 +192,41 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
                 supportingText = if (nomManquant) ({ Text(stringResource(R.string.champ_nom_requis)) }) else null,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
+            if (trouvailles.isNotEmpty()) {
+                MicroLibelle(stringResource(R.string.carnet_reconnu))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    trouvailles.forEach { t ->
+                        /* Une correspondance incertaine (faute de frappe rattrapée) le dit. */
+                        Choix(reconnue == t.entree, t.entree.dci + if (t.score < 70) " ?" else "") {
+                            reconnue = t.entree
+                            dci = t.entree.dci; forme = t.entree.forme; repas = t.entree.repas
+                        }
+                    }
+                }
+            }
+            reconnue?.let { e ->
+                if (e.dosages.isNotEmpty()) {
+                    MicroLibelle(stringResource(R.string.carnet_dosages))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        e.dosages.forEach { d -> Choix(dosage == d, d) { dosage = d } }
+                    }
+                }
+                MicroLibelle(stringResource(R.string.carnet_schemas))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    e.schemas.forEach { s ->
+                        Choix(schemaRepris == s, s.libelle) {
+                            schemaRepris = s
+                            if (s.horaires.isEmpty()) type = TypePlan.SI_BESOIN
+                            else {
+                                type = TypePlan.QUOTIDIEN
+                                horaires.clear()
+                                horaires.addAll(s.horaires.map { LigneHoraire(it.heure, formatDose(it.dose)) })
+                            }
+                        }
+                    }
+                }
+                Bandeau(stringResource(R.string.carnet_confirmer), e.note, icone = R.drawable.ic_info)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(dosage, { dosage = it }, Modifier.weight(1f),
                     label = { Text(stringResource(R.string.champ_dosage)) },
