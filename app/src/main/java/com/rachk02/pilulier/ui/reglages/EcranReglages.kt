@@ -148,6 +148,22 @@ fun EcranReglages(
             }
         }
         item {
+            Section(stringResource(R.string.reg_simple)) {
+                LigneReglage(stringResource(R.string.reg_simple_ecran), stringResource(R.string.reg_simple_ecran_detail),
+                    R.drawable.ic_personne, { vm.regler(Reglages.MODE_SIMPLE, (!r.modeSimple).toString()) }) {
+                    Interrupteur(r.modeSimple) { vm.regler(Reglages.MODE_SIMPLE, it.toString()) }
+                }
+                Filet()
+                LigneReglage(stringResource(R.string.reg_simple_sortie), stringResource(R.string.reg_simple_sortie_detail),
+                    R.drawable.ic_bouclier, { vm.regler(Reglages.SORTIE_PROTEGEE, (!r.sortieProtegee).toString()) }) {
+                    Interrupteur(r.sortieProtegee) { vm.regler(Reglages.SORTIE_PROTEGEE, it.toString()) }
+                }
+                Filet()
+                Text(stringResource(R.string.reg_simple_note), style = MaterialTheme.typography.bodySmall,
+                    color = LocalCouleursStatut.current.repere, modifier = Modifier.padding(16.dp))
+            }
+        }
+        item {
             Section(stringResource(R.string.reg_profils)) {
                 etat.profils.forEachIndexed { i, p ->
                     if (i > 0) Filet()

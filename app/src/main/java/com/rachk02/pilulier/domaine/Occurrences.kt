@@ -243,3 +243,12 @@ fun observance(aujourdhui: LocalDate, jours: Int, dosesDe: (LocalDate) -> List<D
     }
     return Observance(prises, sautees, oubliees, total)
 }
+
+/**
+ * Le créneau que montre le mode simple (simple.js, currentGroup) : parmi ceux qui ont encore une prise sans
+ * réponse, le dernier déjà arrivé, sinon le prochain. Nul quand la journée n'a plus rien à faire.
+ */
+fun creneauDuMoment(doses: List<Dose>, maintenant: LocalTime): Groupe? {
+    val enAttente = groupesParHeure(doses).filter { g -> g.doses.any { it.prise == null } }
+    return enAttente.lastOrNull { it.heure <= maintenant } ?: enAttente.firstOrNull()
+}

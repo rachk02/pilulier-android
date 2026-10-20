@@ -78,12 +78,7 @@ private fun CarteMedicament(l: LigneTraitement, ouvrir: () -> Unit) {
     val repere = LocalCouleursStatut.current.repere
     val m = l.med
     val unite = stringResource(m.forme.unite)
-    /* La barre de repérage est peinte derrière : une hauteur intrinsèque mesurerait mal les heures
-       qui passent à la ligne, et la fin de la fiche serait coupée. */
-    val barre = Color(m.couleur)
-    Row(Modifier.fillMaxWidth().cadre().drawBehind {
-        drawRect(barre, size = androidx.compose.ui.geometry.Size(Planche.barre.toPx(), size.height))
-    }.clickable(onClick = ouvrir).padding(start = Planche.barre)) {
+    Row(Modifier.fillMaxWidth().cadre().clickable(onClick = ouvrir)) {
         Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BoiteIcone(m.forme.icone)

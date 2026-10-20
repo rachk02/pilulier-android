@@ -40,6 +40,10 @@ data class Reglages(
     val voix: Boolean = true,
     /** Un peu plus lent que la normale, comme l'ancien. */
     val debitVoix: Float = 0.9f,
+    /** L'écran du patient : une prise à la fois, deux boutons, rien d'autre. */
+    val modeSimple: Boolean = false,
+    /** Quitter le mode simple demande trois secondes d'appui, pour n'en pas sortir par mégarde. */
+    val sortieProtegee: Boolean = true,
 ) {
     companion object {
         const val PROFIL_ACTIF = "profil_actif"
@@ -54,6 +58,8 @@ data class Reglages(
         const val DEVISE = "devise"
         const val VOIX = "voix"
         const val DEBIT_VOIX = "debit_voix"
+        const val MODE_SIMPLE = "mode_simple"
+        const val SORTIE_PROTEGEE = "sortie_protegee"
 
         fun depuis(lignes: List<Reglage>): Reglages {
             val m = lignes.associate { it.cle to it.valeur }
@@ -71,6 +77,8 @@ data class Reglages(
                 devise = normaliserDevise(m[DEVISE]),
                 voix = m[VOIX]?.toBooleanStrictOrNull() ?: d.voix,
                 debitVoix = m[DEBIT_VOIX]?.toFloatOrNull() ?: d.debitVoix,
+                modeSimple = m[MODE_SIMPLE]?.toBooleanStrictOrNull() ?: d.modeSimple,
+                sortieProtegee = m[SORTIE_PROTEGEE]?.toBooleanStrictOrNull() ?: d.sortieProtegee,
             )
         }
     }

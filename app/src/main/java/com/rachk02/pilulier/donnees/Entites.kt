@@ -63,7 +63,8 @@ data class Medicament(
     val dci: String = "",
     val forme: Forme = Forme.COMPRIME,
     val dosage: String = "",
-    /** Couleur de repérage, en ARGB. */
+    /* Gardée pour relire les sauvegardes, jamais affichée : l'utilisateur a retiré les barres de
+       couleur à gauche des médicaments (2026-10-20) et ne veut les voir nulle part. */
     val couleur: Long = COULEURS_MEDICAMENT.first(),
     val consignes: String = "",
     val repas: Repas = Repas.PEU_IMPORTE,

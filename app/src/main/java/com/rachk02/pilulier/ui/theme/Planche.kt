@@ -15,8 +15,6 @@ object Planche {
     val filet = 1.dp
     /** Filet appuyé : cadre de panneau, case à cocher, prise à l'heure. */
     val filetAppuye = 2.dp
-    /** Barre de repérage à gauche d'une ligne. */
-    val barre = 5.dp
     val cible = 48.dp
     val case = 52.dp
     val boiteIcone = 44.dp

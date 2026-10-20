@@ -327,9 +327,6 @@ fun LigneDose(d: Dose, surCase: () -> Unit, surLigne: () -> Unit) {
     var m = Modifier.fillMaxWidth().height(IntrinsicSize.Min)
     if (retard) m = m.background(c.error.copy(alpha = 0.16f)).border(Planche.filet, c.error)
     Row(m.clickable(onClick = surLigne).heightIn(min = 84.dp), verticalAlignment = Alignment.CenterVertically) {
-        /* La barre de repérage, dans la couleur du médicament ; éteinte une fois la prise faite. */
-        Box(Modifier.width(Planche.barre).fillMaxHeight()
-            .background(if (pris || d.statut == Statut.SAUTE) repere.copy(alpha = 0.5f) else Color(d.med.couleur)))
         /* En grand texte, la case d'icône cède sa place au nom. */
         if (!grandTexte()) {
             Spacer(Modifier.width(14.dp))

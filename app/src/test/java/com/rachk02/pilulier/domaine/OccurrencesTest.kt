@@ -189,4 +189,16 @@ class OccurrencesTest {
         assertEquals(25, o.taux)
         assertNull(observance(lundi, 1, dosesDe).taux)
     }
+
+    /* Mode simple : le dernier créneau arrivé encore ouvert, sinon le prochain ; rien quand tout est fait. */
+    @Test fun `le creneau du moment`() {
+        val p = plan(1, TypePlan.QUOTIDIEN, "08:00" to 1.0, "13:00" to 1.0, "20:00" to 1.0)
+        fun doses(prises: List<Prise>, h: String) = dosesDuJour(lundi, listOf(med()), listOf(p), prises, lundi.atTime(LocalTime.parse(h)))
+        assertEquals(LocalTime.of(8, 0), creneauDuMoment(doses(emptyList(), "06:00"), LocalTime.of(6, 0))?.heure)
+        assertEquals(LocalTime.of(13, 0), creneauDuMoment(doses(emptyList(), "14:00"), LocalTime.of(14, 0))?.heure)
+        val matin = listOf(prise(1, "2026-10-12T08:00", StatutEnregistre.PRIS), prise(1, "2026-10-12T13:00", StatutEnregistre.SAUTE))
+        assertEquals(LocalTime.of(20, 0), creneauDuMoment(doses(matin, "14:00"), LocalTime.of(14, 0))?.heure)
+        val tout = matin + prise(1, "2026-10-12T20:00", StatutEnregistre.PRIS)
+        assertNull(creneauDuMoment(doses(tout, "21:00"), LocalTime.of(21, 0)))
+    }
 }

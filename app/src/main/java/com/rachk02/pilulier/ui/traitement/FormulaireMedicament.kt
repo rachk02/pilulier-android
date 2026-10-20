@@ -59,7 +59,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.rachk02.pilulier.R
-import com.rachk02.pilulier.donnees.COULEURS_MEDICAMENT
 import com.rachk02.pilulier.donnees.Medicament
 import com.rachk02.pilulier.donnees.Plan
 import com.rachk02.pilulier.domaine.arrondiDevise
@@ -115,7 +114,6 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
     var repas by remember { mutableStateOf(base.repas) }
     var consignes by remember { mutableStateOf(base.consignes) }
     var notes by remember { mutableStateOf(base.notes) }
-    var couleur by remember { mutableStateOf(base.couleur) }
     var debut by remember { mutableStateOf(base.debut) }
     var fin by remember { mutableStateOf(base.fin) }
     var stock by remember { mutableStateOf(nombre(base.stock)) }
@@ -145,7 +143,7 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
         if (nom.isBlank()) { nomManquant = true; return }
         val med = base.copy(
             nom = nom.trim(), dci = dci.trim(), dosage = dosage.trim(), forme = forme, repas = repas,
-            consignes = consignes.trim(), notes = notes.trim(), couleur = couleur, debut = debut, fin = fin,
+            consignes = consignes.trim(), notes = notes.trim(), debut = debut, fin = fin,
             stock = lireQuantite(stock), seuilAlerte = lireQuantite(seuil), qteBoite = lireQuantite(boite),
             prixBoite = lireQuantite(prix.replace(" ", ""))?.takeIf { it > 0 }?.let { arrondiDevise(it, laDevise.decimales) },
         )
@@ -293,22 +291,6 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
             Text(stringResource(R.string.champ_stock_aide), style = MaterialTheme.typography.bodySmall,
                 color = LocalCouleursStatut.current.repere)
             ChampNombre(stringResource(R.string.champ_prix, laDevise.libelle), prix, Modifier.fillMaxWidth()) { prix = it }
-
-            MicroLibelle(stringResource(R.string.champ_couleur))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                COULEURS_MEDICAMENT.forEachIndexed { i, c ->
-                    val choisie = couleur == c
-                    val description = stringResource(R.string.couleur_n, i + 1)
-                    Box(
-                        Modifier.size(48.dp)
-                            .border(if (choisie) 3.dp else 1.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                            .padding(if (choisie) 6.dp else 3.dp)
-                            .background(Color(c), CircleShape)
-                            .clickable { couleur = c }
-                            .semantics { contentDescription = description },
-                    )
-                }
-            }
 
             OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.champ_notes)) },
