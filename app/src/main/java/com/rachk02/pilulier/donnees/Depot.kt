@@ -230,6 +230,10 @@ class Depot(private val base: BaseDePilulier) {
     /* ----------------------------------------------------------- MEDICAMENTS */
 
     /** Enregistre un médicament et remplace intégralement ses plans ; l'historique des prises reste. */
+    /*
+     * Les plans sont remplacés, les prises restent : elles tiennent au médicament et au créneau, pas au plan.
+     * Dans l'ancien, une prise tenait au plan, et modifier un médicament effaçait son historique.
+     */
     suspend fun enregistrerMedicament(med: Medicament, plans: List<Plan>): Long = base.withTransaction {
         val id = if (med.id == 0L) base.medicaments().inserer(med)
         else med.id.also { base.medicaments().maj(med) }
@@ -274,9 +278,14 @@ class Depot(private val base: BaseDePilulier) {
         }
         val delta = deltaStock(avant?.statut, statut, dose.quantite, stockAuto, med.stock != null)
         if (delta != null && med.stock != null) {
-            base.medicaments().majStock(med.id, stockApres(med.stock, delta))
+            /* Le mouvement note ce qui a vraiment bougé, pas la dose : une boîte vide ne descend pas sous
+               zéro, et annuler une prise faite à vide ne doit pas faire apparaître un comprimé (défaut de
+               l'ancien). L'annulation rend exactement ce que la prise avait retiré. */
+            val bouge = if (delta < 0) stockApres(med.stock, delta) - med.stock
+            else -(base.stock().dernierePrise(med.id, dose.creneau)?.delta ?: -delta)
+            base.medicaments().majStock(med.id, stockApres(med.stock, bouge))
             base.stock().inserer(MouvementStock(
-                medId = med.id, profilId = med.profilId, delta = delta,
+                medId = med.id, profilId = med.profilId, delta = bouge,
                 raison = if (delta < 0) "prise" else "annulation", note = dose.creneau,
             ))
         }

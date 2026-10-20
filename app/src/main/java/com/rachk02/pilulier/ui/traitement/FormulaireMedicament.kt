@@ -156,6 +156,8 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
             intervalleJours = intervalle.toIntOrNull()?.coerceIn(1, 90) ?: 1,
             cycleOn = cycleOn.toIntOrNull()?.coerceAtLeast(1) ?: 1,
             cycleOff = cycleOff.toIntOrNull()?.coerceAtLeast(0) ?: 0,
+            /* Garder l'ancre : sans elle, « un jour sur deux » repartirait d'aujourd'hui à chaque modification. */
+            ancre = planBase?.ancre,
         )
         vm.enregistrer(med, listOf(plan))
         fermer()

@@ -95,6 +95,19 @@ fun dosesDuJour(
             }
         }
     }
+    /* Une réponse déjà notée reste visible même si le plan a changé depuis (heures déplacées, autre
+       rythme, médicament archivé) : l'historique dit ce qui a été fait, pas ce que prévoit le plan actuel. */
+    val montrees = out.mapTo(HashSet()) { it.cle }
+    val parId = meds.associateBy { it.id }
+    val jour = date.toString()
+    for (p in prises) {
+        if (!p.creneau.startsWith(jour) || "${p.medId}:${p.creneau}" in montrees) continue
+        val med = parId[p.medId] ?: continue
+        val heure = runCatching { LocalTime.parse(p.creneau.substringAfter('T')) }.getOrNull() ?: continue
+        val plan = plansParMed[med.id]?.firstOrNull() ?: Plan(id = p.planId, medId = med.id, profilId = med.profilId)
+        val statut = if (p.statut == StatutEnregistre.PRIS) Statut.PRIS else Statut.SAUTE
+        out += Dose(med, plan, p, date, heure, p.dose, statut)
+    }
     return out.sortedWith(compareBy<Dose> { it.heure }.thenBy(parNom) { it.med })
 }
 

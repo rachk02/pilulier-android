@@ -75,6 +75,10 @@ interface PriseDao {
 @Dao
 interface StockDao {
     @Insert suspend fun inserer(m: MouvementStock)
+
+    /** Ce qu'une prise a vraiment retiré du stock : l'annuler ne rend que cela. */
+    @Query("SELECT * FROM mouvements_stock WHERE medId = :medId AND note = :creneau AND raison = 'prise' ORDER BY id DESC LIMIT 1")
+    suspend fun dernierePrise(medId: Long, creneau: String): MouvementStock?
 }
 
 @Dao

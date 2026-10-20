@@ -201,4 +201,15 @@ class OccurrencesTest {
         val tout = matin + prise(1, "2026-10-12T20:00", StatutEnregistre.PRIS)
         assertNull(creneauDuMoment(doses(tout, "21:00"), LocalTime.of(21, 0)))
     }
+
+    /* Déplacer une heure ne fait pas disparaître ce qui a été pris à l'ancienne heure. */
+    @Test fun `une prise notee reste visible apres un changement de plan`() {
+        val avant = prise(1, "2026-10-12T08:00", StatutEnregistre.PRIS)
+        val nouveau = plan(1, TypePlan.QUOTIDIEN, "08:30" to 1.0)
+        val d = dosesDuJour(lundi, listOf(med()), listOf(nouveau), listOf(avant), lundi.atTime(9, 0))
+        assertEquals(listOf(LocalTime.of(8, 0), LocalTime.of(8, 30)), d.map { it.heure })
+        assertEquals(listOf(Statut.PRIS, Statut.A_PRENDRE), d.map { it.statut })
+        /* Une prise d'un autre jour ne s'invite pas. */
+        assertEquals(1, dosesDuJour(lundi.plusDays(1), listOf(med()), listOf(nouveau), listOf(avant), lundi.atTime(9, 0)).size)
+    }
 }

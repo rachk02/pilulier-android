@@ -74,4 +74,32 @@ class DepotTest {
         assertEquals(1, depot.profils.first().size)
         assertTrue(depot.reglages.first().profilActif == p)
     }
+
+    /* Défaut de l'ancien : valider à vide puis annuler faisait apparaître un comprimé. */
+    @Test fun annulerUnePriseFaiteAVideNeCreePasDeStock() = runBlocking {
+        val p = depot.creerProfil("Essai", "Moi")
+        val id = depot.enregistrerMedicament(
+            Medicament(profilId = p, nom = "Essai", stock = 0.5, debut = jour),
+            listOf(Plan(medId = 0, profilId = p, horaires = listOf(Horaire(LocalTime.of(8, 0), 1.0)))),
+        )
+        depot.marquerPris(doses(p).single(), jour.atTime(8, 0), stockAuto = true)
+        assertEquals(0.0, depot.medicament(id)!!.stock!!, 0.0)
+        depot.annuler(doses(p).single(), stockAuto = true)
+        assertEquals(0.5, depot.medicament(id)!!.stock!!, 0.0)
+        depot.marquerPris(doses(p).single(), jour.atTime(8, 0), stockAuto = true)
+        depot.marquerSaute(doses(p).single(), stockAuto = true)
+        assertEquals(0.5, depot.medicament(id)!!.stock!!, 0.0)
+    }
+
+    @Test fun deplacerUneHeureGardeLaPriseDejaFaite() = runBlocking {
+        val p = depot.creerProfil("Essai", "Moi")
+        val id = depot.enregistrerMedicament(Medicament(profilId = p, nom = "Essai", debut = jour),
+            listOf(Plan(medId = 0, profilId = p, horaires = listOf(Horaire(LocalTime.of(8, 0), 1.0)))))
+        depot.marquerPris(doses(p).single(), jour.atTime(8, 0), stockAuto = true)
+        depot.enregistrerMedicament(depot.medicament(id)!!.copy(nom = "Autre nom"),
+            listOf(Plan(medId = id, profilId = p, horaires = listOf(Horaire(LocalTime.of(8, 30), 1.0)))))
+        val d = doses(p)
+        assertEquals(listOf(Statut.PRIS, Statut.A_PRENDRE), d.map { it.statut })
+        assertEquals("Autre nom", d.first().med.nom)
+    }
 }
