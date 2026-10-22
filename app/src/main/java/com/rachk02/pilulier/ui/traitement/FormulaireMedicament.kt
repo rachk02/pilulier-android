@@ -160,6 +160,10 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
     var stock by remember { mutableStateOf(nombre(base.stock)) }
     var seuil by remember { mutableStateOf(nombre(base.seuilAlerte)) }
     var boite by remember { mutableStateOf(nombre(base.qteBoite)) }
+    /* Un nouveau médicament part de 30 par boîte, valeur d'usage et non saisie : la boîte lue sur le
+       code-barres la remplace tant qu'on n'a pas touché au champ. */
+    var boiteTouchee by remember { mutableStateOf(existant != null) }
+    fun boiteLibre() = boite.isBlank() || !boiteTouchee
     val laDevise = devise(etat.reglages.devise)
     var prix by remember { mutableStateOf(base.prixBoite?.let { String.format(java.util.Locale.FRENCH, "%.${laDevise.decimales}f", it) } ?: "") }
     var peremption by remember { mutableStateOf(base.peremption) }
@@ -262,7 +266,7 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
                 if (dosage.isBlank()) dosage = s.dosage
                 if (dci.isBlank()) dci = s.dci
                 quantiteDe(p.libelle, s.forme)?.let { q ->
-                    if (boite.isBlank()) boite = nombre(q)
+                    if (boiteLibre()) boite = nombre(q)
                     dit += context.getString(R.string.boite_lu_quantite, nombre(q), context.getString(s.forme!!.unite))
                 }
                 specialite = s
@@ -562,7 +566,7 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
             /* L'un sous l'autre : côte à côte, en grand texte, les libellés sont coupés. */
             ChampNombre(stringResource(R.string.champ_stock), stock, Modifier.fillMaxWidth()) { stock = it }
             ChampNombre(stringResource(R.string.champ_seuil), seuil, Modifier.fillMaxWidth()) { seuil = it }
-            ChampNombre(stringResource(R.string.champ_boite), boite, Modifier.fillMaxWidth()) { boite = it }
+            ChampNombre(stringResource(R.string.champ_boite), boite, Modifier.fillMaxWidth()) { boite = it; boiteTouchee = true }
             Text(stringResource(R.string.champ_stock_aide), style = MaterialTheme.typography.bodySmall,
                 color = LocalCouleursStatut.current.repere)
             ChampNombre(stringResource(R.string.champ_prix, laDevise.libelle), prix, Modifier.fillMaxWidth()) { prix = it }
