@@ -31,9 +31,11 @@ RACINE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)
 PAGES, STATIQUE, SORTIE = (os.path.join(RACINE, d) for d in ("pages", "statique", "public"))
 APK_JSON = os.path.join(RACINE, "apk.json")
 
-ICONE = ('<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
-         'stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="24" height="17" rx="2"/>'
-         '<path d="M4 15h24M10 9V6h12v3M12 20.5h8"/></svg>')
+# Le vrai logo, tiré du dessin de l'application par outils/logo_svg.py : la gélule dans ses repères de coupe,
+# encre sur papier kaki, comme l'icône du téléphone. Mis en ligne dans la page pour suivre la couleur.
+_LOGO = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site", "statique", "logo.svg"),
+             encoding="utf-8").read().strip().replace('role="img" aria-label="Pilulier"', 'aria-hidden="true"')
+ICONE = f'<span class="tuile">{_LOGO}</span>'
 FLECHE_BAS = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
               'stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>')
 BURGER = ('<svg class="ouvrir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
@@ -76,6 +78,7 @@ def entete_guide(corps):
 
 
 def gabarit(nom, meta, corps, guides):
+    corps = corps.replace("{{logo}}", ICONE).replace("{{logo_brut}}", _LOGO)
     rubrique = meta["rubrique"]
     liens = "".join(
         f'<li><a href="{lien}"{" aria-current=\"page\"" if r == rubrique else ""}>{titre}</a></li>' for lien, r, titre in NAV)
@@ -107,10 +110,11 @@ def gabarit(nom, meta, corps, guides):
 <meta property="og:title" content="{html.escape(meta["titre"])}">
 <meta property="og:description" content="{html.escape(meta["description"])}">
 <meta property="og:type" content="website">
-<meta property="og:image" content="captures/jour.png">
+<meta property="og:image" content="icone.svg">
 <meta name="theme-color" content="#f4f0e2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12110b" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="mask-icon" href="logo.svg" color="#1e1c14">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
