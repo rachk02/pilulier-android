@@ -23,9 +23,11 @@ android {
 
     buildTypes {
         release {
+            /* Optimisation sur toute l'application. Limitée à quelques paquets (packageScope, réglage du
+               modèle de projet), elle laissait une classe de l'application hériter d'une classe Kotlin
+               rendue inaccessible : la version publiée plantait au lancement (IllegalAccessError). */
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }
