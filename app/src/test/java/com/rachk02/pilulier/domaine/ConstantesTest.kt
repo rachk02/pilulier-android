@@ -67,6 +67,19 @@ class ConstantesTest {
         assertEquals(Corpulence.OBESITE, corpulence(31.0))
     }
 
+    @Test fun `le tableau des releves, du plus ancien au plus recent`() {
+        val z = java.time.ZoneOffset.UTC
+        val t = tableauConstantes("Exemple", listOf(
+            Mesure(profilId = 1, type = TypeMesure.GLYCEMIE, v1 = 1.1, note = "à jeun; au réveil", le = 2_000_000L),
+            Mesure(profilId = 1, type = TypeMesure.TENSION, v1 = 130.0, v2 = 82.0, v3 = 77.0, le = 1_000_000L),
+        ), { it.name.lowercase() }, mmol = false, zone = z)
+        val lignes = t.removePrefix("﻿").trimEnd().split("\r\n")
+        assertEquals("Personne;Date;Heure;Constante;Valeur;Valeur 2;Pouls;Unité;Note", lignes[0])
+        assertEquals("Exemple;1970-01-01;00:16;tension;130;82;77;mmHg;", lignes[1])
+        /* Un point-virgule dans la note est mis entre guillemets, sans quoi il ouvrirait une colonne. */
+        assertEquals("Exemple;1970-01-01;00:33;glycemie;1,1;;;g/L;\"à jeun; au réveil\"", lignes[2])
+    }
+
     @Test fun `les reperes adultes restent dans le plausible`() {
         for ((t, s) in REPERES_ADULTE) {
             listOfNotNull(s.bas, s.haut).forEach { assertTrue("$t $it", it in t.plausible) }

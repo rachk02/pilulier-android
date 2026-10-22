@@ -19,6 +19,17 @@ object Envois {
             putExtra(Intent.EXTRA_SUBJECT, titre)
         }, titre))
 
+    /** Un fichier (le tableau des constantes) : la messagerie, la messagerie électronique ou le Drive choisis. */
+    fun partagerFichier(contexte: Context, fichier: java.io.File, type: String, titre: String): Boolean {
+        val uri = androidx.core.content.FileProvider.getUriForFile(contexte, "${contexte.packageName}.photos", fichier)
+        return lancer(contexte, Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+            this.type = type
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, titre)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }, titre))
+    }
+
     /** WhatsApp avec le message prêt ; sans numéro, WhatsApp propose le choix du contact. */
     fun whatsapp(contexte: Context, texte: String, telephone: String): Boolean {
         val numero = telephone.filter(Char::isDigit)

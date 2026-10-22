@@ -107,3 +107,29 @@ fun corpulence(imc: Double): Corpulence = when {
     imc < 30 -> Corpulence.SURPOIDS
     else -> Corpulence.OBESITE
 }
+
+/* ---------------------------------------------------------- EXPORT */
+
+/**
+ * Les relevés en tableau (CSV, point-virgule, comme l'attend un tableur réglé en français) : une ligne
+ * par relevé, du plus ancien au plus récent, valeurs avec la virgule décimale. La tension occupe trois
+ * colonnes (haute, basse, pouls) ; les autres constantes n'en remplissent qu'une.
+ */
+fun tableauConstantes(nom: String, mesures: List<Mesure>, libelle: (TypeMesure) -> String, mmol: Boolean,
+    zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String {
+    fun champ(t: String) = if (t.any { it == ';' || it == '"' || it == '\n' }) "\"" + t.replace("\"", "\"\"") + "\"" else t
+    val l = mutableListOf("Personne;Date;Heure;Constante;Valeur;Valeur 2;Pouls;Unité;Note")
+    for (m in mesures.sortedBy { it.le }) {
+        val quand = java.time.Instant.ofEpochMilli(m.le).atZone(zone)
+        val tension = m.type == TypeMesure.TENSION
+        l += listOf(
+            champ(nom), quand.toLocalDate().toString(), quand.toLocalTime().format(HH_MM), champ(libelle(m.type)),
+            nombreAffiche(m.type, m.v1, mmol),
+            if (tension) nombreMesure(m.v2, 0) else "",
+            if (tension) nombreMesure(m.v3, 0) else "",
+            uniteAffichee(m.type, mmol), champ(m.note),
+        ).joinToString(";")
+    }
+    /* Le BOM : sans lui, un tableur sous Windows lit les accents de travers. */
+    return "﻿" + l.joinToString("\r\n") + "\r\n"
+}

@@ -48,6 +48,7 @@ import com.rachk02.pilulier.domaine.corpulence
 import com.rachk02.pilulier.domaine.depassements
 import com.rachk02.pilulier.domaine.imc
 import com.rachk02.pilulier.domaine.nombreMesure
+import com.rachk02.pilulier.domaine.tableauConstantes
 import com.rachk02.pilulier.domaine.uniteAffichee
 import com.rachk02.pilulier.domaine.versAffichage
 import com.rachk02.pilulier.ui.Bandeau
@@ -200,6 +201,15 @@ fun EcranSuivi(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues, ouv
                 verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 Titre(stringResource(R.string.suivi_constantes), Modifier.weight(1f).padding(end = 12.dp))
                 BoutonSecondaire(stringResource(R.string.cst_seuils), { feuille = Feuille.Seuils }, icone = R.drawable.ic_alerte)
+                /* Le tableau des relevés, pour le dossier du soignant : un fichier, envoyé sur un geste. */
+                if (etat.mesures.isNotEmpty()) BoutonSecondaire(stringResource(R.string.cst_exporter), {
+                    val texte = tableauConstantes(profil.nom, etat.mesures, { contexte.getString(it.libelle) }, mmol)
+                    val dossier = java.io.File(contexte.cacheDir, "export").apply { mkdirs() }
+                    val nom = "constantes-" + profil.nom.filter { it.isLetterOrDigit() }.ifEmpty { "carnet" } + ".csv"
+                    val f = java.io.File(dossier, nom).apply { writeText(texte, Charsets.UTF_8) }
+                    if (!Envois.partagerFichier(contexte, f, "text/csv", contexte.getString(R.string.cst_exporter_titre, profil.nom)))
+                        vm.annoncer(com.rachk02.pilulier.ui.Message(R.string.suivi_rien_ouvert))
+                }, icone = R.drawable.ic_partager)
                 BoutonPrincipal(stringResource(R.string.suivi_relever), { feuille = Feuille.Releve }, icone = R.drawable.ic_ajouter)
             }
         }

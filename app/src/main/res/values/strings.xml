@@ -599,6 +599,8 @@
     <string name="cst_reperes_detail">Les repères proposés valent pour un adulte au repos. Un enfant, une maladie chronique ou un traitement demandent d’autres seuils : les fixer avec le médecin.</string>
     <string name="cst_seuils_enregistres">Seuils enregistrés.</string>
     <string name="cst_imc">IMC</string>
+    <string name="cst_exporter">Exporter</string>
+    <string name="cst_exporter_titre">Constantes de %1$s</string>
     <string name="cst_imc_detail">Calculé d’après le dernier poids et la dernière taille ; classes de l’OMS pour l’adulte.</string>
     <string name="cst_maigreur">maigreur</string>
     <string name="cst_normale">corpulence normale</string>

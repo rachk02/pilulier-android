@@ -2,4 +2,6 @@
 <!-- Le seul dossier que l'appareil photo du système peut écrire : la prise de vue en cours, dans le cache. -->
 <paths>
     <cache-path name="prise" path="prise/" />
+    <!-- Le fichier des constantes, le temps de le partager ; refait à chaque export. -->
+    <cache-path name="export" path="export/" />
 </paths>
