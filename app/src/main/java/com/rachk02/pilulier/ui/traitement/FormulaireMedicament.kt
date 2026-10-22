@@ -357,7 +357,11 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
             Filet()
 
             OutlinedTextField(
-                nom, { nom = it; nomManquant = false }, Modifier.fillMaxWidth(),
+                nom, {
+                    nom = it; nomManquant = false
+                    /* Un autre nom : les tailles de boîte du médicament choisi avant ne valent plus. */
+                    if (it != nomPropose) specialite = null
+                }, Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.champ_nom)) }, singleLine = true,
                 isError = nomManquant,
                 supportingText = if (nomManquant) ({ Text(stringResource(R.string.champ_nom_requis)) }) else null,

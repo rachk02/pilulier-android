@@ -93,6 +93,15 @@ class RepertoireTest {
         assertTrue(vrai.specialites.size > 10_000)
         assertNotNull(vrai.miseAJour)
         assertTrue(vrai.specialites.none { it.denomination.contains('Ã') })
+        /* Le code-barres d'une boîte française (« 0 » + CIP13) retrouve sa spécialité, pour chaque présentation. */
+        val presentations = vrai.specialites.flatMap { vrai.presentations(it) }
+        assertTrue(presentations.size > 10_000)
+        for (p in presentations) {
+            val (sp, _) = vrai.parCode("0" + p.cip13) ?: error("code introuvable : ${p.cip13}")
+            assertEquals(p.cis, sp.cis)
+        }
+        val lisibles = vrai.specialites.count { it.nom.isNotBlank() && it.forme != null }
+        assertTrue("noms et formes lus : $lisibles", lisibles > vrai.specialites.size * 9 / 10)
         val t0 = System.nanoTime()
         repeat(20) { vrai.chercher("parac"); vrai.chercher("amoxiciline") }
         val recherche = (System.nanoTime() - t0) / 40 / 1_000_000

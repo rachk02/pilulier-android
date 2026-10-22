@@ -77,3 +77,12 @@ Tirés de `old_pilulier/CLAUDE.md` ; à appliquer tant que l'utilisateur ne déc
 ./gradlew testDebugUnitTest    # tests unitaires
 ./gradlew connectedAndroidTest # tests sur appareil ou émulateur
 ```
+
+Base des médicaments embarquée (`app/src/main/assets/bdpm.tsv.gz`), à refaire à chaque mise à jour mensuelle de la
+base de données publique des médicaments : télécharger `CIS_bdpm.txt`, `CIS_CIP_bdpm.txt` et `CIS_COMPO_bdpm.txt`
+depuis la page « Téléchargement » du site dans un dossier hors du dépôt, puis, avec les dates de mise à jour
+affichées pour chaque fichier :
+
+```bash
+python -I outils/preparer_bdpm.py <dossier> <date CIS> <date CIP> <date COMPO>   # dates au format JJ/MM/AAAA
+```
