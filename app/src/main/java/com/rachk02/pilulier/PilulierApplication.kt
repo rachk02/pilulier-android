@@ -26,6 +26,9 @@ class PilulierApplication : Application() {
 
     private val portee = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    /** Le verrou par code et biométrie, à part de la base. */
+    val verrou: com.rachk02.pilulier.verrou.Verrou by lazy { com.rachk02.pilulier.verrou.Verrou(this) }
+
     /*
      * Le répertoire des médicaments, lu à la première ouverture d'une fiche et non au lancement : le
      * démarrage est déjà lent sur un téléphone modeste. Nul si le fichier embarqué est illisible ; la

@@ -134,6 +134,7 @@ fun EcranReglages(
                     { choix = Choix.FENETRE }) { Valeur(stringResource(R.string.reg_minutes, r.fenetreMinutes.toInt())) }
             }
         }
+        item { com.rachk02.pilulier.verrou.SectionVerrou(vm) }
         item { Section(stringResource(R.string.reg_rappels_systeme)) { SectionRappelsSysteme(vm) } }
         item { Section(stringResource(R.string.voix_titre)) { SectionVoix(r, vm) { choix = Choix.DEBIT } } }
         item { SectionProche(r, vm, allerAuSuivi) }

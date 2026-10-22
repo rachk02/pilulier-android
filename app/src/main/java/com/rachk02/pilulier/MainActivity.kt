@@ -17,11 +17,18 @@ import com.rachk02.pilulier.donnees.ChoixTheme
 import com.rachk02.pilulier.ui.PilulierApp
 import com.rachk02.pilulier.ui.PilulierViewModel
 import com.rachk02.pilulier.ui.theme.PilulierTheme
+import com.rachk02.pilulier.verrou.EcranVerrou
 
 class MainActivity : ComponentActivity() {
     private val vm: PilulierViewModel by viewModels {
         viewModelFactory { initializer { PilulierViewModel((application as PilulierApplication).depot) } }
     }
+
+    private val verrou get() = (application as PilulierApplication).verrou
+
+    override fun onStart() { super.onStart(); verrou.revient() }
+
+    override fun onStop() { super.onStop(); if (!isChangingConfigurations) verrou.quitte() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,6 +51,8 @@ class MainActivity : ComponentActivity() {
             }
             PilulierTheme(darkTheme = sombre, contraste = r?.contraste ?: false, echelleTexte = r?.taille?.echelle ?: 1f) {
                 PilulierApp(vm)
+                /* Le verrou se pose par-dessus : ce qui était ouvert reste intact derrière lui. */
+                if (verrou.verrouille) EcranVerrou(verrou) { vm.toutEffacer() }
             }
         }
     }
