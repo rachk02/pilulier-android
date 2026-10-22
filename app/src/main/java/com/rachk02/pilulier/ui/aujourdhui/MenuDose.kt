@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -29,9 +30,13 @@ import androidx.compose.ui.unit.dp
 import com.rachk02.pilulier.R
 import com.rachk02.pilulier.domaine.Dose
 import com.rachk02.pilulier.domaine.HH_MM
+import com.rachk02.pilulier.domaine.NiveauPeremption
 import com.rachk02.pilulier.domaine.Repas
 import com.rachk02.pilulier.domaine.Statut
+import com.rachk02.pilulier.domaine.dateCourte
+import com.rachk02.pilulier.domaine.etatPeremption
 import com.rachk02.pilulier.domaine.formatDose
+import com.rachk02.pilulier.ui.Bandeau
 import com.rachk02.pilulier.ui.BoutonDiscret
 import com.rachk02.pilulier.ui.BoutonPrincipal
 import com.rachk02.pilulier.ui.BoutonSecondaire
@@ -40,6 +45,9 @@ import com.rachk02.pilulier.ui.Feuille
 import com.rachk02.pilulier.ui.PilulierViewModel
 import com.rachk02.pilulier.ui.theme.LocalCouleursStatut
 import com.rachk02.pilulier.ui.theme.Planche
+import com.rachk02.pilulier.ui.traitement.Loupe
+import com.rachk02.pilulier.ui.traitement.PhotoBoite
+import com.rachk02.pilulier.ui.traitement.libellePeremption
 import java.time.LocalTime
 
 /* Le menu d'une prise (today.js, doseMenu). */
@@ -47,6 +55,7 @@ import java.time.LocalTime
 @Composable
 fun MenuDose(dose: Dose, vm: PilulierViewModel, fermer: () -> Unit, modifier: () -> Unit) {
     var choixHeure by remember { mutableStateOf(false) }
+    var loupe by remember { mutableStateOf(false) }
     val feuille = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     Feuille(dose.med.nom, feuille, fermer) {
@@ -67,6 +76,21 @@ fun MenuDose(dose: Dose, vm: PilulierViewModel, fermer: () -> Unit, modifier: ()
                     Etiquette(stringResource(dose.med.repas.libelle), couleur = MaterialTheme.colorScheme.secondary)
                 }
             }
+            /* Ce qui ne doit plus être avalé passe avant le reste (doseMenu, isExpired). */
+            val m = dose.med
+            etatPeremption(m.peremption, dose.date)?.takeIf { it.niveau != NiveauPeremption.BON }?.let { e ->
+                val perimee = e.niveau == NiveauPeremption.PERIME
+                Bandeau(
+                    if (perimee) stringResource(R.string.perimee_le, dateCourte(m.peremption!!))
+                    else stringResource(R.string.peremption_le, dateCourte(m.peremption!!)) + " · " + libellePeremption(e),
+                    stringResource(if (perimee) R.string.peremption_perime_conseil else R.string.peremption_proche_conseil),
+                    grave = perimee, icone = R.drawable.ic_boite,
+                )
+            }
+            if (m.photo.isNotBlank()) PhotoBoite(
+                vm.fichierPhoto(m.photo), stringResource(R.string.photo_boite_de, m.nom),
+                Modifier.fillMaxWidth().heightIn(max = 220.dp), ouvrir = { loupe = true },
+            )
             if (dose.med.consignes.isNotBlank()) Text(dose.med.consignes, style = MaterialTheme.typography.bodyLarge)
             if (dose.med.notes.isNotBlank()) Text(
                 dose.med.notes, style = MaterialTheme.typography.bodyMedium, color = LocalCouleursStatut.current.repere,
@@ -96,6 +120,8 @@ fun MenuDose(dose: Dose, vm: PilulierViewModel, fermer: () -> Unit, modifier: ()
             BoutonSecondaire(stringResource(R.string.modifier_medicament), modifier, large)
         }
     }
+
+    if (loupe) vm.fichierPhoto(dose.med.photo)?.let { Loupe(it) { loupe = false } }
 
     if (choixHeure) {
         val maintenant = LocalTime.now()

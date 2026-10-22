@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,6 +41,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -53,6 +56,7 @@ import com.rachk02.pilulier.domaine.Creneau
 import com.rachk02.pilulier.domaine.Dose
 import com.rachk02.pilulier.domaine.HH_MM
 import com.rachk02.pilulier.domaine.Repas
+import com.rachk02.pilulier.domaine.boitePerimee
 import com.rachk02.pilulier.domaine.dureeRestante
 import com.rachk02.pilulier.domaine.phraseRappel
 import com.rachk02.pilulier.domaine.formatDose
@@ -67,7 +71,9 @@ import com.rachk02.pilulier.ui.espaceLeger
 import com.rachk02.pilulier.ui.theme.LocalCouleursStatut
 import com.rachk02.pilulier.ui.theme.PilulierTheme
 import com.rachk02.pilulier.ui.theme.Planche
+import com.rachk02.pilulier.ui.traitement.imageDe
 import kotlinx.coroutines.launch
+import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -170,6 +176,7 @@ class ActiviteAlarme : ComponentActivity() {
                 creneau?.let { cr ->
                     EcranAlarme(
                         cr, plusieurs,
+                        photo = { nom -> depot.photos?.fichier(nom) },
                         prendre = { d -> portee.launch {
                             depot.marquerPris(d, LocalDateTime.now(), depot.reglagesActuels().stockAuto); version++
                         } },
@@ -206,7 +213,7 @@ class ActiviteAlarme : ComponentActivity() {
 
 @Composable
 private fun EcranAlarme(
-    cr: Creneau, plusieurs: Boolean, prendre: (Dose) -> Unit, toutPrendre: () -> Unit, reporter: () -> Unit, fermer: () -> Unit,
+    cr: Creneau, plusieurs: Boolean, photo: (String) -> File?, prendre: (Dose) -> Unit, toutPrendre: () -> Unit, reporter: () -> Unit, fermer: () -> Unit,
     repeter: (() -> Unit)?,
 ) {
     val c = MaterialTheme.colorScheme
@@ -229,7 +236,7 @@ private fun EcranAlarme(
         Column(Modifier.fillMaxWidth().cadre(fond = c.background)) {
             cr.doses.forEachIndexed { i, d ->
                 if (i > 0) Filet()
-                LigneAlarme(d) { prendre(d) }
+                LigneAlarme(d, d.med.photo.takeIf { it.isNotBlank() }?.let(photo)) { prendre(d) }
             }
         }
         BoutonPrincipal(stringResource(R.string.rappel_tout_pris_n, cr.doses.size), toutPrendre,
@@ -244,9 +251,12 @@ private fun EcranAlarme(
     }
 }
 
-/* Une ligne par médicament : l'appuyer ne valide que celui-là. */
+/*
+ * Une ligne par médicament : l'appuyer ne valide que celui-là. La photo de la boîte vaut mieux qu'un
+ * pictogramme : il y a six boîtes sur la table et il faut prendre la bonne.
+ */
 @Composable
-private fun LigneAlarme(d: Dose, prendre: () -> Unit) {
+private fun LigneAlarme(d: Dose, photo: File?, prendre: () -> Unit) {
     val c = MaterialTheme.colorScheme
     val repere = LocalCouleursStatut.current.repere
     var fait by remember { mutableStateOf(false) }
@@ -256,7 +266,10 @@ private fun LigneAlarme(d: Dose, prendre: () -> Unit) {
             .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(painterResource(d.med.forme.icone), null, tint = if (fait) repere else c.onSurface, modifier = Modifier.size(26.dp))
+        val image = imageDe(photo)
+        if (image != null) Image(image, null, Modifier.size(64.dp).border(Planche.filet, c.outline).clipToBounds(),
+            contentScale = ContentScale.Crop, alpha = if (fait) 0.4f else 1f)
+        else Icon(painterResource(d.med.forme.icone), null, tint = if (fait) repere else c.onSurface, modifier = Modifier.size(26.dp))
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text("${d.med.nom} ${d.med.dosage}".trim(), style = MaterialTheme.typography.titleMedium,
@@ -264,6 +277,8 @@ private fun LigneAlarme(d: Dose, prendre: () -> Unit) {
             val reste = listOfNotNull("${formatDose(d.quantite)} ${stringResource(d.med.forme.unite)}",
                 if (d.med.repas != Repas.PEU_IMPORTE) stringResource(d.med.repas.libelle) else null)
             Text(reste.joinToString(" · ").capitales(), style = MaterialTheme.typography.bodySmall.espaceLeger(), color = repere)
+            if (d.boitePerimee) Text(stringResource(R.string.perimee_court).capitales(),
+                style = MaterialTheme.typography.labelLarge.espaceLeger(), color = c.error)
         }
     }
 }

@@ -168,3 +168,6 @@ fun etatPeremption(date: LocalDate?, aujourdhui: LocalDate = LocalDate.now(), pr
     }
     return EtatPeremption(jours, niveau)
 }
+
+/** La boîte est-elle périmée le jour où cette dose est prévue (isExpired de l'ancien) ? */
+val Dose.boitePerimee: Boolean get() = etatPeremption(med.peremption, date)?.niveau == NiveauPeremption.PERIME

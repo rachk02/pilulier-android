@@ -73,3 +73,5 @@ est consignée ici, datée et horodatée (à la seconde).
 
 [2026-10-22 16:15:56] Remarque - Utilisateur : appareil réel branché en débogage sans fil (Galaxy M32, Android 13) pour les essais.
 [2026-10-22 16:15:56] Correction - Thème sombre : hors Scaffold (accueil, mode simple, rappel), les textes sans couleur s'écrivaient en noir sur la planche de nuit ; le thème fournit désormais l'encre par défaut. Vu sur le téléphone.
+[2026-10-22 16:24:56] Suivi - Boîte à la prise (today.js, simple.js, alarm.js) : mention BOÎTE PÉRIMÉE en tête de la ligne du jour, bandeau périmée ou péremption proche et photo (avec loupe) dans le menu de la prise, photo à la place du pictogramme en mode simple et sur l'écran de rappel. Décision : la mention périmée est ajoutée aussi en mode simple et sur le rappel, où l'ancien ne la montrait pas, puisque c'est là qu'on avale. Vu sur le téléphone : ligne, menu, loupe, lecture du code-barres (6 à 10 s sur le M32) ; mode simple et écran de rappel non vus à l'écran.
+[2026-10-22 16:24:56] Correction - Formulaire : « Effacer la péremption » coupait son mot en grand texte, les deux boutons passent à la ligne.

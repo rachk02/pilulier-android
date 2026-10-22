@@ -19,6 +19,16 @@ private const val GTIN = "09990000000012"
 private const val GS = "\u001D"
 
 class BoiteTest {
+    @Test fun `la boite est perimee au jour de la dose, pas avant`() {
+        val med = com.rachk02.pilulier.donnees.Medicament(id = 1, profilId = 1, nom = "Essairine",
+            peremption = LocalDate.of(2027, 11, 30), creeLe = 0)
+        val plan = com.rachk02.pilulier.donnees.Plan(medId = 1, profilId = 1)
+        fun dose(jour: LocalDate) = Dose(med, plan, null, jour, java.time.LocalTime.of(8, 0), 1.0, Statut.A_VENIR)
+        assertEquals(false, dose(LocalDate.of(2027, 11, 30)).boitePerimee)
+        assertEquals(true, dose(LocalDate.of(2027, 12, 1)).boitePerimee)
+        assertEquals(false, dose(LocalDate.of(2027, 12, 1)).copy(med = med.copy(peremption = null)).boitePerimee)
+    }
+
     @Test fun `un data matrix gs1 donne produit peremption lot et serie`() {
         val c = lireCode("01${GTIN}17271130" + "10ESSAI42$GS" + "21XYZ007", dataMatrix = true)!!
         assertEquals(TypeCode.GS1, c.type)

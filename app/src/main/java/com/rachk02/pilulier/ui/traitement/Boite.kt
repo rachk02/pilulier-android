@@ -67,6 +67,17 @@ fun imageDe(fichier: File?): ImageBitmap? {
     return image
 }
 
+/**
+ * La photo de la boîte, entière, au moment de la prise : il y a six boîtes sur la table et il faut prendre
+ * la bonne. Rien tant qu'elle n'est pas chargée, rien s'il n'y en a pas.
+ */
+@Composable
+fun PhotoBoite(fichier: File?, description: String, modifier: Modifier = Modifier, ouvrir: (() -> Unit)? = null) {
+    val image = imageDe(fichier) ?: return
+    val m = modifier.cadre().clipToBounds()
+    Image(image, description, if (ouvrir != null) m.clickable(onClick = ouvrir) else m, contentScale = ContentScale.Fit)
+}
+
 /** Une case « Face avant » / « Face arrière » : la photo si elle existe, sinon l'appareil et ce qu'on y lit. */
 @Composable
 fun TuilePhoto(titre: String, aide: String, fichier: File?, modifier: Modifier, ouvrir: () -> Unit) {

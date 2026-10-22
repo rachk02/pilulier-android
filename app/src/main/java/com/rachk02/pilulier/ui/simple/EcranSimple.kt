@@ -3,6 +3,7 @@ package com.rachk02.pilulier.ui.simple
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -54,6 +56,7 @@ import com.rachk02.pilulier.R
 import com.rachk02.pilulier.domaine.Dose
 import com.rachk02.pilulier.domaine.Repas
 import com.rachk02.pilulier.domaine.Statut
+import com.rachk02.pilulier.domaine.boitePerimee
 import com.rachk02.pilulier.domaine.creneauDuMoment
 import com.rachk02.pilulier.domaine.dateLongue
 import com.rachk02.pilulier.domaine.formatDose
@@ -69,7 +72,9 @@ import com.rachk02.pilulier.ui.dureeRelative
 import com.rachk02.pilulier.ui.espace
 import com.rachk02.pilulier.ui.theme.LocalCouleursStatut
 import com.rachk02.pilulier.ui.theme.Planche
+import com.rachk02.pilulier.ui.traitement.imageDe
 import kotlinx.coroutines.launch
+import java.io.File
 
 /*
  * L'écran du patient (simple.js). Pas d'onglets, pas de menu, pas de réglages : une prise à la fois, en
@@ -129,7 +134,7 @@ fun EcranSimple(etat: EtatApp, vm: PilulierViewModel) {
             Text((if (retard) stringResource(R.string.simple_en_retard) else dureeRelative(d.prevu, etat.maintenant)).capitales(),
                 style = MaterialTheme.typography.labelLarge.espace(), color = if (retard) c.error else repere, textAlign = TextAlign.Center)
 
-            CarteDose(d, enAttente.size - 1)
+            CarteDose(d, enAttente.size - 1, d.med.photo.takeIf { it.isNotBlank() }?.let(vm::fichierPhoto))
 
             GrosBouton(stringResource(R.string.simple_pris), R.drawable.ic_valider, plein = true) {
                 retour.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -162,19 +167,25 @@ fun EcranSimple(etat: EtatApp, vm: PilulierViewModel) {
     }
 }
 
-/** Le médicament : sa forme dessinée, son nom en grand, la dose, la consigne de repas. */
+/** Le médicament : la photo de sa boîte, sinon sa forme dessinée ; son nom en grand, la dose, la consigne de repas. */
 @Composable
-private fun CarteDose(d: Dose, autres: Int) {
+private fun CarteDose(d: Dose, autres: Int, photo: File?) {
     val c = MaterialTheme.colorScheme
     val repere = LocalCouleursStatut.current.repere
     val forme = MaterialTheme.shapes.small
     Row(Modifier.fillMaxWidth().border(Planche.filetAppuye, c.onSurface, forme)) {
         Column(Modifier.weight(1f).background(c.surfaceContainer, forme).padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.fillMaxWidth().height(76.dp).background(c.surfaceContainerHigh, forme).border(Planche.filet, c.outline, forme),
+            val image = imageDe(photo)
+            if (image != null) {
+                Image(image, stringResource(R.string.photo_boite_de, d.med.nom),
+                    Modifier.fillMaxWidth().heightIn(max = 200.dp).border(Planche.filet, c.outline, forme), contentScale = ContentScale.Fit)
+            } else Box(Modifier.fillMaxWidth().height(76.dp).background(c.surfaceContainerHigh, forme).border(Planche.filet, c.outline, forme),
                 contentAlignment = Alignment.Center) {
                 Icon(painterResource(d.med.forme.icone), null, Modifier.size(44.dp), tint = repere)
             }
+            if (d.boitePerimee) Text(stringResource(R.string.perimee_court).capitales() + "\n" + stringResource(R.string.peremption_perime_conseil),
+                style = MaterialTheme.typography.titleMedium, color = c.error, textAlign = TextAlign.Center)
             Text(d.med.nom, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 32.sp, lineHeight = 40.sp), textAlign = TextAlign.Center)
             val dose = "${formatDose(d.quantite)} ${stringResource(d.med.forme.unite)}" +
                 (d.med.dosage.takeIf { it.isNotBlank() }?.let { " · $it" } ?: "")

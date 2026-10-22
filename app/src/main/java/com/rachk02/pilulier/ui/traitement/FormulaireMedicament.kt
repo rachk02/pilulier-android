@@ -349,7 +349,9 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
                 Text(libellePeremption(e), style = MaterialTheme.typography.bodySmall,
                     color = if (e.niveau == NiveauPeremption.BON) LocalCouleursStatut.current.repere else MaterialTheme.colorScheme.error)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            /* En grand texte, les deux boutons ne tiennent pas côte à côte : le second passe dessous
+               plutôt que de couper son mot. */
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val aLire = (photoDos.takeIf { it.isNotBlank() } ?: photo.takeIf { it.isNotBlank() })?.let(vm::fichierPhoto)
                 if (aLire != null) BoutonSecondaire(stringResource(R.string.boite_agrandir), { loupe = aLire }, icone = R.drawable.ic_loupe)
                 if (peremption != null) BoutonDiscret(stringResource(R.string.sans_peremption), { peremption = null; peremptionEcrite = "" })

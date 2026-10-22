@@ -47,6 +47,7 @@ import com.rachk02.pilulier.domaine.Groupe
 import com.rachk02.pilulier.domaine.HH_MM
 import com.rachk02.pilulier.domaine.Repas
 import com.rachk02.pilulier.domaine.Statut
+import com.rachk02.pilulier.domaine.boitePerimee
 import com.rachk02.pilulier.domaine.dateLongue
 import com.rachk02.pilulier.domaine.formatDose
 import com.rachk02.pilulier.ui.Bandeau
@@ -303,6 +304,8 @@ private fun Creneau(g: Groupe, repere: EtatRepere?, vm: PilulierViewModel, ouvri
 @Composable
 fun metaDose(d: Dose): String {
     val morceaux = mutableListOf<String>()
+    /* En tête : la ligne est rognée à deux lignes, et c'est ce qui ne doit pas disparaître. */
+    if (d.boitePerimee) morceaux += stringResource(R.string.perimee_court)
     if (d.med.dosage.isNotBlank()) morceaux += d.med.dosage
     morceaux += "${formatDose(d.quantite)} ${stringResource(d.med.forme.unite)}"
     if (d.med.repas != Repas.PEU_IMPORTE) morceaux += stringResource(d.med.repas.libelle)
@@ -341,7 +344,7 @@ fun LigneDose(d: Dose, surCase: () -> Unit, surLigne: () -> Unit) {
             )
             Text(
                 metaDose(d), style = MaterialTheme.typography.bodySmall.espaceLeger(),
-                color = if (retard) c.error else repere,
+                color = if (retard || d.boitePerimee) c.error else repere,
                 maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
             )
         }

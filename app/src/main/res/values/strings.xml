@@ -346,6 +346,9 @@
     <string name="peremption_perime_titre">Boîte périmée</string>
     <string name="peremption_perime_conseil">Ne plus utiliser. Rapporter la boîte à la pharmacie.</string>
     <string name="photo_boite_de">Boîte de %1$s</string>
+    <string name="perimee_le">Boîte périmée le %1$s</string>
+    <string name="perimee_court">Boîte périmée</string>
+    <string name="peremption_proche_conseil">Penser à demander une boîte neuve à la pharmacie.</string>
     <string name="champ_prix">Prix de la boîte (%1$s)</string>
     <string name="reg_profils">Profils</string>
     <plurals name="nb_medicaments">
