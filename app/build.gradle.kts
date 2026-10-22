@@ -1,3 +1,15 @@
+import java.util.Properties
+
+/*
+ * La clé de signature des versions publiées vit hors du dépôt : keystore.properties (ignoré par git)
+ * donne le chemin du fichier .jks, son mot de passe et l'alias. Sans lui, la version publiée se
+ * construit sans signature. Perdre cette clé, c'est ne plus pouvoir publier de mise à jour : Android
+ * refuse d'installer par-dessus une application signée par une autre clé.
+ */
+val signature = rootProject.file("keystore.properties").takeIf { it.isFile }?.let { f ->
+    Properties().apply { f.inputStream().use(::load) }
+}
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -21,8 +33,18 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (signature != null) create("publication") {
+            storeFile = rootProject.file(signature.getProperty("fichier"))
+            storePassword = signature.getProperty("motDePasse")
+            keyAlias = signature.getProperty("alias")
+            keyPassword = signature.getProperty("motDePasseCle") ?: signature.getProperty("motDePasse")
+        }
+    }
+
     buildTypes {
         release {
+            if (signature != null) signingConfig = signingConfigs.getByName("publication")
             /* Optimisation sur toute l'application. Limitée à quelques paquets (packageScope, réglage du
                modèle de projet), elle laissait une classe de l'application hériter d'une classe Kotlin
                rendue inaccessible : la version publiée plantait au lancement (IllegalAccessError). */

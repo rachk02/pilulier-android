@@ -1,0 +1,187 @@
+"""
+Construit le site du Pilulier (page d'accueil, guides, téléchargement de l'APK) dans site/public/.
+
+Usage :
+    python -I outils/construire_site.py                 # pages seules
+    python -I outils/construire_site.py --apk <fichier.apk> <version> <Android minimal>
+        # copie aussi l'APK signée dans site/public/telechargement/ et note sa taille, son empreinte
+        # SHA-256 et sa date dans site/apk.json, repris par les pages
+
+Les pages s'écrivent dans site/pages/ : du HTML seul (le contenu de la page), précédé d'un en-tête :
+    <!--
+    titre: Le titre de l'onglet
+    description: Une phrase pour les moteurs de recherche
+    rubrique: accueil | installer | guides | confidentialite
+    ordre: 3            (guides seulement : leur place dans le sommaire)
+    sommaire: Rappels   (guides seulement : le nom court dans le sommaire)
+    -->
+Dans le contenu, {{apk.version}}, {{apk.taille}}, {{apk.sha256}}, {{apk.date}}, {{apk.android}} et
+{{apk.fichier}} sont remplacés par les valeurs de l'APK publiée.
+"""
+import datetime
+import hashlib
+import html
+import json
+import os
+import re
+import shutil
+import sys
+
+RACINE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site"))
+PAGES, STATIQUE, SORTIE = (os.path.join(RACINE, d) for d in ("pages", "statique", "public"))
+APK_JSON = os.path.join(RACINE, "apk.json")
+
+ICONE = ('<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+         'stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="24" height="17" rx="2"/>'
+         '<path d="M4 15h24M10 9V6h12v3M12 20.5h8"/></svg>')
+FLECHE_BAS = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+              'stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>')
+BURGER = ('<svg class="ouvrir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+          'aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="fermer" viewBox="0 0 24 24" fill="none" '
+          'stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>')
+
+# La barre : ce qu'on cherche en arrivant, dans l'ordre où on le cherche.
+NAV = [("index.html#fonctions", "fonctions", "Fonctionnalités"), ("index.html#pour-qui", "pour-qui", "Pour qui"),
+       ("demarrer.html", "guides", "Guides"), ("confidentialite.html", "confidentialite", "Confidentialité"),
+       ("index.html#questions", "questions", "Questions")]
+
+PIED = [
+    ("Produit", [("index.html#fonctions", "Fonctionnalités"), ("index.html#pour-qui", "Pour qui"),
+                 ("index.html#confiance", "Sécurité"), ("installer.html", "Télécharger")]),
+    ("Guides", [("demarrer.html", "Premiers pas"), ("rappels.html", "Les rappels"), ("medicaments.html", "Les médicaments"),
+                ("constantes.html", "Les constantes"), ("aidants.html", "Aidants et soignants")]),
+    ("Aide", [("installer.html", "Installer l’APK"), ("sauvegarde.html", "Sauvegarde"), ("verrouillage.html", "Verrouillage"),
+              ("questions.html", "Questions fréquentes")]),
+    ("À propos", [("confidentialite.html", "Confidentialité"), ("confidentialite.html#base", "Base des médicaments")]),
+]
+
+
+def lire_page(chemin):
+    texte = open(chemin, encoding="utf-8").read()
+    m = re.match(r"\s*<!--(.*?)-->\s*", texte, re.S)
+    assert m, f"en-tête manquant : {chemin}"
+    meta = {}
+    for ligne in m.group(1).strip().splitlines():
+        cle, _, valeur = ligne.partition(":")
+        meta[cle.strip()] = valeur.strip()
+    return meta, texte[m.end():]
+
+
+def entete_guide(corps):
+    """Le titre, le chapô et le numéro d'un guide, sortis du corps pour la bande de titre."""
+    m = re.match(r'\s*(?:<p class="micro">(.*?)</p>\s*)?<h1>(.*?)</h1>\s*(?:<p>(.*?)</p>)?', corps, re.S)
+    if not m:
+        return "", "", "", corps
+    return m.group(1) or "", m.group(2), m.group(3) or "", corps[m.end():]
+
+
+def gabarit(nom, meta, corps, guides):
+    rubrique = meta["rubrique"]
+    liens = "".join(
+        f'<li><a href="{lien}"{" aria-current=\"page\"" if r == rubrique else ""}>{titre}</a></li>' for lien, r, titre in NAV)
+    liens_menu = "".join(f'<a href="{lien}">{titre}</a>' for lien, _, titre in NAV)
+    if rubrique == "guides":
+        numero, titre, chapo, reste = entete_guide(corps)
+        ordre = [n for n, _ in guides]
+        i = ordre.index(nom)
+        sommaire = "".join(
+            f'<li><a href="{n}"{" aria-current=\"page\"" if n == nom else ""}>{html.escape(m["sommaire"])}</a></li>'
+            for n, m in guides)
+        avant = f'<a href="{ordre[i-1]}"><small>Précédent</small>{html.escape(guides[i-1][1]["sommaire"])}</a>' if i > 0 else ""
+        apres = (f'<a class="apres" href="{ordre[i+1]}"><small>Suivant</small>{html.escape(guides[i+1][1]["sommaire"])}</a>'
+                 if i + 1 < len(ordre) else "")
+        corps = (f'<header class="titre-page"><div class="conteneur"><p class="etiquette">{numero or "Guide"}</p>'
+                 f'<h1>{titre}</h1>{f"<p>{chapo}</p>" if chapo else ""}</div></header>'
+                 f'<div class="conteneur guide"><nav class="sommaire" aria-label="Guides"><details open>'
+                 f'<summary>Tous les guides</summary><ul>{sommaire}</ul></details></nav>'
+                 f'<article class="article">{reste}<nav class="suite" aria-label="Guides voisins">{avant}{apres}</nav></article></div>')
+    pied = "".join(
+        f'<div><h4>{t}</h4><ul>{"".join(f"<li><a href=\"{l}\">{x}</a></li>" for l, x in ls)}</ul></div>' for t, ls in PIED)
+    return f"""<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html.escape(meta["titre"])}</title>
+<meta name="description" content="{html.escape(meta["description"])}">
+<meta property="og:title" content="{html.escape(meta["titre"])}">
+<meta property="og:description" content="{html.escape(meta["description"])}">
+<meta property="og:type" content="website">
+<meta property="og:image" content="captures/jour.png">
+<meta name="theme-color" content="#f4f0e2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12110b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="barre"><div class="conteneur">
+<a class="logo" href="index.html" aria-label="Pilulier, accueil">{ICONE}<span>Pilulier</span></a>
+<ul class="liens">{liens}</ul>
+<div class="actions">
+<a class="bouton discret" href="installer.html">Installer</a>
+<a class="bouton plein petit" href="installer.html#telecharger">{FLECHE_BAS}Télécharger</a>
+</div>
+<details class="menu"><summary aria-label="Menu">{BURGER}</summary>
+<nav aria-label="Menu">{liens_menu}<a href="installer.html">Installer</a>
+<a class="bouton plein" href="installer.html#telecharger">{FLECHE_BAS}Télécharger l’APK</a></nav></details>
+</div></header>
+<main>
+{corps}
+</main>
+<footer class="pied"><div class="conteneur">
+<div class="colonnes">
+<div class="presentation"><a class="logo" href="index.html">{ICONE}<span>Pilulier</span></a>
+<p>Le carnet de prises de médicaments pour Android. Gratuit, sans compte, sans connexion.</p></div>
+{pied}
+</div>
+<div class="mention"><span>Le Pilulier aide à ne rien oublier. Il ne remplace ni l’ordonnance, ni l’avis du médecin ou du pharmacien.</span>
+<span>Aucun cookie · aucune mesure d’audience</span></div>
+</div></footer>
+<script src="menu.js" defer></script>
+</body>
+</html>
+"""
+
+
+def apk(chemin, version, android):
+    os.makedirs(os.path.join(SORTIE, "telechargement"), exist_ok=True)
+    nom = f"pilulier-{version}.apk"
+    shutil.copyfile(chemin, os.path.join(SORTIE, "telechargement", nom))
+    octets = open(chemin, "rb").read()
+    info = {
+        "fichier": f"telechargement/{nom}", "version": version, "android": android,
+        "taille": f"{len(octets) / 1_048_576:.1f} Mo".replace(".", ","),
+        "sha256": hashlib.sha256(octets).hexdigest(),
+        "date": datetime.date.today().strftime("%d/%m/%Y"),
+    }
+    json.dump(info, open(APK_JSON, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    return info
+
+
+def main(args):
+    info = None
+    if args[:1] == ["--apk"]:
+        info = apk(args[1], args[2], args[3])
+    elif os.path.isfile(APK_JSON):
+        info = json.load(open(APK_JSON, encoding="utf-8"))
+    valeurs = info or {"fichier": "installer.html", "version": "à venir", "android": "8.0", "taille": "-",
+                       "sha256": "publiée avec l’APK", "date": "-"}
+
+    os.makedirs(SORTIE, exist_ok=True)
+    for f in os.listdir(STATIQUE):
+        source, cible = os.path.join(STATIQUE, f), os.path.join(SORTIE, f)
+        if os.path.isdir(source):
+            shutil.copytree(source, cible, dirs_exist_ok=True)
+        else:
+            shutil.copyfile(source, cible)
+
+    pages = {n: lire_page(os.path.join(PAGES, n)) for n in sorted(os.listdir(PAGES)) if n.endswith(".html")}
+    guides = sorted(((n, m) for n, (m, _) in pages.items() if m["rubrique"] == "guides"), key=lambda x: int(x[1]["ordre"]))
+    for nom, (meta, corps) in pages.items():
+        corps = re.sub(r"\{\{apk\.(\w+)\}\}", lambda m: html.escape(str(valeurs[m.group(1)])), corps)
+        open(os.path.join(SORTIE, nom), "w", encoding="utf-8", newline="\n").write(gabarit(nom, meta, corps, guides))
+    print(f"{len(pages)} pages -> {SORTIE}" + (f" (APK {valeurs['version']}, {valeurs['taille']})" if info else " (sans APK)"))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

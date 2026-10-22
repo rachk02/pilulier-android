@@ -86,3 +86,12 @@ affichées pour chaque fichier :
 ```bash
 python -I outils/preparer_bdpm.py <dossier> <date CIS> <date CIP> <date COMPO>   # dates au format JJ/MM/AAAA
 ```
+
+Le site (page d'accueil, guides, téléchargement de l'APK) : les pages sont dans `site/pages/`, les fichiers fixes
+(style, captures, `vercel.json`) dans `site/statique/`, le site construit dans `site/public/` (ignoré par git).
+
+```bash
+python -I outils/construire_site.py                                   # pages seules
+python -I outils/construire_site.py --apk <apk signée> <version> 8.0  # avec l'APK, sa taille et son SHA-256
+python -I outils/capture.py <capture adb> site/statique/captures/<nom>.png  # capture sans barre d'état
+```

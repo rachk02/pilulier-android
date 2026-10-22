@@ -1,0 +1,40 @@
+<!--
+titre: Les médicaments · Pilulier
+description: Ajouter un médicament dans le Pilulier : les suggestions de la base publique des médicaments, le code-barres de la boîte, les horaires, la péremption et le stock.
+rubrique: guides
+ordre: 4
+sommaire: Les médicaments
+-->
+<p class="micro">Guide 4</p>
+<h1>Les médicaments</h1>
+<p>Le bouton « + » en haut de l’écran ouvre une fiche vide. Seul le nom est obligatoire.</p>
+
+<h2>Le nom, sans tout taper</h2>
+<figure class="telephone"><img src="captures/saisie.png" width="540" height="1160" loading="lazy" alt="La saisie du nom : doliprane 1000 propose les spécialités de la base."></figure>
+<p>Dès deux lettres, le Pilulier propose :</p>
+<ul>
+  <li>les médicaments <strong>déjà saisis</strong> sur ce téléphone, pour toutes les personnes, en premier ;</li>
+  <li>puis ceux de la <strong>base de données publique des médicaments</strong> (les médicaments vendus en France, environ 12 000), consultée sur le téléphone, sans connexion.</li>
+</ul>
+<p>Choisir une proposition remplit le nom, le dosage, la substance active, la forme et, quand il n’existe qu’une taille de boîte, son contenu ; sinon les tailles sont proposées. Plusieurs mots affinent la recherche (« doliprane 1000 »), et une faute de frappe est rattrapée.</p>
+<p>Un médicament vendu ailleurs qu’en France, ou un générique local, n’est pas dans la base : il se saisit à la main, et il est proposé ensuite comme déjà saisi.</p>
+<div class="encadre">
+  <p>Pour les substances courantes, un carnet propose aussi des horaires habituels. Ce sont des usages courants, jamais une prescription : ils sont à confirmer avec l’ordonnance.</p>
+</div>
+
+<h2>La boîte</h2>
+<p>En haut de la fiche, deux cases : la face avant (le nom) et la face arrière. Toucher une case pour prendre une photo ou choisir une image.</p>
+<ul>
+  <li>Le <strong>carré de points</strong> imprimé au dos (Data Matrix) contient la date de péremption et le lot, et, pour une boîte vendue en France, le code qui retrouve le médicament dans la base : nom, dosage et contenu de la boîte sont alors remplis s’ils étaient vides. Le photographier de près, à plat et sans reflet.</li>
+  <li>Sans code lisible, la date se recopie à la main (« 12/2027 ») ; « Agrandir la photo » aide à la lire.</li>
+  <li>La photo de la face avant s’affiche ensuite au moment de la prise, en mode simple et sur l’écran de rappel.</li>
+  <li>Une boîte dont le code est déjà connu d’un médicament suivi est reconnue : le Pilulier propose de mettre à jour sa fiche (nouvelle péremption, nouveau lot) plutôt que d’en créer une autre.</li>
+</ul>
+<p>Le Pilulier ne lit pas le texte imprimé sur la boîte : seul le code-barres est lu. Le nom se choisit dans les suggestions.</p>
+
+<h2>Les horaires</h2>
+<p>Le rythme : tous les jours, certains jours de la semaine, tous les X jours, par cycles (jours de prise puis jours de pause), ou si besoin (aucun rappel). Puis chaque heure et sa dose ; les demi-comprimés s’écrivent « 0,5 ». Une consigne de repas (avant, pendant, après, à jeun) s’affiche à chaque prise.</p>
+
+<h2>Le stock et la péremption</h2>
+<p>« En stock », « Prévenir sous » et « Par boîte » permettent le décompte et la liste pour la pharmacie ; laisser « En stock » vide pour ne pas suivre le stock. Quand la péremption approche (60 jours), un bandeau le dit dans l’onglet Médic. ; une fois passée, la boîte est signalée « périmée » à chaque prise.</p>
+<p class="discret">Source de la base : base de données publique des médicaments (base-donnees-publique.medicaments.gouv.fr). Sa date de mise à jour est affichée dans Réglages, À propos.</p>

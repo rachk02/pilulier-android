@@ -1,0 +1,61 @@
+<!--
+titre: Installer le Pilulier · Pilulier
+description: Télécharger l’APK du Pilulier, l’installer sur un téléphone Android, vérifier le fichier et faire les mises à jour sans perdre les données.
+rubrique: installer
+-->
+<header class="titre-page"><div class="conteneur"><p class="etiquette">Installer</p><h1>Installer le Pilulier</h1><p>Le Pilulier n’est pas sur le Play Store : il s’installe depuis un fichier APK, téléchargé sur cette page. C’est la même chose qu’une application du Play Store, Android demande seulement une autorisation de plus la première fois.</p></div></header>
+<div class="conteneur" style="padding-top:48px;padding-bottom:96px"><article class="article">
+
+  <section class="fiche" id="telecharger" style="margin:8px 0 40px">
+    
+    <div class="boutons" style="display:flex;gap:12px;flex-wrap:wrap;margin:0 0 20px">
+      <a class="bouton plein" href="{{apk.fichier}}" download>Télécharger l’APK {{apk.version}}</a>
+    </div>
+    <dl style="margin:0">
+      <dt>Version</dt><dd>{{apk.version}}, publiée le {{apk.date}}</dd>
+      <dt>Android</dt><dd>{{apk.android}} ou plus récent</dd>
+      <dt>Taille</dt><dd>{{apk.taille}}</dd>
+      <dt>SHA-256</dt><dd><code>{{apk.sha256}}</code></dd>
+    </dl>
+  </section>
+
+  <h2>Sur le téléphone</h2>
+  <ol>
+    <li>Ouvrir cette page <strong>sur le téléphone</strong>, dans Chrome ou le navigateur habituel, et toucher « Télécharger l’APK ».</li>
+    <li>Une fois le téléchargement fini, toucher la notification ou ouvrir le fichier depuis « Téléchargements ».</li>
+    <li>La première fois, Android dit que le navigateur n’est pas autorisé à installer des applications. Toucher « Paramètres », activer « Autoriser cette source », puis revenir en arrière.</li>
+    <li>Toucher « Installer ».</li>
+    <li>Si Play Protect prévient qu’il ne connaît pas l’application, c’est parce qu’elle ne vient pas du Play Store. Toucher « Plus de détails » puis « Installer quand même ».</li>
+    <li>Ouvrir le Pilulier. Le guide <a href="demarrer.html">Premiers pas</a> prend le relais.</li>
+  </ol>
+  <p class="discret">L’autorisation donnée au navigateur peut être retirée ensuite, dans les réglages d’Android, rubrique « Installer des applications inconnues ».</p>
+
+  <h2>Les autorisations demandées</h2>
+  <p>Le Pilulier ne demande que ce qui sert à sonner à l’heure. Il n’a <strong>aucun accès à Internet</strong> : Android l’empêche d’envoyer quoi que ce soit.</p>
+  <div class="tableau"><table>
+    <thead><tr><th>Autorisation</th><th>À quoi elle sert</th></tr></thead>
+    <tbody>
+      <tr><td>Notifications</td><td>Afficher le rappel et le faire sonner. Sans elles, rien ne se voit ni ne s’entend.</td></tr>
+      <tr><td>Alarme exacte</td><td>Sonner à l’heure précise, même téléphone endormi.</td></tr>
+      <tr><td>Écran de rappel plein format</td><td>Ouvrir le rappel en grand, même téléphone verrouillé.</td></tr>
+      <tr><td>Démarrage du téléphone</td><td>Remettre les rappels en place après un redémarrage.</td></tr>
+      <tr><td>Vibreur</td><td>Vibrer avec la sonnerie.</td></tr>
+      <tr><td>Empreinte ou visage</td><td>Seulement si vous choisissez d’ouvrir l’application ainsi.</td></tr>
+    </tbody>
+  </table></div>
+  <p>L’appareil photo et les photos ne sont pas des autorisations du Pilulier : quand vous photographiez une boîte, c’est l’appareil photo d’Android qui s’ouvre, et vous seul choisissez l’image.</p>
+
+  <h2>Les mises à jour</h2>
+  <p>Télécharger la nouvelle APK sur cette page et l’installer par-dessus l’ancienne, de la même façon. <strong>Les données restent</strong> : traitements, historique, constantes, réglages.</p>
+  <div class="encadre">
+    <p>Avant une mise à jour, une sauvegarde ne coûte rien : Réglages, Données, « Sauvegarder ». Voir <a href="sauvegarde.html">Sauvegarde et changement de téléphone</a>.</p>
+  </div>
+
+  <h2>Vérifier le fichier</h2>
+  <p>L’empreinte SHA-256 affichée plus haut identifie le fichier publié. Pour la vérifier sur un ordinateur, une fois l’APK téléchargée :</p>
+  <ul>
+    <li>Windows (PowerShell) : <code>Get-FileHash pilulier-{{apk.version}}.apk</code></li>
+    <li>macOS ou Linux : <code>shasum -a 256 pilulier-{{apk.version}}.apk</code></li>
+  </ul>
+  <p>Les deux suites de chiffres et de lettres doivent être identiques. Une seule différence veut dire que le fichier n’est pas celui publié ici : ne pas l’installer.</p>
+</article></div>
