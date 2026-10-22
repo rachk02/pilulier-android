@@ -4,6 +4,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -121,10 +122,13 @@ fun PilulierTheme(
         else -> CLAIR
     }
     val d = LocalDensity.current
-    MaterialTheme(colorScheme = p.schema(), typography = Typography, shapes = Formes) {
+    val schema = p.schema()
+    MaterialTheme(colorScheme = schema, typography = Typography, shapes = Formes) {
         /* Pas d'ondulation au toucher : le mouvement est réduit au minimum, à la demande du
-           propriétaire de l'ancien Pilulier. */
+           propriétaire de l'ancien Pilulier. L'encre par défaut est celle de la planche : hors d'un
+           Scaffold ou d'une Surface, Compose écrirait en noir, illisible sur la planche de nuit. */
         CompositionLocalProvider(
+            LocalContentColor provides schema.onBackground,
             LocalCouleursStatut provides CouleursStatut(p.ok, p.attention, p.encre3, p.filetAppuye),
             LocalRippleConfiguration provides null,
             LocalDensity provides Density(d.density, d.fontScale * echelleTexte),
