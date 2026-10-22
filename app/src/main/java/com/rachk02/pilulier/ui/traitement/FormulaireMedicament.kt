@@ -7,6 +7,16 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.runtime.LaunchedEffect
+import com.rachk02.pilulier.PilulierApplication
+import com.rachk02.pilulier.domaine.Repertoire
+import com.rachk02.pilulier.domaine.Specialite
+import com.rachk02.pilulier.domaine.normaliser
+import com.rachk02.pilulier.domaine.quantiteDe
+import com.rachk02.pilulier.ui.cadre
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -115,6 +125,18 @@ private class LigneHoraire(heure: LocalTime, dose: String) {
 
 private fun nombre(d: Double?): String = d?.let(::formatDose) ?: ""
 
+/** Une suggestion de la saisie : une ligne à toucher, le nom et, dessous, ce qui le précise. */
+@Composable
+private fun LigneSuggestion(titre: String, detail: String?, choisir: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = choisir).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(titre, style = MaterialTheme.typography.bodyLarge)
+        detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = LocalCouleursStatut.current.repere) }
+    }
+}
+
 /**
  * Le formulaire d'un médicament (meds.js, openMedForm). [medId] nul = nouveau. Un seul plan par
  * médicament, comme dans l'ancien formulaire.
@@ -163,7 +185,9 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
     /* Le carnet ne propose qu'à la saisie d'un nouveau médicament : il ne retouche pas une fiche faite. */
     var reconnue by remember { mutableStateOf<EntreeCarnet?>(null) }
     var schemaRepris by remember { mutableStateOf<com.rachk02.pilulier.domaine.Schema?>(null) }
-    val trouvailles = remember(nom) { if (existant == null) chercherAuCarnet(nom) else emptyList() }
+    val trouvailles = remember(nom, dci) {
+        if (existant == null) chercherAuCarnet(nom).ifEmpty { chercherAuCarnet(dci) } else emptyList()
+    }
     var heureEnCours by remember { mutableStateOf<LigneHoraire?>(null) }
     var dateEnCours by remember { mutableStateOf<String?>(null) }
     var confirmerSuppression by remember { mutableStateOf(false) }
@@ -178,15 +202,71 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
     var loupe by remember { mutableStateOf<java.io.File?>(null) }
     var connue by remember { mutableStateOf<LigneTraitement?>(null) }
 
+    /*
+     * Les suggestions de la saisie : les médicaments déjà saisis (tous profils), puis le répertoire des
+     * médicaments vendus en France. Comme le carnet, elles ne servent qu'à un nouveau médicament, et une
+     * fois l'une choisie, la liste se tait tant que le nom n'est pas retouché.
+     */
+    val application = context.applicationContext as PilulierApplication
+    var repertoire by remember { mutableStateOf<Repertoire?>(null) }
+    var saisis by remember { mutableStateOf<List<Medicament>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        if (existant != null) return@LaunchedEffect
+        saisis = vm.medicamentsSaisis()
+        repertoire = application.repertoire.await()
+    }
+    var nomPropose by remember { mutableStateOf<String?>(null) }
+    var specialite by remember { mutableStateOf<Specialite?>(null) }
+    var dansLaBase by remember { mutableStateOf<List<Specialite>>(emptyList()) }
+    LaunchedEffect(nom, repertoire) {
+        if (existant != null || nom == nomPropose) { dansLaBase = emptyList(); return@LaunchedEffect }
+        /* Une recherche par pause de frappe, hors du fil de l'écran : 12 000 noms sur un téléphone modeste. */
+        delay(250)
+        dansLaBase = withContext(Dispatchers.Default) { repertoire?.chercher(nom, 5).orEmpty() }
+    }
+    val dejaSaisis = remember(nom, saisis, nomPropose) {
+        val q = normaliser(nom)
+        if (existant != null || nom == nomPropose || q.length < 2) emptyList()
+        else saisis.filter { normaliser(it.nom).startsWith(q) }.distinctBy { normaliser(it.nom) + "|" + it.dosage }.take(3)
+    }
+    fun choisirSaisi(m: Medicament) {
+        nom = m.nom; nomPropose = m.nom; specialite = null
+        dci = m.dci; dosage = m.dosage; forme = m.forme; repas = m.repas
+        if (m.qteBoite != null) boite = nombre(m.qteBoite)
+    }
+    fun choisirSpecialite(s: Specialite) {
+        nom = s.nom; nomPropose = s.nom; specialite = s; reconnue = null
+        if (s.dci.isNotBlank()) dci = s.dci
+        dosage = s.dosage
+        s.forme?.let { forme = it }
+        /* Une seule taille de boîte : on la reprend ; plusieurs : on les propose. */
+        repertoire?.presentations(s)?.mapNotNull { quantiteDe(it.libelle, s.forme) }?.distinct()?.singleOrNull()
+            ?.let { boite = nombre(it) }
+    }
+
     /* Verse dans la fiche ce que dit le code. Le code-barres a raison sur la péremption et le lot : il est
        encodé, pas deviné. */
-    fun appliquer(code: CodeLu?) {
+    fun appliquer(code: CodeLu?, rep: Repertoire?) {
         if (code == null) { ligneLecture = context.getString(R.string.boite_rien_lu); return }
         if (code.type == TypeCode.TEXTE) { ligneLecture = context.getString(R.string.boite_pas_un_code); return }
         val dit = mutableListOf<String>()
         code.gtin?.let { g ->
             gtin = g
-            dit += context.getString(R.string.boite_lu_code)
+            /* Une boîte vendue en France : son code dit le médicament. On ne remplit que ce qui est vide. */
+            val trouve = rep?.parCode(g)
+            if (trouve == null) dit += context.getString(R.string.boite_lu_code)
+            else {
+                val (s, p) = trouve
+                dit += s.denomination
+                if (nom.isBlank()) { nom = s.nom; nomPropose = s.nom; s.forme?.let { forme = it } }
+                if (dosage.isBlank()) dosage = s.dosage
+                if (dci.isBlank()) dci = s.dci
+                quantiteDe(p.libelle, s.forme)?.let { q ->
+                    if (boite.isBlank()) boite = nombre(q)
+                    dit += context.getString(R.string.boite_lu_quantite, nombre(q), context.getString(s.forme!!.unite))
+                }
+                specialite = s
+            }
             /* Une boîte d'un médicament déjà suivi : proposer, ne rien faire sans l'appui. */
             if (existant == null) etat.traitement.firstOrNull { it.med.gtin == g }?.let { connue = it }
         }
@@ -208,7 +288,7 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
             lectureEnCours = false
             if (lu == null || nomFichier == null) { ligneLecture = context.getString(R.string.boite_illisible); return@launch }
             if (dos) photoDos = nomFichier else photo = nomFichier
-            appliquer(lu.code)
+            appliquer(lu.code, lu.code?.gtin?.let { application.repertoire.await() })
         }
     }
 
@@ -283,6 +363,38 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
                 supportingText = if (nomManquant) ({ Text(stringResource(R.string.champ_nom_requis)) }) else null,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
+            if (dejaSaisis.isNotEmpty() || dansLaBase.isNotEmpty()) {
+                Column(Modifier.fillMaxWidth().cadre()) {
+                    dejaSaisis.forEachIndexed { i, m ->
+                        if (i > 0) Filet()
+                        LigneSuggestion(listOf(m.nom, m.dosage).filter { it.isNotBlank() }.joinToString(" "),
+                            stringResource(R.string.repertoire_deja_saisi)) { choisirSaisi(m) }
+                    }
+                    dansLaBase.forEachIndexed { i, s ->
+                        if (i > 0 || dejaSaisis.isNotEmpty()) Filet()
+                        LigneSuggestion(s.denomination, s.dci.takeIf { it.isNotBlank() && !s.denomination.contains(it, ignoreCase = true) }) {
+                            choisirSpecialite(s)
+                        }
+                    }
+                }
+                if (dansLaBase.isNotEmpty()) Text(
+                    stringResource(R.string.repertoire_source, repertoire?.miseAJour.orEmpty()),
+                    style = MaterialTheme.typography.bodySmall, color = LocalCouleursStatut.current.repere,
+                )
+            }
+            specialite?.let { s ->
+                val tailles = remember(s, repertoire) {
+                    repertoire?.presentations(s)?.mapNotNull { quantiteDe(it.libelle, s.forme) }?.distinct()?.sorted().orEmpty()
+                }
+                if (tailles.size > 1) {
+                    MicroLibelle(stringResource(R.string.repertoire_boite))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        tailles.forEach { q ->
+                            Choix(boite == nombre(q), "${nombre(q)} ${stringResource(forme.unite)}") { boite = nombre(q) }
+                        }
+                    }
+                }
+            }
             if (trouvailles.isNotEmpty()) {
                 MicroLibelle(stringResource(R.string.carnet_reconnu))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

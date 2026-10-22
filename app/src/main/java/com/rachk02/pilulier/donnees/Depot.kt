@@ -104,6 +104,8 @@ class Depot(private val base: BaseDePilulier, val photos: Photos? = null) {
     /* --------------------------------------------------------------- DEVISE */
 
     /** Les prix enregistrés, du plus cher au moins cher : l'aperçu de la conversion montre de vrais prix. */
+    suspend fun medicamentsSaisis(): List<Medicament> = base.medicaments().tous()
+
     suspend fun prixDuDossier(): List<Double> = base.medicaments().avecPrix().mapNotNull { it.prixBoite }.sortedDescending()
 
     /**

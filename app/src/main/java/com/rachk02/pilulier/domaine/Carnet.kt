@@ -74,12 +74,37 @@ val CARNET: List<EntreeCarnet> = listOf(
 
 data class Trouvaille(val entree: EntreeCarnet, val score: Int, val nom: String)
 
-private fun normaliser(s: String): String =
-    Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
-        .replace(Regex("[^a-z0-9]+"), " ").trim()
+/*
+ * Minuscules, sans accents, tout ce qui n'est ni lettre ni chiffre réduit à une espace. Un simple
+ * parcours de caractères : le répertoire en normalise des dizaines de milliers à son chargement, et des
+ * expressions régulières y coûtaient plus de dix secondes sur un téléphone modeste.
+ */
+private val PLIS: CharArray by lazy {
+    CharArray(0x180) { i ->
+        val c = Normalizer.normalize(i.toChar().toString(), Normalizer.Form.NFD).first().lowercaseChar()
+        if (c in 'a'..'z' || c in '0'..'9') c else ' '
+    }
+}
+
+internal fun normaliser(s: String): String {
+    val plis = PLIS
+    val b = StringBuilder(s.length)
+    var blanc = true
+    fun mettre(c: Char) {
+        if (c == ' ') { if (!blanc) { b.append(' '); blanc = true } } else { b.append(c); blanc = false }
+    }
+    for (c in s) when {
+        c == 'œ' || c == 'Œ' -> { mettre('o'); mettre('e') }
+        c == 'æ' || c == 'Æ' -> { mettre('a'); mettre('e') }
+        c.code < 0x180 -> mettre(plis[c.code])
+        else -> mettre(' ')
+    }
+    if (b.isNotEmpty() && b[b.length - 1] == ' ') b.setLength(b.length - 1)
+    return b.toString()
+}
 
 /** Distance de Levenshtein bornée : elle rattrape une faute de frappe. */
-private fun proche(a: String, b: String, max: Int): Boolean {
+internal fun proche(a: String, b: String, max: Int): Boolean {
     if (kotlin.math.abs(a.length - b.length) > max) return false
     val ligne = IntArray(b.length + 1) { it }
     for (i in 1..a.length) {

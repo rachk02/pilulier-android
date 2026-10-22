@@ -41,6 +41,10 @@ interface MedicamentDao {
     suspend fun majStock(id: Long, stock: Double)
 
     /** Les prix de tous les profils : une devise se règle pour toute l'application. */
+    /** Tous les médicaments saisis, tous profils, du plus récent au plus ancien : les suggestions de la saisie. */
+    @Query("SELECT * FROM medicaments ORDER BY creeLe DESC")
+    suspend fun tous(): List<Medicament>
+
     @Query("SELECT * FROM medicaments WHERE prixBoite > 0")
     suspend fun avecPrix(): List<Medicament>
 

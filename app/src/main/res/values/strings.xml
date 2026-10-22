@@ -306,7 +306,7 @@
     <string name="boite_face_aide">le nom</string>
     <string name="boite_dos">Face arrière</string>
     <string name="boite_dos_aide">la péremption</string>
-    <string name="boite_aide">Le carré de points imprimé sur la boîte contient la date de péremption et le lot : le viser de près, à plat et sans reflet. Le nom reste à saisir.</string>
+    <string name="boite_aide">Le carré de points imprimé sur la boîte contient la date de péremption et le lot, et, pour une boîte vendue en France, le nom du médicament : le viser de près, à plat et sans reflet.</string>
     <string name="boite_prendre">Prendre une photo</string>
     <string name="boite_choisir">Choisir une image</string>
     <string name="boite_agrandir">Agrandir la photo</string>
@@ -346,6 +346,12 @@
     <string name="peremption_perime_titre">Boîte périmée</string>
     <string name="peremption_perime_conseil">Ne plus utiliser. Rapporter la boîte à la pharmacie.</string>
     <string name="photo_boite_de">Boîte de %1$s</string>
+    <string name="boite_lu_quantite">boîte de %1$s %2$s</string>
+    <string name="repertoire_deja_saisi">Déjà saisi dans le carnet</string>
+    <string name="repertoire_source">Source : base de données publique des médicaments, mise à jour du %1$s. Médicaments vendus en France ; à vérifier sur la boîte.</string>
+    <string name="repertoire_boite">Contenu de la boîte</string>
+    <string name="reg_repertoire">Base des médicaments</string>
+    <string name="reg_repertoire_detail">Source : base de données publique des médicaments (France), mise à jour du %1$s. Consultée sur le téléphone, sans connexion.</string>
     <string name="perimee_le">Boîte périmée le %1$s</string>
     <string name="perimee_court">Boîte périmée</string>
     <string name="peremption_proche_conseil">Penser à demander une boîte neuve à la pharmacie.</string>

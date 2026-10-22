@@ -54,6 +54,10 @@ import com.rachk02.pilulier.ui.theme.Planche
 /* Le traitement (meds.js) : une fiche par médicament, ses heures et son stock. */
 @Composable
 fun EcranTraitement(etat: EtatApp, padding: PaddingValues, ajouter: () -> Unit, modifier: (Long) -> Unit) {
+    /* La lecture du répertoire prend quelques secondes sur un téléphone modeste : on la lance ici, d'où
+       l'on va ajouter un médicament, pour qu'il soit prêt quand on tape le nom. */
+    val application = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    androidx.compose.runtime.LaunchedEffect(Unit) { (application as com.rachk02.pilulier.PilulierApplication).repertoire }
     LazyColumn(
         contentPadding = PaddingValues(
             start = Planche.marge, end = Planche.marge, top = padding.calculateTopPadding() + Planche.marge,

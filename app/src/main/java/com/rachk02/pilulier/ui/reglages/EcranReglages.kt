@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -215,6 +216,14 @@ fun EcranReglages(
             Section(stringResource(R.string.reg_a_propos)) {
                 LigneReglage(stringResource(R.string.reg_confidentialite), stringResource(R.string.reg_confidentialite_detail), R.drawable.ic_bouclier)
                 Filet()
+                /* La source et sa date, que les conditions de réutilisation de la base demandent de citer. */
+                val majRepertoire by produceState<String?>(null) {
+                    value = (contexte.applicationContext as com.rachk02.pilulier.PilulierApplication).majRepertoire()
+                }
+                majRepertoire?.let {
+                    LigneReglage(stringResource(R.string.reg_repertoire), stringResource(R.string.reg_repertoire_detail, it), R.drawable.ic_boite)
+                    Filet()
+                }
                 LigneReglage(stringResource(R.string.reg_version), icone = R.drawable.ic_info) { Valeur(version) }
             }
         }

@@ -1,16 +1,25 @@
 package com.rachk02.pilulier
 
 import android.app.Application
+import com.rachk02.pilulier.domaine.Repertoire
 import com.rachk02.pilulier.donnees.BaseDePilulier
 import com.rachk02.pilulier.donnees.Depot
 import com.rachk02.pilulier.donnees.Photos
 import com.rachk02.pilulier.rappels.Rappels
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
+
+/*
+ * Le dépôt garde bdpm.tsv.gz ; à l'emballage, Android décompresse les .gz d'assets et les range sous le
+ * nom sans .gz (l'APK les recompresse à sa façon). D'où ce nom-ci.
+ */
+private const val REPERTOIRE = "bdpm.tsv"
 
 class PilulierApplication : Application() {
     val depot: Depot by lazy { Depot(BaseDePilulier.ouvrir(this), Photos(java.io.File(filesDir, "boites"))) }
@@ -18,10 +27,33 @@ class PilulierApplication : Application() {
     private val portee = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /*
+     * Le répertoire des médicaments, lu à la première ouverture d'une fiche et non au lancement : le
+     * démarrage est déjà lent sur un téléphone modeste. Nul si le fichier embarqué est illisible ; la
+     * saisie reste alors possible, sans suggestions de la base.
+     */
+    val repertoire: Deferred<Repertoire?> by lazy {
+        portee.async(Dispatchers.Default) {
+            val debut = System.currentTimeMillis()
+            runCatching {
+                assets.open(REPERTOIRE).bufferedReader(Charsets.UTF_8).useLines { Repertoire.lire(it) }
+            }.onSuccess { android.util.Log.i("Pilulier", "répertoire lu en ${System.currentTimeMillis() - debut} ms") }.onFailure { android.util.Log.e("Pilulier", "répertoire illisible", it) }.getOrNull()
+        }
+    }
+
+    /*
      * Toute écriture qui touche un horaire réarme les rappels : prise validée, médicament ajouté ou retiré,
      * profil changé, sauvegarde restaurée. On s'accroche à la base elle-même plutôt qu'à chaque écran :
      * c'est un endroit, pas quinze, donc aucun chemin d'écriture ne peut être oublié.
      */
+    /** La date de mise à jour du répertoire, lue dans son en-tête seul, sans charger la base. */
+    suspend fun majRepertoire(): String? = kotlinx.coroutines.withContext(Dispatchers.IO) {
+        runCatching {
+            assets.open(REPERTOIRE).bufferedReader(Charsets.UTF_8).useLines { l ->
+                Repertoire.lire(l.takeWhile { it.startsWith("#") }).miseAJour
+            }
+        }.getOrNull()
+    }
+
     @OptIn(FlowPreview::class)
     override fun onCreate() {
         super.onCreate()

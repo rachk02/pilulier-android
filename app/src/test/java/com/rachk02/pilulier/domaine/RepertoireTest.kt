@@ -1,0 +1,101 @@
+package com.rachk02.pilulier.domaine
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.util.zip.GZIPInputStream
+
+/* Spécialités inventées, au format du fichier préparé : aucune ne vient de la base réelle. */
+private val FICTIF = """
+#source	Base fictive	https://exemple.invalid
+#maj	CIS_bdpm.txt	29/09/2026
+#maj	CIS_CIP_bdpm.txt	21/10/2026
+S	10000001	ESSAIRINE 75 mg, comprimé pelliculé	comprimé pelliculé	orale	ESSAIRINE${'\u001F'}75 mg
+S	10000002	ESSAIRINE BIOFICTIF 150 mg, gélule	gélule	orale	ESSAIRINE${'\u001F'}150 mg
+S	10000003	FICTIDOL 500 mg/30 mg, comprimé	comprimé	orale	PARAFICTOL${'\u001F'}500 mg${'\u001E'}CODÉFICTINE${'\u001F'}30 mg
+S	10000004	SIROFICT 2 mg/ml sirop	sirop	orale	FICTAMINE${'\u001F'}2 mg
+P	10000001	3400999999012	plaquette(s) PVC aluminium de 30 comprimé(s)
+P	10000002	3400999999029	28 plaquettes prédécoupées unitaires aluminium de 1 gélule
+P	10000004	3400999999036	1 flacon(s) en verre brun de 150 ml avec cuillère-mesure
+""".trimIndent()
+
+class RepertoireTest {
+    private val r = Repertoire.lire(FICTIF.lineSequence())
+
+    @Test fun `lecture des lignes et des dates`() {
+        assertEquals(4, r.specialites.size)
+        assertEquals("29/09/2026", r.miseAJour)
+        val f = r.specialites.first { it.cis == "10000003" }
+        assertEquals(listOf(Substance("PARAFICTOL", "500 mg"), Substance("CODÉFICTINE", "30 mg")), f.substances)
+    }
+
+    @Test fun `nom, dosage, substance et forme lus dans la denomination`() {
+        val e = r.specialites[0]
+        assertEquals("Essairine", e.nom)
+        assertEquals("75 mg", e.dosage)
+        assertEquals("Essairine", e.dci)
+        assertEquals(Forme.COMPRIME, e.forme)
+        val f = r.specialites[2]
+        assertEquals("Fictidol", f.nom)
+        assertEquals("500 mg/30 mg", f.dosage)
+        assertEquals("Parafictol + Codéfictine", f.dci)
+        /* Sans virgule, la forme est retirée de la fin. */
+        val s = r.specialites[3]
+        assertEquals("Sirofict", s.nom)
+        assertEquals("2 mg/ml", s.dosage)
+        assertEquals(Forme.SIROP, s.forme)
+    }
+
+    @Test fun `recherche par debut de nom, par substance, et faute de frappe`() {
+        assertEquals(setOf("10000001", "10000002"), r.chercher("essai").map { it.cis }.toSet())
+        assertEquals(listOf("10000002"), r.chercher("essairine biof").map { it.cis })
+        assertEquals(listOf("10000003"), r.chercher("parafic").map { it.cis })
+        assertEquals("10000003", r.chercher("fictodol").firstOrNull()?.cis)
+        assertTrue(r.chercher("e").isEmpty())
+    }
+
+    @Test fun `le code-barres d'une boite donne la presentation`() {
+        /* Data Matrix : « 0 » + CIP13 ; ancien EAN-13 : le CIP13 seul. */
+        assertEquals("10000001", r.parCode("03400999999012")?.first?.cis)
+        assertEquals("10000001", r.parCode("3400999999012")?.first?.cis)
+        assertNull(r.parCode("09990000000012"))
+        assertNull(r.parCode(null))
+    }
+
+    @Test fun `quantite par boite, seulement quand le libelle est clair`() {
+        assertEquals(30.0, quantiteDe("plaquette(s) PVC aluminium de 30 comprimé(s)", Forme.COMPRIME)!!, 0.0)
+        assertEquals(28.0, quantiteDe("28 plaquettes prédécoupées unitaires aluminium de 1 gélule", Forme.GELULE)!!, 0.0)
+        assertEquals(30.0, quantiteDe("30 ampoule(s) en verre brun de 2 ml", Forme.INJECTION)!!, 0.0)
+        assertEquals(150.0, quantiteDe("1 flacon(s) en verre brun de 150 ml avec cuillère-mesure", Forme.SIROP)!!, 0.0)
+        assertEquals(2.5, quantiteDe("1 flacon de 2,5 ml", Forme.SIROP)!!, 0.0)
+        assertNull(quantiteDe("plaquette(s) de 10 comprimé(s) et de 20 comprimé(s)", Forme.COMPRIME))
+        assertNull(quantiteDe("1 tube de 30 g", Forme.CREME))
+    }
+
+    @Test fun `formes de la base`() {
+        assertEquals(Forme.GOUTTES, formeDe("solution buvable en gouttes"))
+        assertEquals(Forme.SACHET, formeDe("poudre pour solution buvable en sachet"))
+        assertEquals(Forme.INJECTION, formeDe("poudre et solvant pour solution injectable"))
+        assertEquals(Forme.GOUTTES, formeDe("collyre en solution"))
+        assertEquals(Forme.INHALATEUR, formeDe("poudre pour inhalation"))
+        assertNull(formeDe("gaz médicinal"))
+    }
+
+    /* Le fichier réellement embarqué : sa structure, et le temps d'une recherche. */
+    @Test fun `le fichier embarque se lit et se cherche vite`() {
+        val f = listOf("src/main/assets/bdpm.tsv.gz", "app/src/main/assets/bdpm.tsv.gz").map(::File).first { it.isFile }
+        val debut = System.nanoTime()
+        val vrai = GZIPInputStream(f.inputStream()).bufferedReader(Charsets.UTF_8).useLines { Repertoire.lire(it.toList().asSequence()) }
+        val lecture = (System.nanoTime() - debut) / 1_000_000
+        assertTrue(vrai.specialites.size > 10_000)
+        assertNotNull(vrai.miseAJour)
+        assertTrue(vrai.specialites.none { it.denomination.contains('Ã') })
+        val t0 = System.nanoTime()
+        repeat(20) { vrai.chercher("parac"); vrai.chercher("amoxiciline") }
+        val recherche = (System.nanoTime() - t0) / 40 / 1_000_000
+        println("répertoire : ${vrai.specialites.size} spécialités, lu en $lecture ms, recherche ≈ $recherche ms")
+    }
+}

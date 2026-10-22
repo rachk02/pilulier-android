@@ -252,6 +252,8 @@ class PilulierViewModel(private val depot: Depot) : ViewModel() {
 
     fun fichierPhoto(nom: String): java.io.File? = depot.photos?.fichier(nom)
 
+    suspend fun medicamentsSaisis(): List<com.rachk02.pilulier.donnees.Medicament> = depot.medicamentsSaisis()
+
     fun annoncer(texte: String) = dire(Message(texteLibre = texte))
 
     /* --------------------------------------------------------------- PROFILS */
