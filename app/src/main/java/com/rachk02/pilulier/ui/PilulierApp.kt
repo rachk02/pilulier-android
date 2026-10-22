@@ -145,6 +145,7 @@ fun PilulierApp(vm: PilulierViewModel) {
                 modifierMedicament = { edition = it },
                 voirTraitement = { onglet = 2 },
                 voirReglages = { onglet = 4 },
+                voirSuivi = { onglet = 3 },
             )
             1 -> EcranCalendrier(e, vm, padding, voirLeJour = { onglet = 0 })
             2 -> EcranTraitement(e, padding, ajouter = { edition = NOUVEAU }, modifier = { edition = it })

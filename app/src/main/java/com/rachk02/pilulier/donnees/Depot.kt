@@ -3,7 +3,10 @@ package com.rachk02.pilulier.donnees
 import androidx.room.withTransaction
 import com.rachk02.pilulier.domaine.Carnets
 import com.rachk02.pilulier.domaine.Dose
+import com.rachk02.pilulier.domaine.Seuil
 import com.rachk02.pilulier.domaine.StatutEnregistre
+import com.rachk02.pilulier.domaine.TypeMesure
+import com.rachk02.pilulier.domaine.seuilsDepuis
 import com.rachk02.pilulier.domaine.arrondiDevise
 import com.rachk02.pilulier.domaine.devise
 import com.rachk02.pilulier.domaine.normaliserDevise
@@ -44,6 +47,10 @@ data class Reglages(
     val modeSimple: Boolean = false,
     /** Quitter le mode simple demande trois secondes d'appui, pour n'en pas sortir par mégarde. */
     val sortieProtegee: Boolean = true,
+    /** Écrire la glycémie en mmol/L plutôt qu'en g/L ; elle est toujours gardée en g/L. */
+    val glycemieMmol: Boolean = false,
+    /** Les seuils d'alerte des constantes, par profil : fixés par l'utilisateur, jamais d'office. */
+    val seuils: Map<Long, Map<TypeMesure, Seuil>> = emptyMap(),
 ) {
     companion object {
         const val PROFIL_ACTIF = "profil_actif"
@@ -60,6 +67,7 @@ data class Reglages(
         const val DEBIT_VOIX = "debit_voix"
         const val MODE_SIMPLE = "mode_simple"
         const val SORTIE_PROTEGEE = "sortie_protegee"
+        const val GLYCEMIE_MMOL = "glycemie_mmol"
 
         fun depuis(lignes: List<Reglage>): Reglages {
             val m = lignes.associate { it.cle to it.valeur }
@@ -79,6 +87,8 @@ data class Reglages(
                 debitVoix = m[DEBIT_VOIX]?.toFloatOrNull() ?: d.debitVoix,
                 modeSimple = m[MODE_SIMPLE]?.toBooleanStrictOrNull() ?: d.modeSimple,
                 sortieProtegee = m[SORTIE_PROTEGEE]?.toBooleanStrictOrNull() ?: d.sortieProtegee,
+                glycemieMmol = m[GLYCEMIE_MMOL]?.toBooleanStrictOrNull() ?: d.glycemieMmol,
+                seuils = seuilsDepuis(m),
             )
         }
     }

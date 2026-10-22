@@ -81,43 +81,6 @@ private fun FeuilleDefilante(titre: String, fermer: () -> Unit, contenu: @Compos
     }
 }
 
-/* ------------------------------------------------------------- RELEVÉ */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun FeuilleReleve(profilId: Long, vm: PilulierViewModel, fermer: () -> Unit) {
-    var type by remember { mutableStateOf(TypeMesure.TENSION) }
-    val valeurs = remember { mutableStateListOf("", "", "") }
-    var note by remember { mutableStateOf("") }
-    var manque by remember { mutableStateOf(false) }
-    FeuilleDefilante(stringResource(R.string.suivi_nouveau_releve), fermer) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            TypeMesure.entries.forEach { t -> Choix(type == t, stringResource(t.libelle)) { type = t } }
-        }
-        val champs = if (type == TypeMesure.TENSION)
-            listOf(R.string.suivi_systolique_champ, R.string.suivi_diastolique, R.string.suivi_pouls) else listOf(R.string.suivi_valeur)
-        champs.forEachIndexed { i, c ->
-            OutlinedTextField(valeurs[i], { valeurs[i] = it; manque = false }, Modifier.fillMaxWidth(),
-                label = { Text(stringResource(c)) }, singleLine = true, isError = manque && i == 0,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-        }
-        Text(stringResource(R.string.suivi_unite, type.unite), style = MaterialTheme.typography.bodySmall,
-            color = LocalCouleursStatut.current.repere)
-        OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.suivi_note)) },
-            placeholder = { Text(stringResource(R.string.suivi_note_aide)) })
-        if (manque) Text(stringResource(R.string.suivi_premiere_valeur), color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.bodyMedium)
-        BoutonPrincipal(stringResource(R.string.enregistrer), {
-            val v = valeurs.map { it.trim().replace(',', '.').toDoubleOrNull() }
-            val v1 = v[0]
-            if (v1 == null) { manque = true; return@BoutonPrincipal }
-            vm.noterMesure(Mesure(profilId = profilId, type = type, v1 = v1,
-                v2 = if (type == TypeMesure.TENSION) v[1] else null, v3 = if (type == TypeMesure.TENSION) v[2] else null,
-                note = note.trim()))
-            fermer()
-        }, Modifier.fillMaxWidth())
-    }
-}
-
 /* ------------------------------------------------------------- RESSENTI */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

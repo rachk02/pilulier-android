@@ -50,10 +50,20 @@ val HH_MM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 /* Les constantes relevées (suivi.js, KINDS) et la précision avec laquelle on les écrit : une balance
    dit 74,3 kg, jamais 74,28599973136235. */
-/* [mot] est le nom court, écrit tel quel dans le bilan envoyé au proche. */
-enum class TypeMesure(@StringRes val libelle: Int, val unite: String, val decimales: Int, val champs: Int, val mot: String) {
-    TENSION(R.string.mesure_tension, "mmHg", 0, 3, "tension"),
-    GLYCEMIE(R.string.mesure_glycemie, "g/L", 2, 1, "glycémie"),
-    POIDS(R.string.mesure_poids, "kg", 1, 1, "poids"),
-    TEMPERATURE(R.string.mesure_temperature, "°C", 1, 1, "température"),
+/* [mot] est le nom court, écrit tel quel dans le bilan envoyé au proche. [plausible] borne la première
+   valeur : au-delà, c'est une faute de frappe (« 1300 » pour 130), pas une mesure. La glycémie est
+   gardée en g/L ; l'écran peut l'écrire en mmol/L. */
+enum class TypeMesure(
+    @StringRes val libelle: Int, val unite: String, val decimales: Int, val champs: Int, val mot: String,
+    val plausible: ClosedFloatingPointRange<Double>,
+) {
+    TENSION(R.string.mesure_tension, "mmHg", 0, 3, "tension", 40.0..300.0),
+    POULS(R.string.mesure_pouls, "bpm", 0, 1, "pouls", 20.0..250.0),
+    SATURATION(R.string.mesure_saturation, "%", 0, 1, "saturation", 50.0..100.0),
+    TEMPERATURE(R.string.mesure_temperature, "°C", 1, 1, "température", 30.0..45.0),
+    RESPIRATION(R.string.mesure_respiration, "/min", 0, 1, "respiration", 4.0..70.0),
+    GLYCEMIE(R.string.mesure_glycemie, "g/L", 2, 1, "glycémie", 0.2..6.0),
+    DOULEUR(R.string.mesure_douleur, "/10", 0, 1, "douleur", 0.0..10.0),
+    POIDS(R.string.mesure_poids, "kg", 1, 1, "poids", 1.0..350.0),
+    TAILLE(R.string.mesure_taille, "cm", 0, 1, "taille", 40.0..230.0),
 }

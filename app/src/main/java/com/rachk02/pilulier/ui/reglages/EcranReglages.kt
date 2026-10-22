@@ -146,6 +146,12 @@ fun EcranReglages(
                 Filet()
                 LigneReglage(stringResource(R.string.reg_devise), stringResource(R.string.reg_devise_detail),
                     surClic = { choix = Choix.DEVISE }) { Valeur(devise(r.devise).libelle) }
+                Filet()
+                /* Deux unités en usage selon le pays et le lecteur : on écrit celle de l'appareil. */
+                LigneReglage(stringResource(R.string.reg_glycemie), stringResource(R.string.reg_glycemie_detail),
+                    surClic = { vm.regler(Reglages.GLYCEMIE_MMOL, (!r.glycemieMmol).toString()) }) {
+                    Valeur(if (r.glycemieMmol) "mmol/L" else "g/L")
+                }
             }
         }
         item {

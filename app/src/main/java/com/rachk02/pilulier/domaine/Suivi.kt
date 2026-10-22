@@ -127,8 +127,10 @@ fun nombreMesure(v: Double?, decimales: Int): String {
     return t.replace('.', ',')
 }
 
-fun formatMesure(m: Mesure): String = when (m.type) {
+/** « 130/82 · 77 bpm », « 4/10 », « 1,1 g/L » ou, [mmol] demandé, « 6,1 mmol/L ». */
+fun formatMesure(m: Mesure, mmol: Boolean = false): String = when (m.type) {
     TypeMesure.TENSION -> "${nombreMesure(m.v1, 0)}/${nombreMesure(m.v2, 0)}" +
         (m.v3?.let { " · ${nombreMesure(it, 0)} bpm" } ?: "")
-    else -> "${nombreMesure(m.v1, m.type.decimales)} ${m.type.unite}"
+    TypeMesure.DOULEUR -> "${nombreMesure(m.v1, 0)}/10"
+    else -> "${nombreAffiche(m.type, m.v1, mmol)} ${uniteAffichee(m.type, mmol)}"
 }

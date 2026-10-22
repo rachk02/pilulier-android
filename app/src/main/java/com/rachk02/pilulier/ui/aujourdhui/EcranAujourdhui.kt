@@ -49,6 +49,9 @@ import com.rachk02.pilulier.domaine.Repas
 import com.rachk02.pilulier.domaine.Statut
 import com.rachk02.pilulier.domaine.boitePerimee
 import com.rachk02.pilulier.domaine.dateLongue
+import com.rachk02.pilulier.domaine.depassements
+import com.rachk02.pilulier.domaine.formatMesure
+import com.rachk02.pilulier.ui.suivi.phraseDepassement
 import com.rachk02.pilulier.domaine.formatDose
 import com.rachk02.pilulier.ui.Bandeau
 import com.rachk02.pilulier.ui.BoiteIcone
@@ -83,6 +86,7 @@ fun EcranAujourdhui(
     modifierMedicament: (Long) -> Unit,
     voirTraitement: () -> Unit,
     voirReglages: () -> Unit = {},
+    voirSuivi: () -> Unit = {},
 ) {
     var menu by remember { mutableStateOf<Dose?>(null) }
     val rappels = com.rachk02.pilulier.ui.reglages.etatRappels()
@@ -110,6 +114,21 @@ fun EcranAujourdhui(
                 detail = bas.joinToString(", ") { it.nom },
                 icone = R.drawable.ic_boite,
                 action = stringResource(R.string.voir), surAction = voirTraitement,
+            )
+        }
+
+        /* Une constante relevée ces dernières 24 heures, hors des seuils fixés pour cette personne. */
+        val seuils = etat.profil?.let { etat.reglages.seuils[it.id] }.orEmpty()
+        val depuis = System.currentTimeMillis() - 24 * 3_600_000L
+        val horsSeuil = etat.mesures.filter { it.le >= depuis }.groupBy { it.type }
+            .mapNotNull { (t, l) -> depassements(l.first(), seuils[t]).takeIf { it.isNotEmpty() }?.let { l.first() to it } }
+        if (etat.estAujourdhui && horsSeuil.isNotEmpty()) item {
+            val mmol = etat.reglages.glycemieMmol
+            Bandeau(
+                stringResource(R.string.cst_bandeau_titre),
+                horsSeuil.map { (m, ds) -> "${formatMesure(m, mmol)} · " + ds.map { phraseDepassement(m.type, it, mmol) }.joinToString(", ") }
+                    .joinToString("\n"),
+                grave = true, icone = R.drawable.ic_alerte, action = stringResource(R.string.voir), surAction = voirSuivi,
             )
         }
 

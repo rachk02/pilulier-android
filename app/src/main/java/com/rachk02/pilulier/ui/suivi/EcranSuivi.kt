@@ -41,7 +41,15 @@ import com.rachk02.pilulier.R
 import com.rachk02.pilulier.domaine.DRAPEAUX_ROUGES
 import com.rachk02.pilulier.domaine.Dossier
 import com.rachk02.pilulier.domaine.SymptomeConnu
+import com.rachk02.pilulier.domaine.Corpulence
 import com.rachk02.pilulier.domaine.TypeMesure
+import com.rachk02.pilulier.domaine.corpulence
+import com.rachk02.pilulier.domaine.depassements
+import com.rachk02.pilulier.domaine.imc
+import com.rachk02.pilulier.domaine.nombreMesure
+import com.rachk02.pilulier.domaine.uniteAffichee
+import com.rachk02.pilulier.domaine.versAffichage
+import com.rachk02.pilulier.ui.Bandeau
 import com.rachk02.pilulier.domaine.bilanDeLaSemaine
 import com.rachk02.pilulier.domaine.bulletinDuJour
 import com.rachk02.pilulier.domaine.dateCourte
@@ -74,6 +82,7 @@ import java.time.ZoneId
 
 private sealed interface Feuille {
     data object Releve : Feuille
+    data object Seuils : Feuille
     data class Ressenti(val s: SymptomeConnu) : Feuille
     data object TousRessentis : Feuille
     data object Historique : Feuille
@@ -182,10 +191,13 @@ fun EcranSuivi(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues, ouv
         }
 
         /* ---------------------------------------------------- CONSTANTES */
+        val mmol = etat.reglages.glycemieMmol
+        val seuils = etat.reglages.seuils[profil.id].orEmpty()
         item {
-            FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceBetween,
+            FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                Titre(stringResource(R.string.suivi_constantes), Modifier.padding(end = 12.dp))
+                Titre(stringResource(R.string.suivi_constantes), Modifier.weight(1f).padding(end = 12.dp))
+                BoutonSecondaire(stringResource(R.string.cst_seuils), { feuille = Feuille.Seuils }, icone = R.drawable.ic_alerte)
                 BoutonPrincipal(stringResource(R.string.suivi_relever), { feuille = Feuille.Releve }, icone = R.drawable.ic_ajouter)
             }
         }
@@ -194,13 +206,22 @@ fun EcranSuivi(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues, ouv
             Text(stringResource(R.string.suivi_aucun_releve), style = MaterialTheme.typography.bodyMedium, color = repere,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().cadre().padding(20.dp))
         } else {
+            /* La dernière valeur de chaque grandeur ; les relevés arrivent du plus récent au plus ancien. */
+            val derniers = etat.mesures.groupBy { it.type }
+            val alertes = derniers.mapNotNull { (t, l) -> depassements(l.first(), seuils[t]).takeIf { it.isNotEmpty() }?.let { l.first() to it } }
+            if (alertes.isNotEmpty()) item {
+                Bandeau(stringResource(R.string.cst_bandeau_titre),
+                    alertes.map { (m, ds) -> "${formatMesure(m, mmol)} · " + ds.map { phraseDepassement(m.type, it, mmol) }.joinToString(", ") }
+                        .joinToString("\n"),
+                    grave = true, icone = R.drawable.ic_alerte)
+            }
             item {
-                /* La dernière valeur de chaque grandeur, et son fil sur les derniers relevés. */
-                val derniers = etat.mesures.groupBy { it.type }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     derniers.forEach { (type, l) ->
-                        Column(Modifier.cadre().padding(14.dp)) {
-                            Text(formatMesure(l.first()), style = MaterialTheme.typography.titleLarge)
+                        val hors = depassements(l.first(), seuils[type]).isNotEmpty()
+                        Column(Modifier.cadre(if (hors) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline).padding(14.dp)) {
+                            Text(formatMesure(l.first(), mmol), style = MaterialTheme.typography.titleLarge,
+                                color = if (hors) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
                             MicroLibelle("${stringResource(type.libelle)} · ${dateCourte(jourDe(l.first().le))}")
                             val fil = l.take(12).reversed().map { it.v1 }
                             if (fil.size >= 2) Fil(fil, Modifier.padding(top = 8.dp))
@@ -208,10 +229,21 @@ fun EcranSuivi(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues, ouv
                     }
                 }
             }
+            /* L'IMC, s'il y a un poids et une taille relevés. */
+            val indice = imc(derniers[TypeMesure.POIDS]?.first()?.v1, derniers[TypeMesure.TAILLE]?.first()?.v1)
+            if (indice != null) item {
+                CarteGraphique(stringResource(R.string.cst_imc), stringResource(when (corpulence(indice)) {
+                    Corpulence.MAIGREUR -> R.string.cst_maigreur
+                    Corpulence.NORMALE -> R.string.cst_normale
+                    Corpulence.SURPOIDS -> R.string.cst_surpoids
+                    Corpulence.OBESITE -> R.string.cst_obesite
+                }), valeur = nombreMesure(indice, 1), unite = "kg/m²", gauche = stringResource(R.string.cst_imc_detail)) {}
+            }
             /* Moins de trois relevés, pas de courbe : elle ferait croire à une tendance. */
             val tension = etat.mesures.filter { it.type == TypeMesure.TENSION }.take(14).reversed()
             if (tension.size >= 3) {
                 val basses = tension.mapNotNull { it.v2 }
+                val st = seuils[TypeMesure.TENSION]
                 item {
                     val der = tension.last()
                     CarteGraphique(
@@ -221,7 +253,8 @@ fun EcranSuivi(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues, ouv
                         droite = stringResource(R.string.suivi_depuis, dateCourte(jourDe(tension.first().le))),
                     ) {
                         Courbe(if (basses.size == tension.size) listOf(tension.map { it.v1 }, basses) else listOf(tension.map { it.v1 }),
-                            stringResource(R.string.suivi_tension_desc, tension.size, formatMesure(der)))
+                            stringResource(R.string.suivi_tension_desc, tension.size, formatMesure(der)),
+                            limites = listOfNotNull(st?.haut, st?.bas, st?.haut2, st?.bas2))
                     }
                 }
                 if (basses.size >= 3) item {
@@ -236,13 +269,40 @@ fun EcranSuivi(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues, ouv
                     }
                 }
             }
+            /* Les autres constantes : une courbe chacune, les seuils fixés tracés en pointillés. */
+            for ((type, l) in derniers) {
+                if (type == TypeMesure.TENSION || type == TypeMesure.TAILLE) continue
+                val serie = l.take(14).reversed()
+                if (serie.size < 3) continue
+                item(key = "courbe-" + type.name) {
+                    val s = seuils[type]
+                    val der = serie.last()
+                    CarteGraphique(
+                        stringResource(type.libelle), stringResource(R.string.cst_releves_n, serie.size),
+                        valeur = formatMesure(der, mmol).substringBeforeLast(' ').takeIf { type != TypeMesure.DOULEUR } ?: formatMesure(der),
+                        unite = if (type == TypeMesure.DOULEUR) null else uniteAffichee(type, mmol),
+                        droite = stringResource(R.string.suivi_depuis, dateCourte(jourDe(serie.first().le))),
+                    ) {
+                        Courbe(listOf(serie.map { versAffichage(type, it.v1, mmol) }),
+                            stringResource(R.string.cst_courbe_desc, stringResource(type.libelle), serie.size, formatMesure(der, mmol)),
+                            limites = listOfNotNull(s?.bas, s?.haut).map { versAffichage(type, it, mmol) })
+                    }
+                }
+            }
             item {
                 Column(Modifier.fillMaxWidth().cadre()) {
                     recents.forEachIndexed { i, m ->
                         if (i > 0) Filet()
-                        LigneReglage(formatMesure(m),
-                            "${stringResource(m.type.libelle)} · ${dateCourte(jourDe(m.le))}" + if (m.note.isNotBlank()) " · ${m.note}" else "",
-                            if (m.type == TypeMesure.TENSION) R.drawable.ic_coeur else R.drawable.ic_onglet_suivi) {
+                        val hors = depassements(m, seuils[m.type]).isNotEmpty()
+                        LigneReglage(formatMesure(m, mmol),
+                            "${stringResource(m.type.libelle)} · ${dateCourte(jourDe(m.le))}" +
+                                (if (hors) " · " + stringResource(R.string.cst_hors) else "") +
+                                if (m.note.isNotBlank()) " · ${m.note}" else "",
+                            when {
+                                hors -> R.drawable.ic_alerte
+                                m.type == TypeMesure.TENSION || m.type == TypeMesure.POULS -> R.drawable.ic_coeur
+                                else -> R.drawable.ic_onglet_suivi
+                            }) {
                             com.rachk02.pilulier.ui.BoutonCase(R.drawable.ic_supprimer, stringResource(R.string.supprimer), { aSupprimer = m })
                         }
                     }
@@ -334,7 +394,8 @@ fun EcranSuivi(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues, ouv
     }
 
     when (val f = feuille) {
-        Feuille.Releve -> FeuilleReleve(profil.id, vm) { feuille = null }
+        Feuille.Releve -> FeuilleReleve(profil, etat.reglages.seuils[profil.id].orEmpty(), etat.reglages.glycemieMmol, vm) { feuille = null }
+        Feuille.Seuils -> FeuilleSeuils(profil, etat.reglages.seuils[profil.id].orEmpty(), etat.reglages.glycemieMmol, vm) { feuille = null }
         is Feuille.Ressenti -> FeuilleRessenti(f.s, profil, meds, vm) { feuille = null }
         Feuille.TousRessentis -> FeuilleTousRessentis({ feuille = Feuille.Ressenti(it) }) { feuille = null }
         Feuille.Historique -> FeuilleHistorique(etat.symptomes, vm) { feuille = null }
@@ -345,7 +406,7 @@ fun EcranSuivi(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues, ouv
     }
     aSupprimer?.let { m ->
         Confirmation(stringResource(R.string.suivi_supprimer_releve),
-            stringResource(R.string.suivi_supprimer_releve_detail, stringResource(m.type.libelle), formatMesure(m)),
+            stringResource(R.string.suivi_supprimer_releve_detail, stringResource(m.type.libelle), formatMesure(m, etat.reglages.glycemieMmol)),
             stringResource(R.string.supprimer), danger = true,
             confirmer = { vm.supprimerMesure(m.id); aSupprimer = null }, annuler = { aSupprimer = null })
     }

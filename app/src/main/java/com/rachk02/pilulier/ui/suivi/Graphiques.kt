@@ -211,12 +211,13 @@ fun Nuage(
  * hachurée. Le trait est droit d'un point à l'autre : une courbe lissée inventerait des valeurs.
  */
 @Composable
-fun Courbe(series: List<List<Double>>, description: String, hauteur: Dp = 150.dp) {
+fun Courbe(series: List<List<Double>>, description: String, hauteur: Dp = 150.dp, limites: List<Double> = emptyList()) {
     val encre = MaterialTheme.colorScheme.onSurface
+    val alerte = MaterialTheme.colorScheme.error
     val leger = MaterialTheme.colorScheme.outline
     val papier = MaterialTheme.colorScheme.surfaceContainer
     Canvas(Modifier.fillMaxWidth().height(hauteur).semantics { contentDescription = description }) {
-        val toutes = series.flatten()
+        val toutes = series.flatten() + limites
         val bas = toutes.min(); val haut = toutes.max()
         val marge = (haut - bas).coerceAtLeast(1.0) * 0.1
         val m = 8.dp.toPx()
@@ -234,6 +235,11 @@ fun Courbe(series: List<List<Double>>, description: String, hauteur: Dp = 150.dp
         for (y in listOf(0f, 0.5f, 1f)) {
             val yy = m + y * (size.height - 2 * m)
             drawLine(leger, Offset(0f, yy), Offset(size.width, yy), 1.dp.toPx())
+        }
+        /* Les seuils fixés : un pointillé, pour ne pas les confondre avec une mesure. */
+        for (l in limites) {
+            drawLine(alerte, Offset(0f, py(l)), Offset(size.width, py(l)), 1.5.dp.toPx(),
+                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())))
         }
         series.forEachIndexed { s, serie ->
             val trait = if (s == 0) 2.5.dp.toPx() else 1.5.dp.toPx()
