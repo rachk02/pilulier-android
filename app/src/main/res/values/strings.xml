@@ -374,6 +374,9 @@
     <string name="reg_sauvegarder_detail">Fichier .json à conserver</string>
     <string name="reg_restaurer">Restaurer</string>
     <string name="reg_restaurer_detail">Depuis une sauvegarde, y compris de l’ancien Pilulier</string>
+    <string name="reg_agenda">Ajouter à l’agenda</string>
+    <string name="reg_agenda_detail">Les prises de %1$s dans l’agenda du téléphone, avec une alerte à chaque heure</string>
+    <string name="reg_agenda_vide">Aucune prise à heure fixe à mettre dans l’agenda.</string>
     <string name="reg_restaurer_titre">Restaurer cette sauvegarde ?</string>
     <string name="reg_restaurer_message">Toutes les données actuelles seront remplacées.</string>
     <string name="reg_exemples">Charger des exemples</string>

@@ -66,7 +66,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.rachk02.pilulier.R
@@ -360,11 +362,18 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
                 else LocalCouleursStatut.current.repere)
             Filet()
 
+            /* Le champ garde sa sélection ; un nom posé d'ailleurs (une suggestion, le code-barres) y
+               arrive le curseur à la fin, pour continuer à taper. */
+            var champNom by remember { mutableStateOf(TextFieldValue(nom, TextRange(nom.length))) }
+            if (champNom.text != nom) champNom = TextFieldValue(nom, TextRange(nom.length))
             OutlinedTextField(
-                nom, {
-                    nom = it; nomManquant = false
-                    /* Un autre nom : les tailles de boîte du médicament choisi avant ne valent plus. */
-                    if (it != nomPropose) specialite = null
+                champNom, {
+                    champNom = it
+                    if (it.text != nom) {
+                        nom = it.text; nomManquant = false
+                        /* Un autre nom : les tailles de boîte du médicament choisi avant ne valent plus. */
+                        if (it.text != nomPropose) specialite = null
+                    }
                 }, Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.champ_nom)) }, singleLine = true,
                 isError = nomManquant,

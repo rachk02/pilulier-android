@@ -209,6 +209,23 @@ fun EcranReglages(
                 LigneReglage(stringResource(R.string.reg_restaurer), stringResource(R.string.reg_restaurer_detail),
                     R.drawable.ic_televerser, { lire.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) })
                 Filet()
+                /* Le traitement dans l'agenda du téléphone : un filet de sécurité de plus, tenu par l'agenda. */
+                etat.profil?.let { p ->
+                    LigneReglage(stringResource(R.string.reg_agenda), stringResource(R.string.reg_agenda_detail, p.nom),
+                        R.drawable.ic_onglet_mois, {
+                            val a = com.rachk02.pilulier.domaine.agendaIcs(p, etat.traitement.map { it.med },
+                                { id -> etat.traitement.firstOrNull { it.med.id == id }?.plans.orEmpty() }, { contexte.getString(it.unite) })
+                            if (a.evenements == 0) vm.annoncer(Message(R.string.reg_agenda_vide))
+                            else {
+                                val dossier = java.io.File(contexte.cacheDir, "export").apply { mkdirs() }
+                                val f = java.io.File(dossier, "traitement-" + p.nom.filter { it.isLetterOrDigit() }.ifEmpty { "carnet" } + ".ics")
+                                f.writeText(a.texte, Charsets.UTF_8)
+                                if (!com.rachk02.pilulier.ui.suivi.Envois.ouvrirFichier(contexte, f, "text/calendar", contexte.getString(R.string.reg_agenda)))
+                                    vm.annoncer(Message(R.string.suivi_rien_ouvert))
+                            }
+                        })
+                    Filet()
+                }
                 LigneReglage(stringResource(R.string.reg_exemples), stringResource(R.string.reg_exemples_detail),
                     R.drawable.ic_rafraichir, { confirmerExemples = true })
                 Filet()

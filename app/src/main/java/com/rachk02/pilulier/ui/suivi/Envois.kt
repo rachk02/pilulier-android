@@ -30,6 +30,13 @@ object Envois {
         }, titre))
     }
 
+    /** Un fichier ouvert dans l'application qui le lit (l'agenda pour un .ics), sinon proposé au partage. */
+    fun ouvrirFichier(contexte: Context, fichier: java.io.File, type: String, titre: String): Boolean {
+        val uri = androidx.core.content.FileProvider.getUriForFile(contexte, "${contexte.packageName}.photos", fichier)
+        val voir = Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        return lancer(contexte, Intent.createChooser(voir, titre)) || partagerFichier(contexte, fichier, type, titre)
+    }
+
     /** WhatsApp avec le message prêt ; sans numéro, WhatsApp propose le choix du contact. */
     fun whatsapp(contexte: Context, texte: String, telephone: String): Boolean {
         val numero = telephone.filter(Char::isDigit)
