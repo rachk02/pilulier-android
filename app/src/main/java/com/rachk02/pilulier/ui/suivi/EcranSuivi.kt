@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,6 +83,7 @@ import java.time.ZoneId
 
 private sealed interface Feuille {
     data object Releve : Feuille
+    data object Transmissions : Feuille
     data object Seuils : Feuille
     data class Ressenti(val s: SymptomeConnu) : Feuille
     data object TousRessentis : Feuille
@@ -310,6 +312,24 @@ fun EcranSuivi(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues, ouv
             }
         }
 
+        /* ------------------------------------------------- TRANSMISSIONS */
+        item {
+            val notes by vm.transmissions(profil.id).collectAsState(emptyList())
+            FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                Titre(stringResource(R.string.trn_section), Modifier.padding(end = 12.dp))
+                BoutonSecondaire(stringResource(R.string.trn_ecrire), { feuille = Feuille.Transmissions }, icone = R.drawable.ic_texte)
+            }
+            val derniere = notes.firstOrNull()
+            Text(
+                derniere?.let { "« ${it.texte} »" + (it.auteur.takeIf { a -> a.isNotBlank() }?.let { a -> " · $a" } ?: "") + " · " + dateCourte(jourDe(it.le)) }
+                    ?: stringResource(R.string.trn_aucune),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (derniere?.important == true) MaterialTheme.colorScheme.error else repere,
+                modifier = Modifier.fillMaxWidth().cadre().padding(16.dp),
+            )
+        }
+
         /* ------------------------------------------------------ RESSENTI */
         item {
             FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceBetween,
@@ -395,6 +415,7 @@ fun EcranSuivi(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues, ouv
 
     when (val f = feuille) {
         Feuille.Releve -> FeuilleReleve(profil, etat.reglages.seuils[profil.id].orEmpty(), etat.reglages.glycemieMmol, vm) { feuille = null }
+        Feuille.Transmissions -> com.rachk02.pilulier.ui.tournee.FeuilleTransmissions(profil, vm) { feuille = null }
         Feuille.Seuils -> FeuilleSeuils(profil, etat.reglages.seuils[profil.id].orEmpty(), etat.reglages.glycemieMmol, vm) { feuille = null }
         is Feuille.Ressenti -> FeuilleRessenti(f.s, profil, meds, vm) { feuille = null }
         Feuille.TousRessentis -> FeuilleTousRessentis({ feuille = Feuille.Ressenti(it) }) { feuille = null }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +54,7 @@ fun PilulierApp(vm: PilulierViewModel) {
     /* Déclaré avant les sorties anticipées : fermer le formulaire ramène à l'onglet d'où l'on venait. */
     var onglet by rememberSaveable { mutableIntStateOf(0) }
     var profilEdite by rememberSaveable { mutableStateOf<Long?>(null) }
+    var tourneeOuverte by remember { mutableStateOf(false) }
     val e = etat
     if (e == null) {
         /* Le temps d'ouvrir la base : du papier, plutôt qu'un premier lancement qui clignote. */
@@ -66,6 +68,13 @@ fun PilulierApp(vm: PilulierViewModel) {
     edition?.let { id ->
         BackHandler { edition = null }
         FormulaireMedicament(e, id.takeIf { it != NOUVEAU }, vm, fermer = { edition = null })
+        return
+    }
+    if (tourneeOuverte) {
+        BackHandler { tourneeOuverte = false }
+        com.rachk02.pilulier.ui.tournee.EcranTournee(vm, fermer = { tourneeOuverte = false }) { id ->
+            vm.choisirProfil(id); tourneeOuverte = false; onglet = 0
+        }
         return
     }
     profilEdite?.let { id ->
@@ -114,6 +123,12 @@ fun PilulierApp(vm: PilulierViewModel) {
             /* Avec plusieurs carnets, le nom de celui qui est ouvert reste sous les yeux : cocher la prise
                de la mauvaise personne est l'erreur à ne pas permettre. */
             BarreHaut(titres[onglet], e.profil?.nom?.takeIf { e.profils.size > 1 }) {
+                /* Qui suit plusieurs personnes voit d'un coup d'oeil ce qui reste à donner à chacune. */
+                if (onglet == 0 && e.profils.count { !it.archive } > 1) {
+                    BoutonCase(R.drawable.ic_personnes, stringResource(R.string.trn_titre),
+                        { tourneeOuverte = true }, taille = Planche.boiteIcone + 12.dp)
+                    androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+                }
                 if (e.profil != null && onglet <= 2) {
                     BoutonCase(R.drawable.ic_ajouter, stringResource(R.string.ajouter_medicament),
                         { edition = NOUVEAU }, taille = Planche.boiteIcone + 12.dp)

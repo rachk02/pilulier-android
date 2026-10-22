@@ -42,6 +42,7 @@ data class Contenu(
     val symptomes: List<Symptome> = emptyList(),
     /** Les photos de boîtes, par nom de fichier : une sauvegarde restaurée doit les rendre aussi. */
     val photos: Map<String, ByteArray> = emptyMap(),
+    val transmissions: List<Transmission> = emptyList(),
 ) {
     /** Retire ce qui pointe vers une ligne absente : la base refuserait une clé étrangère orpheline. */
     fun coherent(): Contenu {
@@ -55,6 +56,7 @@ data class Contenu(
             mouvements = mouvements.filter { it.medId in m },
             mesures = mesures.filter { it.profilId in p },
             symptomes = symptomes.filter { it.profilId in p },
+            transmissions = transmissions.filter { it.profilId in p },
             photos = photos.filterKeys { n -> Photos.nomValide(n) && meds.any { it.photo == n || it.photoDos == n } },
         )
     }
@@ -119,6 +121,10 @@ object Sauvegarde {
                 put("symptomes", liste(c.symptomes) { s ->
                     put("id", s.id); put("profilId", s.profilId); put("cle", s.cle)
                     put("intensite", s.intensite); put("note", s.note); put("le", s.le)
+                })
+                put("transmissions", liste(c.transmissions) { x ->
+                    put("id", x.id); put("profilId", x.profilId); put("texte", x.texte)
+                    put("auteur", x.auteur); put("important", x.important); put("le", x.le)
                 })
             })
             put("photos", buildJsonObject { c.photos.forEach { (n, o) -> put(n, Base64.getEncoder().encodeToString(o)) } })
@@ -196,6 +202,10 @@ object Sauvegarde {
         symptomes = t.lignes("symptomes").map { o ->
             Symptome(o.long("id"), o.long("profilId"), o.texte("cle") ?: "", o.nombre("intensite")?.toInt() ?: 2,
                 o.texte("note") ?: "", o.long("le"))
+        },
+        transmissions = t.lignes("transmissions").map { o ->
+            Transmission(o.long("id"), o.long("profilId"), o.texte("texte") ?: "", o.texte("auteur") ?: "",
+                o.texte("important") == "true", o.long("le"))
         },
     )
 

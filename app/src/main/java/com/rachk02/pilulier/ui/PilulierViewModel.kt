@@ -227,6 +227,18 @@ class PilulierViewModel(private val depot: Depot) : ViewModel() {
         dire(Message(R.string.prise_sautee))
     }
 
+    /* -------------------------------------------------------------- TOURNÉE */
+
+    /** Tous les carnets, pour la tournée de qui suit plusieurs personnes. */
+    suspend fun carnets() = depot.carnets()
+
+    fun transmissions(profilId: Long) = depot.transmissions(profilId)
+    suspend fun transmissionsDepuis(depuis: Long) = depot.transmissionsDepuis(depuis)
+    fun noterTransmission(t: com.rachk02.pilulier.donnees.Transmission) = viewModelScope.launch {
+        depot.noterTransmission(t); dire(Message(R.string.trn_notee))
+    }
+    fun supprimerTransmission(id: Long) = viewModelScope.launch { depot.supprimerTransmission(id) }
+
     fun annuler(dose: Dose) = viewModelScope.launch {
         depot.annuler(dose, stockAuto)
         dire(Message(R.string.prise_annulee))

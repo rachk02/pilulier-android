@@ -51,6 +51,8 @@ data class Reglages(
     val glycemieMmol: Boolean = false,
     /** Les seuils d'alerte des constantes, par profil : fixés par l'utilisateur, jamais d'office. */
     val seuils: Map<Long, Map<TypeMesure, Seuil>> = emptyMap(),
+    /** Le nom de qui écrit les transmissions sur ce téléphone, repris d'une fois sur l'autre. */
+    val signature: String = "",
 ) {
     companion object {
         const val PROFIL_ACTIF = "profil_actif"
@@ -68,6 +70,7 @@ data class Reglages(
         const val MODE_SIMPLE = "mode_simple"
         const val SORTIE_PROTEGEE = "sortie_protegee"
         const val GLYCEMIE_MMOL = "glycemie_mmol"
+        const val SIGNATURE = "signature"
 
         fun depuis(lignes: List<Reglage>): Reglages {
             val m = lignes.associate { it.cle to it.valeur }
@@ -89,6 +92,7 @@ data class Reglages(
                 sortieProtegee = m[SORTIE_PROTEGEE]?.toBooleanStrictOrNull() ?: d.sortieProtegee,
                 glycemieMmol = m[GLYCEMIE_MMOL]?.toBooleanStrictOrNull() ?: d.glycemieMmol,
                 seuils = seuilsDepuis(m),
+                signature = m[SIGNATURE] ?: d.signature,
             )
         }
     }
@@ -181,6 +185,11 @@ class Depot(private val base: BaseDePilulier, val photos: Photos? = null) {
 
     suspend fun noterMesure(m: Mesure) = base.mesures().inserer(m)
     suspend fun supprimerMesure(id: Long) = base.mesures().supprimer(id)
+    fun transmissions(profilId: Long) = base.transmissions().observer(profilId)
+    suspend fun transmissionsDepuis(depuis: Long) = base.transmissions().depuis(depuis)
+    suspend fun noterTransmission(t: Transmission) = base.transmissions().inserer(t)
+    suspend fun supprimerTransmission(id: Long) = base.transmissions().supprimer(id)
+
     suspend fun noterSymptome(s: Symptome) = base.symptomes().inserer(s)
     suspend fun supprimerSymptome(id: Long) = base.symptomes().supprimer(id)
 
@@ -192,7 +201,7 @@ class Depot(private val base: BaseDePilulier, val photos: Photos? = null) {
         val images = meds.flatMap { listOf(it.photo, it.photoDos) }.filter { it.isNotBlank() }.distinct()
             .mapNotNull { n -> photos?.lire(n)?.let { n to it } }.toMap()
         return Sauvegarde.exporter(Contenu(c.profils(), meds, c.plans(), c.prises(), c.mouvements(),
-            c.reglages(), c.mesures(), c.symptomes(), images))
+            c.reglages(), c.mesures(), c.symptomes(), images, c.transmissions()))
     }
 
     /**
@@ -206,6 +215,7 @@ class Depot(private val base: BaseDePilulier, val photos: Photos? = null) {
             val d = base.copie()
             d.profils(c.profils); d.medicaments(c.medicaments); d.plans(c.plans); d.prises(c.prises)
             d.mouvements(c.mouvements); d.reglages(c.reglages); d.mesures(c.mesures); d.symptomes(c.symptomes)
+            d.transmissions(c.transmissions)
         }
         c.photos.forEach { (n, o) -> photos?.ecrire(o, n) }
         menagePhotos()
@@ -221,7 +231,7 @@ class Depot(private val base: BaseDePilulier, val photos: Photos? = null) {
        partant avec leurs parents par les cascades. */
     private fun viderTables() {
         val db = base.openHelper.writableDatabase
-        for (t in listOf("prises", "mouvements_stock", "plans", "medicaments", "mesures", "symptomes", "profils", "reglages")) {
+        for (t in listOf("prises", "mouvements_stock", "plans", "medicaments", "mesures", "symptomes", "transmissions", "profils", "reglages")) {
             db.execSQL("DELETE FROM $t")
         }
     }

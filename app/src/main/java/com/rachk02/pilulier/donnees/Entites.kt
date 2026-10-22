@@ -194,6 +194,29 @@ data class Mesure(
     val le: Long = System.currentTimeMillis(),
 )
 
+/*
+ * Une transmission : ce qu'un aidant ou un soignant laisse au suivant pour une personne (« a mal dormi,
+ * tension reprise à 16 h »). Le nom de qui l'écrit est saisi à la main : un téléphone partagé ne sait
+ * pas qui le tient.
+ */
+@Entity(
+    tableName = "transmissions",
+    foreignKeys = [ForeignKey(
+        entity = Profil::class, parentColumns = ["id"], childColumns = ["profilId"],
+        onDelete = ForeignKey.CASCADE,
+    )],
+    indices = [Index("profilId")],
+)
+data class Transmission(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val profilId: Long,
+    val texte: String,
+    val auteur: String = "",
+    /** À lire en premier : une chose à ne pas manquer au passage suivant. */
+    val important: Boolean = false,
+    val le: Long = System.currentTimeMillis(),
+)
+
 /* Un ressenti noté d'une tape (safety.js, SYMPTOMS) : la clé, l'intensité de 1 à 3. */
 @Entity(
     tableName = "symptomes",

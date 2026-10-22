@@ -116,6 +116,19 @@ interface SymptomeDao {
     @Query("DELETE FROM symptomes WHERE id = :id") suspend fun supprimer(id: Long)
 }
 
+@Dao
+interface TransmissionDao {
+    @Query("SELECT * FROM transmissions WHERE profilId = :profilId ORDER BY le DESC")
+    fun observer(profilId: Long): Flow<List<Transmission>>
+
+    /** Les dernières de chaque personne, pour la tournée. */
+    @Query("SELECT * FROM transmissions WHERE le >= :depuis ORDER BY le DESC")
+    suspend fun depuis(depuis: Long): List<Transmission>
+
+    @Insert suspend fun inserer(t: Transmission): Long
+    @Query("DELETE FROM transmissions WHERE id = :id") suspend fun supprimer(id: Long)
+}
+
 /* La sauvegarde et la restauration lisent et écrivent tout le carnet, table par table. */
 @Dao
 interface CopieDao {
@@ -127,6 +140,7 @@ interface CopieDao {
     @Query("SELECT * FROM reglages") suspend fun reglages(): List<Reglage>
     @Query("SELECT * FROM mesures") suspend fun mesures(): List<Mesure>
     @Query("SELECT * FROM symptomes") suspend fun symptomes(): List<Symptome>
+    @Query("SELECT * FROM transmissions") suspend fun transmissions(): List<Transmission>
 
     @Insert suspend fun profils(l: List<Profil>)
     @Insert suspend fun medicaments(l: List<Medicament>)
@@ -136,4 +150,5 @@ interface CopieDao {
     @Insert suspend fun reglages(l: List<Reglage>)
     @Insert suspend fun mesures(l: List<Mesure>)
     @Insert suspend fun symptomes(l: List<Symptome>)
+    @Insert suspend fun transmissions(l: List<Transmission>)
 }

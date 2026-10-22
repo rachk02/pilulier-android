@@ -46,6 +46,15 @@ class SauvegardeTest {
         assertTrue(lu.photos.getValue("a.jpg").contentEquals(byteArrayOf(1, 2, 3)))
     }
 
+    @Test fun `les transmissions survivent a l'aller-retour, sauf celles d'un profil absent`() {
+        val c = Contenu(profils = listOf(Profil(id = 1, nom = "Exemple", creeLe = 5)),
+            transmissions = listOf(
+                Transmission(id = 1, profilId = 1, texte = "A bien dormi", auteur = "Aidant fictif", important = false, le = 10),
+                Transmission(id = 2, profilId = 1, texte = "Refuse le comprimé du soir", important = true, le = 20),
+                Transmission(id = 3, profilId = 9, texte = "Orpheline", le = 30)))
+        assertEquals(c.transmissions.take(2), Sauvegarde.importer(Sauvegarde.exporter(c)).transmissions)
+    }
+
     @Test fun `un nom de photo qui sort du dossier est refuse`() {
         val med = Medicament(id = 3, profilId = 1, nom = "X", photo = "../x.jpg", creeLe = 7)
         val c = Contenu(profils = listOf(Profil(id = 1, nom = "Exemple", creeLe = 5)), medicaments = listOf(med),
