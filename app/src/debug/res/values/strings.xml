@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- La version d'essai porte un autre nom : sur le téléphone, on ne la confond pas avec la vraie. -->
+    <string name="app_name">Pilulier (essai)</string>
+</resources>

@@ -12,7 +12,7 @@
     <!-- Premier lancement -->
     <string name="pl_lead">Un carnet de prises de médicaments. Il sonne à l’heure, il note ce qui a été pris, et il le dit à un proche si on le lui demande.</string>
     <string name="pl_point_sonne">Il sonne</string>
-    <string name="pl_point_sonne_detail">Avec la sonnerie de réveil du téléphone, même verrouillé, même écran éteint.</string>
+    <string name="pl_point_sonne_detail">Avec sa propre sonnerie, au volume des alarmes, même verrouillé, même écran éteint.</string>
     <string name="pl_point_local">Rien ne sort d’ici</string>
     <string name="pl_point_local_detail">Aucun compte, aucun serveur, aucune publicité. Tout reste sur ce téléphone.</string>
     <string name="pl_point_plusieurs">Pour plusieurs personnes</string>

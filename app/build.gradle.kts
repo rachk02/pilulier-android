@@ -43,6 +43,11 @@ android {
     }
 
     buildTypes {
+        /* La version d'essai s'installe à côté de la vraie, jamais à sa place : un autre identifiant,
+           donc ses propres données. Les tests sur le téléphone ne touchent pas au carnet de l'utilisateur. */
+        debug {
+            applicationIdSuffix = ".essai"
+        }
         release {
             if (signature != null) signingConfig = signingConfigs.getByName("publication")
             /* Optimisation sur toute l'application. Limitée à quelques paquets (packageScope, réglage du
