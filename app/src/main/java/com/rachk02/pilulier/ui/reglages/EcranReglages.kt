@@ -1,5 +1,6 @@
 package com.rachk02.pilulier.ui.reglages
 
+import com.rachk02.pilulier.domaine.de
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -214,7 +215,7 @@ fun EcranReglages(
                 Filet()
                 /* Le traitement dans l'agenda du téléphone : un filet de sécurité de plus, tenu par l'agenda. */
                 etat.profil?.let { p ->
-                    LigneReglage(stringResource(R.string.reg_agenda), stringResource(R.string.reg_agenda_detail, p.nom),
+                    LigneReglage(stringResource(R.string.reg_agenda), stringResource(R.string.reg_agenda_detail, de(p.nom)),
                         R.drawable.ic_onglet_mois, {
                             val a = com.rachk02.pilulier.domaine.agendaIcs(p, etat.traitement.map { it.med },
                                 { id -> etat.traitement.firstOrNull { it.med.id == id }?.plans.orEmpty() }, { contexte.getString(it.unite) })
@@ -309,7 +310,7 @@ fun EcranReglages(
     if (urgence) com.rachk02.pilulier.ui.suivi.FeuilleUrgence(etat, vm, { ouvrirProfil(etat.profil?.id) }) { urgence = false }
     if (confirmerExemples) Confirmation(
         stringResource(R.string.reg_exemples_titre),
-        etat.profil?.let { stringResource(R.string.reg_exemples_message, it.nom) } ?: stringResource(R.string.reg_exemples_message_vide),
+        etat.profil?.let { stringResource(R.string.reg_exemples_message, de(it.nom)) } ?: stringResource(R.string.reg_exemples_message_vide),
         stringResource(R.string.charger), confirmer = { vm.chargerExemples(); confirmerExemples = false },
         annuler = { confirmerExemples = false },
     )

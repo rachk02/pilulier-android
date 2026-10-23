@@ -1,5 +1,6 @@
 package com.rachk02.pilulier.ui.suivi
 
+import com.rachk02.pilulier.domaine.de
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -184,7 +185,7 @@ fun FeuilleSeuils(profil: Profil, seuils: Map<TypeMesure, Seuil>, mmol: Boolean,
             }
         }
     }
-    FeuilleConstantes(stringResource(R.string.cst_seuils_titre, profil.nom), fermer) {
+    FeuilleConstantes(stringResource(R.string.cst_seuils_titre, de(profil.nom)), fermer) {
         Text(stringResource(R.string.cst_seuils_aide), style = MaterialTheme.typography.bodyMedium)
         types.forEachIndexed { i, t ->
             if (i > 0) Filet()

@@ -1,5 +1,6 @@
 package com.rachk02.pilulier.ui.aujourdhui
 
+import com.rachk02.pilulier.domaine.de
 import com.rachk02.pilulier.ui.theme.Echelle
 import com.rachk02.pilulier.ui.theme.echelle
 import androidx.compose.foundation.layout.Arrangement
@@ -88,7 +89,7 @@ fun MenuDose(dose: Dose, vm: PilulierViewModel, fermer: () -> Unit, modifier: ()
                 )
             }
             if (m.photo.isNotBlank()) PhotoBoite(
-                vm.fichierPhoto(m.photo), stringResource(R.string.photo_boite_de, m.nom),
+                vm.fichierPhoto(m.photo), stringResource(R.string.photo_boite_de, de(m.nom)),
                 Modifier.fillMaxWidth().heightIn(max = 220.dp), ouvrir = { loupe = true },
             )
             if (dose.med.consignes.isNotBlank()) Text(dose.med.consignes, style = MaterialTheme.typography.bodyLarge)

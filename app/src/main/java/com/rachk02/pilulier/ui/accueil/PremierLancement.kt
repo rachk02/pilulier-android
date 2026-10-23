@@ -1,5 +1,6 @@
 package com.rachk02.pilulier.ui.accueil
 
+import com.rachk02.pilulier.domaine.de
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -143,7 +144,7 @@ fun PremierLancement(vm: PilulierViewModel, ouvrirFormulaire: () -> Unit) {
                 }
                 Pas.EXEMPLES -> {
                     Titre(stringResource(R.string.pl_quels_exemples))
-                    Lead(stringResource(R.string.pl_quels_exemples_lead, nom.trim()))
+                    Lead(stringResource(R.string.pl_quels_exemples_lead, de(nom)))
                     EXEMPLE_MEDICAMENTS.forEach { e ->
                         val coche = e.med.nom in choix
                         val bascule = { if (coche) choix.remove(e.med.nom) else choix.add(e.med.nom); Unit }

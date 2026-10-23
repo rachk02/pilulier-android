@@ -1,5 +1,6 @@
 package com.rachk02.pilulier.ui.reglages
 
+import com.rachk02.pilulier.domaine.de
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -256,7 +257,7 @@ fun FormulaireProfil(etat: EtatApp, profilId: Long?, vm: PilulierViewModel, ferm
     }
 
     if (confirmer) Confirmation(
-        stringResource(R.string.profil_supprimer_titre, base.nom), stringResource(R.string.profil_supprimer_message),
+        stringResource(R.string.profil_supprimer_titre, de(base.nom)), stringResource(R.string.profil_supprimer_message),
         stringResource(R.string.supprimer), danger = true,
         confirmer = { vm.supprimerProfil(base.id); confirmer = false; fermer() }, annuler = { confirmer = false },
     )

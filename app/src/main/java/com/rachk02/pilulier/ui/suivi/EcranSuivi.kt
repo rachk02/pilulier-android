@@ -1,5 +1,6 @@
 package com.rachk02.pilulier.ui.suivi
 
+import com.rachk02.pilulier.domaine.de
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -207,7 +208,7 @@ fun EcranSuivi(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues, ouv
                     val dossier = java.io.File(contexte.cacheDir, "export").apply { mkdirs() }
                     val nom = "constantes-" + profil.nom.filter { it.isLetterOrDigit() }.ifEmpty { "carnet" } + ".csv"
                     val f = java.io.File(dossier, nom).apply { writeText(texte, Charsets.UTF_8) }
-                    if (!Envois.partagerFichier(contexte, f, "text/csv", contexte.getString(R.string.cst_exporter_titre, profil.nom)))
+                    if (!Envois.partagerFichier(contexte, f, "text/csv", contexte.getString(R.string.cst_exporter_titre, de(profil.nom))))
                         vm.annoncer(com.rachk02.pilulier.ui.Message(R.string.suivi_rien_ouvert))
                 }, icone = R.drawable.ic_partager)
                 BoutonPrincipal(stringResource(R.string.suivi_relever), { feuille = Feuille.Releve }, icone = R.drawable.ic_ajouter)
@@ -363,7 +364,7 @@ fun EcranSuivi(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues, ouv
                     val qui = suspects(b.cle, meds)
                     LigneReglage(libelleSymptome(b.cle),
                         stringResource(R.string.suivi_fois, b.fois, dateCourte(jourDe(b.dernier))) +
-                            if (qui.isNotEmpty()) " · " + stringResource(R.string.suivi_peut_venir, qui.joinToString(", ") { it.med.nom }) else "",
+                            if (qui.isNotEmpty()) " · " + stringResource(R.string.suivi_peut_venir, de(qui.joinToString(", ") { it.med.nom })) else "",
                         if (b.cle in DRAPEAUX_ROUGES) R.drawable.ic_alerte else R.drawable.ic_info) {
                         Text(b.fois.toString(), style = MaterialTheme.typography.titleLarge)
                     }

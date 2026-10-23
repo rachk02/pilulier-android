@@ -6,6 +6,12 @@ import java.util.Locale
 import kotlin.math.floor
 import kotlin.math.roundToLong
 
+/** « de Paul », « d’Exemple » : « de » s’élide devant une voyelle ou un h, comme en français écrit. */
+fun de(nom: String): String {
+    val n = nom.trim()
+    return if (n.firstOrNull()?.lowercaseChar()?.let { it in "aàâäeéèêëiîïoôöuùûüyœæh" } == true) "d’$n" else "de $n"
+}
+
 /** 0,5 donne « 1/2 », 1,5 donne « 1 1/2 », 2 donne « 2 » (util.js, fmtDose). */
 fun formatDose(n: Double): String {
     val entier = floor(n).toLong()

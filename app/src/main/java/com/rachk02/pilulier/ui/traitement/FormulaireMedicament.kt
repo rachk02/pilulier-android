@@ -1,5 +1,6 @@
 package com.rachk02.pilulier.ui.traitement
 
+import com.rachk02.pilulier.domaine.de
 import com.rachk02.pilulier.ui.Bandeau
 import com.rachk02.pilulier.ui.theme.Echelle
 import com.rachk02.pilulier.ui.theme.echelle
@@ -674,7 +675,7 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
             text = echelle {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(stringResource(R.string.connue_detail,
-                        listOf(l.med.nom, l.med.dosage).filter { it.isNotBlank() }.joinToString(" ")))
+                        de(listOf(l.med.nom, l.med.dosage).filter { it.isNotBlank() }.joinToString(" "))))
                     plan?.horaires?.takeIf { it.isNotEmpty() }?.let { h ->
                         Text(stringResource(R.string.connue_horaires,
                             h.sortedBy { it.heure }.joinToString("   ") { "${it.texte} · ${formatDose(it.dose)} $unite" }),
@@ -686,7 +687,7 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
                             peremption = peremption ?: l.med.peremption, lot = lot.trim().ifBlank { l.med.lot }, gtin = gtin,
                             photo = photo.ifBlank { l.med.photo }, photoDos = photoDos.ifBlank { l.med.photoDos },
                         ), l.plans)
-                        vm.annoncer(context.getString(R.string.connue_mise_a_jour, l.med.nom))
+                        vm.annoncer(context.getString(R.string.connue_mise_a_jour, de(l.med.nom)))
                         connue = null
                         fermer()
                     }, Modifier.fillMaxWidth())

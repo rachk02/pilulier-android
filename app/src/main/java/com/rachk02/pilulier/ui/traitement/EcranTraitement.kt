@@ -1,5 +1,6 @@
 package com.rachk02.pilulier.ui.traitement
 
+import com.rachk02.pilulier.domaine.de
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -82,7 +83,7 @@ fun EcranTraitement(etat: EtatApp, padding: PaddingValues, ajouter: () -> Unit, 
             item {
                 EtatVide(
                     stringResource(R.string.aucun_medicament),
-                    stringResource(R.string.aucun_medicament_detail, etat.profil?.nom.orEmpty()),
+                    stringResource(R.string.aucun_medicament_detail, de(etat.profil?.nom.orEmpty())),
                     stringResource(R.string.ajouter_medicament), ajouter,
                 )
             }

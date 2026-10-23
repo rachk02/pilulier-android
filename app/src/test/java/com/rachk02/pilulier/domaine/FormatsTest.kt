@@ -52,4 +52,14 @@ class FormatsTest {
     @Test fun `date longue en francais`() {
         assertEquals("Dimanche 18 octobre", dateLongue(LocalDate.of(2026, 10, 18), Locale.FRENCH))
     }
+
+    @Test fun `de s'elide devant une voyelle ou un h`() {
+        assertEquals("de Paul", de("Paul"))
+        assertEquals("d’Exemple", de("Exemple"))
+        assertEquals("d’Essai", de(" Essai "))
+        assertEquals("d’Élise", de("Élise"))
+        assertEquals("d’Hélène", de("Hélène"))
+        assertEquals("d’Amoxicilline 500 mg", de("Amoxicilline 500 mg"))
+        assertEquals("de Paracétamol", de("Paracétamol"))
+    }
 }

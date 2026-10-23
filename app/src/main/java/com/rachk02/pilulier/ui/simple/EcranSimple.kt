@@ -1,5 +1,6 @@
 package com.rachk02.pilulier.ui.simple
 
+import com.rachk02.pilulier.domaine.de
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -178,7 +179,7 @@ private fun CarteDose(d: Dose, autres: Int, photo: File?) {
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val image = imageDe(photo)
             if (image != null) {
-                Image(image, stringResource(R.string.photo_boite_de, d.med.nom),
+                Image(image, stringResource(R.string.photo_boite_de, de(d.med.nom)),
                     Modifier.fillMaxWidth().heightIn(max = 200.dp).border(Planche.filet, c.outline, forme), contentScale = ContentScale.Fit)
             } else Box(Modifier.fillMaxWidth().height(76.dp).background(c.surfaceContainerHigh, forme).border(Planche.filet, c.outline, forme),
                 contentAlignment = Alignment.Center) {

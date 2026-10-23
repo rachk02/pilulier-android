@@ -1,9 +1,9 @@
 {
-  "fichier": "telechargement/pilulier-1.2.apk",
-  "version": "1.2",
+  "fichier": "telechargement/pilulier-1.2.1.apk",
+  "version": "1.2.1",
   "android": "8.0",
   "taille": "3,7 Mo",
-  "sha256": "f7856445f2fcc9d0aaaaa19a300772f41901390edc4d29fde89845930d1c3672",
+  "sha256": "e4e733d7be2f514d0fce31c572302b1d18534dc1fa08ceb8b0658694365a1abc",
   "date": "23/10/2026",
   "certificat": "bd9c23eeec01e66313c8400fdadbc9f96de3f22b932120b477be2d66d872f2f3",
   "cle_publique": "7d2d234215892e5d513fd6d81d3a107ca33256e0bfe99bbc104d05e14a06aca5",

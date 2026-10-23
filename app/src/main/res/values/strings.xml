@@ -38,7 +38,7 @@
     <string name="pl_exemples">Partir d’exemples</string>
     <string name="pl_exemples_detail">Quelques traitements fictifs déposés dans votre carnet, pour voir comment il vit. Effaçables un par un.</string>
     <string name="pl_quels_exemples">Quels exemples ?</string>
-    <string name="pl_quels_exemples_lead">Ils seront ajoutés au carnet de %1$s, avec leurs horaires. Décochez ce que vous ne voulez pas.</string>
+    <string name="pl_quels_exemples_lead">Ils seront ajoutés au carnet %1$s, avec leurs horaires. Décochez ce que vous ne voulez pas.</string>
     <string name="pl_ajouter_carnet">Ajouter au carnet</string>
     <string name="pl_fin_titre">Pour que ça sonne vraiment</string>
     <string name="pl_fin_rappels">L’application pose de vraies alarmes, comme le réveil du téléphone. Trois réglages d’Android peuvent malgré tout les faire taire.</string>
@@ -150,7 +150,7 @@
 
     <!-- Traitement -->
     <string name="aucun_medicament">Aucun médicament</string>
-    <string name="aucun_medicament_detail">Ajoutez le premier traitement de %1$s.</string>
+    <string name="aucun_medicament_detail">Ajoutez le premier traitement %1$s.</string>
     <string name="jours_restants">%1$d j de stock</string>
     <string name="stock_non_suivi">stock non suivi</string>
     <string name="si_besoin_court">si besoin</string>
@@ -331,21 +331,21 @@
     <string name="loupe_plus">Agrandir</string>
     <string name="loupe_moins">Réduire</string>
     <string name="connue_titre">Boîte déjà connue</string>
-    <string name="connue_detail">Ce code produit est celui de %1$s, déjà dans le traitement.</string>
+    <string name="connue_detail">Ce code produit est celui %1$s, déjà dans le traitement.</string>
     <string name="connue_maj">Mettre à jour sa fiche</string>
     <string name="connue_maj_detail">Pour une nouvelle boîte du même médicament : seules la péremption, le lot et les photos changent.</string>
     <string name="connue_reprendre">Tout reprendre</string>
     <string name="connue_reprendre_detail">Pour un nouveau médicament : substance, forme, dosage, consignes et horaires sont recopiés.</string>
     <string name="connue_nouveau">Repartir de zéro</string>
     <string name="connue_horaires">Horaires : %1$s</string>
-    <string name="connue_mise_a_jour">Fiche de %1$s mise à jour.</string>
+    <string name="connue_mise_a_jour">Fiche %1$s mise à jour.</string>
     <string name="connue_repris">Repris de la boîte précédente : %1$s. Vérifier la péremption de la nouvelle.</string>
     <string name="peremption_le">Péremption %1$s</string>
     <string name="peremption_perime">Périmé : ne plus utiliser, rapporter la boîte à la pharmacie.</string>
     <string name="peremption_proche_titre">Péremption proche</string>
     <string name="peremption_perime_titre">Boîte périmée</string>
     <string name="peremption_perime_conseil">Ne plus utiliser. Rapporter la boîte à la pharmacie.</string>
-    <string name="photo_boite_de">Boîte de %1$s</string>
+    <string name="photo_boite_de">Boîte %1$s</string>
     <string name="boite_lu_quantite">boîte de %1$s %2$s</string>
     <string name="repertoire_deja_saisi">Déjà saisi dans le carnet</string>
     <string name="repertoire_source">Source : base de données publique des médicaments, mise à jour du %1$s. Médicaments vendus en France ; à vérifier sur la boîte.</string>
@@ -375,14 +375,14 @@
     <string name="reg_restaurer">Restaurer</string>
     <string name="reg_restaurer_detail">Depuis une sauvegarde, y compris de l’ancien Pilulier</string>
     <string name="reg_agenda">Ajouter à l’agenda</string>
-    <string name="reg_agenda_detail">Les prises de %1$s dans l’agenda du téléphone, avec une alerte à chaque heure</string>
+    <string name="reg_agenda_detail">Les prises %1$s dans l’agenda du téléphone, avec une alerte à chaque heure</string>
     <string name="reg_agenda_vide">Aucune prise à heure fixe à mettre dans l’agenda.</string>
     <string name="reg_restaurer_titre">Restaurer cette sauvegarde ?</string>
     <string name="reg_restaurer_message">Toutes les données actuelles seront remplacées.</string>
     <string name="reg_exemples">Charger des exemples</string>
     <string name="reg_exemples_detail">Quatre traitements fictifs, pour explorer</string>
     <string name="reg_exemples_titre">Charger des exemples ?</string>
-    <string name="reg_exemples_message">Quatre médicaments entièrement fictifs seront ajoutés au carnet de %1$s, avec leurs horaires. Ils s’effacent un par un comme les autres.</string>
+    <string name="reg_exemples_message">Quatre médicaments entièrement fictifs seront ajoutés au carnet %1$s, avec leurs horaires. Ils s’effacent un par un comme les autres.</string>
     <string name="reg_exemples_message_vide">Aucun carnet n’est ouvert : un profil de démonstration sera créé avec quatre médicaments fictifs.</string>
     <string name="reg_exemples_charges">Exemples chargés.</string>
     <string name="reg_effacer">Tout effacer</string>
@@ -407,7 +407,7 @@
     <string name="profil_medecin_tel">Téléphone du médecin</string>
     <string name="profil_pharmacie">Pharmacie</string>
     <string name="profil_pharmacie_tel">Téléphone de la pharmacie</string>
-    <string name="profil_supprimer_titre">Supprimer le carnet de %1$s ?</string>
+    <string name="profil_supprimer_titre">Supprimer le carnet %1$s ?</string>
     <string name="profil_supprimer_message">Ses médicaments, son historique, ses constantes et son ressenti seront effacés de ce téléphone.</string>
 
     <string name="profil_pour_urgence">Pour la fiche d’urgence</string>
@@ -483,7 +483,7 @@
     <string name="suivi_autre_chose">Autre chose</string>
     <string name="suivi_une_tape">Une tape suffit. Les premiers boutons sont ceux qui correspondent au traitement.</string>
     <string name="suivi_fois">%1$d fois en 30 jours · dernier %2$s</string>
-    <string name="suivi_peut_venir">peut venir de %1$s</string>
+    <string name="suivi_peut_venir">peut venir %1$s</string>
     <string name="suivi_signe_urgent">Signe à ne pas laisser passer</string>
     <string name="suivi_signe_urgent_detail">Ne pas attendre demain : appeler le médecin ou se rendre aux urgences.</string>
     <string name="suivi_appeler">Appeler %1$s</string>
@@ -591,7 +591,7 @@
     <string name="cst_au_moins">au moins %1$s</string>
     <string name="cst_au_plus">au plus %1$s</string>
     <string name="cst_seuils">Seuils d’alerte</string>
-    <string name="cst_seuils_titre">Seuils d’alerte de %1$s</string>
+    <string name="cst_seuils_titre">Seuils d’alerte %1$s</string>
     <string name="cst_seuils_aide">Une valeur en dehors de ces bornes est signalée au relevé et sur l’écran du jour. Laisser vide pour ne rien surveiller.</string>
     <string name="cst_reperes">Repères adulte</string>
     <string name="cst_haute">La haute (systolique)</string>
@@ -603,7 +603,7 @@
     <string name="cst_seuils_enregistres">Seuils enregistrés.</string>
     <string name="cst_imc">IMC</string>
     <string name="cst_exporter">Exporter</string>
-    <string name="cst_exporter_titre">Constantes de %1$s</string>
+    <string name="cst_exporter_titre">Constantes %1$s</string>
     <string name="cst_imc_detail">Calculé d’après le dernier poids et la dernière taille ; classes de l’OMS pour l’adulte.</string>
     <string name="cst_maigreur">maigreur</string>
     <string name="cst_normale">corpulence normale</string>
