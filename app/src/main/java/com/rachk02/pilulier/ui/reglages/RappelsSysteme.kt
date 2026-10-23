@@ -82,10 +82,9 @@ fun LignesRappels(etat: EtatRappels) {
 
 /** La section des réglages : les trois verrous et l'essai du vrai chemin de rappel. */
 @Composable
-fun SectionRappelsSysteme(vm: PilulierViewModel) {
+fun SectionRappelsSysteme(vm: PilulierViewModel, etat: EtatRappels) {
     val c = LocalContext.current
     val portee = rememberCoroutineScope()
-    val etat = etatRappels()
     Column {
         LignesRappels(etat)
         Filet()
@@ -122,8 +121,10 @@ fun voixDeLEcran(): Pair<com.rachk02.pilulier.rappels.Voix, com.rachk02.pilulier
 
 /** La section « La voix » des réglages (settings.js). */
 @Composable
-fun SectionVoix(r: com.rachk02.pilulier.donnees.Reglages, vm: PilulierViewModel, choisirDebit: () -> Unit) {
-    val (voix, etat) = voixDeLEcran()
+fun SectionVoix(
+    r: com.rachk02.pilulier.donnees.Reglages, vm: PilulierViewModel,
+    voix: com.rachk02.pilulier.rappels.Voix, etat: com.rachk02.pilulier.rappels.Voix.Etat, choisirDebit: () -> Unit,
+) {
     val exemple = stringResource(R.string.voix_exemple_texte)
     Column {
         LigneReglage(stringResource(R.string.voix_annoncer), stringResource(R.string.voix_annoncer_detail), R.drawable.ic_haut_parleur,

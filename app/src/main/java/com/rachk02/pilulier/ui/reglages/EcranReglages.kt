@@ -86,6 +86,19 @@ fun EcranReglages(
     var aRestaurer by remember { mutableStateOf<String?>(null) }
     var conversion by remember { mutableStateOf<Conversion?>(null) }
     var sonnerie by remember { mutableStateOf(false) }
+    /*
+     * Ce qui coûte est pris une fois pour tout l'écran, pas dans les sections : la liste défile, chaque
+     * section quitte puis retrouve l'écran, et y refaire ces appels figeait le défilement. La voix surtout :
+     * ouvrir le moteur de synthèse se fait sur le fil de l'interface, à chaque retour de la section.
+     */
+    val (voix, etatVoix) = voixDeLEcran()
+    val rappels = etatRappels()
+    val majRepertoire by produceState<String?>(null) {
+        value = (contexte.applicationContext as com.rachk02.pilulier.PilulierApplication).majRepertoire()
+    }
+    val version = remember {
+        runCatching { contexte.packageManager.getPackageInfo(contexte.packageName, 0).versionName }.getOrNull() ?: "-"
+    }
 
     val ecrire = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -139,8 +152,8 @@ fun EcranReglages(
             }
         }
         item { com.rachk02.pilulier.verrou.SectionVerrou(vm) }
-        item { Section(stringResource(R.string.reg_rappels_systeme)) { SectionRappelsSysteme(vm) } }
-        item { Section(stringResource(R.string.voix_titre)) { SectionVoix(r, vm) { choix = Choix.DEBIT } } }
+        item { Section(stringResource(R.string.reg_rappels_systeme)) { SectionRappelsSysteme(vm, rappels) } }
+        item { Section(stringResource(R.string.voix_titre)) { SectionVoix(r, vm, voix, etatVoix) { choix = Choix.DEBIT } } }
         item { SectionProche(r, vm, allerAuSuivi) }
         item {
             Section(stringResource(R.string.reg_traitement)) {
@@ -238,16 +251,10 @@ fun EcranReglages(
             }
         }
         item {
-            val version = remember {
-                runCatching { contexte.packageManager.getPackageInfo(contexte.packageName, 0).versionName }.getOrNull() ?: "-"
-            }
             Section(stringResource(R.string.reg_a_propos)) {
                 LigneReglage(stringResource(R.string.reg_confidentialite), stringResource(R.string.reg_confidentialite_detail), R.drawable.ic_bouclier)
                 Filet()
                 /* La source et sa date, que les conditions de réutilisation de la base demandent de citer. */
-                val majRepertoire by produceState<String?>(null) {
-                    value = (contexte.applicationContext as com.rachk02.pilulier.PilulierApplication).majRepertoire()
-                }
                 majRepertoire?.let {
                     LigneReglage(stringResource(R.string.reg_repertoire), stringResource(R.string.reg_repertoire_detail, it), R.drawable.ic_boite)
                     Filet()
