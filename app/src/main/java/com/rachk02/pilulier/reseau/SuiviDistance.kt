@@ -94,7 +94,11 @@ object SuiviDistance {
                 Liaison.sceller(clair, Liaison.cles(lien.code))
             } ?: return "Le carnet partagé n’existe plus sur ce téléphone."
             val r = Reseau.appeler("${lien.relais}?id=${cles(lien).id}", "PUT", corps)
-            if (r.code == 200) null else "Le relais a répondu ${r.code}."
+            when (r.code) {
+                200 -> null
+                404 -> "Le relais n’est pas en service à cette adresse."
+                else -> "Le relais a répondu ${r.code}."
+            }
         } catch (e: Exception) {
             "Pas de réseau pour l’instant : le compte rendu partira au prochain essai."
         }

@@ -14,7 +14,7 @@
     <string name="pl_point_sonne">Il sonne</string>
     <string name="pl_point_sonne_detail">Avec sa propre sonnerie, au volume des alarmes, même verrouillé, même écran éteint.</string>
     <string name="pl_point_local">Rien ne sort d’ici</string>
-    <string name="pl_point_local_detail">Aucun compte, aucun serveur, aucune publicité. Tout reste sur ce téléphone.</string>
+    <string name="pl_point_local_detail">Aucun compte, aucune publicité. Le carnet reste sur ce téléphone ; seul le suivi à distance, si vous le choisissez, envoie un compte rendu chiffré.</string>
     <string name="pl_point_plusieurs">Pour plusieurs personnes</string>
     <string name="pl_point_plusieurs_detail">Un profil chacun, avec son traitement et ses horaires.</string>
     <string name="pl_passer">Passer</string>
@@ -29,7 +29,7 @@
     <string name="pl_pour_proche_detail">Je m’occupe du traitement de quelqu’un : un parent, un conjoint.</string>
     <string name="pl_qui_proche">De qui s’agit-il ?</string>
     <string name="pl_qui_moi">Comment vous appelez-vous ?</string>
-    <string name="pl_prenom_lead">Le prénom suffit. Il n’est écrit nulle part ailleurs que sur ce téléphone.</string>
+    <string name="pl_prenom_lead">Le prénom suffit. Il reste sur ce téléphone, et ne part, chiffré, que si vous partagez le suivi avec un proche.</string>
     <string name="pl_prenom">Prénom</string>
     <string name="pl_par_ou">Par où commencer ?</string>
     <string name="pl_par_ou_lead">Deux façons, et aucune n’est définitive.</string>
@@ -413,7 +413,7 @@
     <string name="reg_lecture_echec">Lecture du fichier impossible.</string>
     <string name="reg_a_propos">À propos</string>
     <string name="reg_confidentialite">Confidentialité</string>
-    <string name="reg_confidentialite_detail">Tout reste sur ce téléphone. Aucun compte, aucun serveur, aucune sauvegarde dans le nuage.</string>
+    <string name="reg_confidentialite_detail">Le carnet reste sur ce téléphone. Aucun compte, aucune sauvegarde dans le nuage. Le suivi à distance, s’il est activé, envoie un compte rendu chiffré que le relais ne peut pas lire.</string>
     <string name="sd_section">Suivi à distance</string>
     <string name="sd_partager">Partager le suivi de %1$s</string>
     <string name="sd_partager_detail">Un proche voit sur son téléphone les prises du jour, la semaine et les alertes, chiffrées avant de partir</string>

@@ -15,7 +15,11 @@ import org.junit.runner.RunWith
 class VerrouAppareilTest {
     private val verrou = Verrou(InstrumentationRegistry.getInstrumentation().targetContext)
 
-    @After fun effacer() = verrou.retirer()
+    /* retirer() écrit en arrière-plan ; le processus d'essai s'arrête parfois avant : on attend l'écriture. */
+    @After fun effacer() {
+        verrou.retirer()
+        InstrumentationRegistry.getInstrumentation().targetContext.getSharedPreferences("verrou", 0).edit().clear().commit()
+    }
 
     @Test fun leBonCodeOuvreEtLesErreursImposentUneAttente() = runBlocking {
         verrou.definir("482916")
