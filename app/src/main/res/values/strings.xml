@@ -205,6 +205,9 @@
 
     <!-- Réglages -->
     <string name="onglet_suivi">Suivi</string>
+    <string name="onglet_proches">Proches</string>
+    <string name="titre_proches">Proches suivis</string>
+    <string name="sd_reglages_lien">Détails et liaison</string>
     <string name="onglet_reglages">Régl.</string>
     <string name="titre_reglages">Réglages</string>
     <string name="reg_apparence">Apparence</string>

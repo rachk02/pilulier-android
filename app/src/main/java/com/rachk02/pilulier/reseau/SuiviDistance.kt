@@ -45,6 +45,9 @@ object SuiviDistance {
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    /** Change à chaque modification des liaisons ou à chaque compte rendu reçu : l'écran s'y relit. */
+    val changements = kotlinx.coroutines.flow.MutableStateFlow(0)
+
     fun liens(c: Context): List<Lien> = runCatching {
         Json.parseToJsonElement(prefs(c).getString(LIENS, "[]")!!).jsonArray.map { e ->
             val o = e.jsonObject
@@ -62,6 +65,7 @@ object SuiviDistance {
             })
         }
         prefs(c).edit().putString(LIENS, a.toString()).commit()
+        changements.value++
     }
 
     private fun remplacer(c: Context, ancien: Lien, nouveau: Lien?) {

@@ -358,8 +358,11 @@ fun metaDose(d: Dose): String {
 fun LigneDose(d: Dose, surCase: () -> Unit, surLigne: () -> Unit) {
     val c = MaterialTheme.colorScheme
     val repere = LocalCouleursStatut.current.repere
-    val pris = d.statut == Statut.PRIS
-    val retard = d.statut == Statut.EN_RETARD
+    /* La case répond au doigt tout de suite : l'enregistrement et le calcul de l'écran prennent un moment,
+       et une case qui ne bouge pas fait toucher deux fois. Dès que la base répond, c'est elle qui fait foi. */
+    var touche by remember(d.statut, d.prise?.priseA) { mutableStateOf<Boolean?>(null) }
+    val pris = touche ?: (d.statut == Statut.PRIS)
+    val retard = d.statut == Statut.EN_RETARD && !pris
     var m = Modifier.fillMaxWidth().height(IntrinsicSize.Min)
     if (retard) m = m.background(c.error.copy(alpha = 0.16f)).border(Planche.filet, c.error)
     Row(m.clickable(onClick = surLigne).heightIn(min = 84.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -384,7 +387,7 @@ fun LigneDose(d: Dose, surCase: () -> Unit, surLigne: () -> Unit) {
         CaseACocher(
             coche = pris,
             description = stringResource(if (pris) R.string.annuler_prise else R.string.marquer_pris) + ", " + d.med.nom,
-            onClick = surCase, enRetard = retard,
+            onClick = { touche = !pris; surCase() }, enRetard = retard,
         )
         Spacer(Modifier.width(14.dp))
     }

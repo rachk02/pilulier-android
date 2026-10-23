@@ -21,6 +21,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +48,9 @@ import com.rachk02.pilulier.ui.traitement.FormulaireMedicament
 
 /* Le formulaire s'ouvre par-dessus les onglets ; nouveau = id 0. */
 private const val NOUVEAU = 0L
+
+/** L'onglet des proches suivis à distance ; présent seulement quand ce téléphone suit quelqu'un. */
+const val ONGLET_PROCHES = 5
 
 @Composable
 fun PilulierApp(vm: PilulierViewModel) {
@@ -109,22 +113,36 @@ fun PilulierApp(vm: PilulierViewModel) {
         return
     }
 
-    val onglets = listOf(
-        Onglet(R.drawable.ic_onglet_jour, stringResource(R.string.onglet_jour)),
-        Onglet(R.drawable.ic_onglet_mois, stringResource(R.string.onglet_mois)),
-        Onglet(R.drawable.ic_comprime, stringResource(R.string.onglet_medic)),
-        Onglet(R.drawable.ic_onglet_suivi, stringResource(R.string.onglet_suivi)),
-        Onglet(R.drawable.ic_onglet_reglages, stringResource(R.string.onglet_reglages)),
+    /* L'onglet « Proches » n'apparaît que si ce téléphone suit quelqu'un. Les numéros d'onglet restent fixes
+       (4 pour les réglages, 5 pour les proches) : seule leur place dans la barre change. */
+    val contexteApp = androidx.compose.ui.platform.LocalContext.current
+    val versionLiens by com.rachk02.pilulier.reseau.SuiviDistance.changements.collectAsState()
+    val suitQuelquun = remember(versionLiens) {
+        com.rachk02.pilulier.reseau.SuiviDistance.liens(contexteApp).any { it.role == com.rachk02.pilulier.reseau.SuiviDistance.Role.SUIT }
+    }
+    if (!suitQuelquun && onglet == ONGLET_PROCHES) onglet = 0
+    /* Le téléphone d'un proche n'a souvent aucun carnet à lui : il s'ouvre alors sur ceux qu'il suit. */
+    LaunchedEffect(suitQuelquun, e.profil == null) { if (suitQuelquun && e.profil == null && onglet == 0) onglet = ONGLET_PROCHES }
+    val tous = mapOf(
+        0 to Onglet(R.drawable.ic_onglet_jour, stringResource(R.string.onglet_jour)),
+        1 to Onglet(R.drawable.ic_onglet_mois, stringResource(R.string.onglet_mois)),
+        2 to Onglet(R.drawable.ic_comprime, stringResource(R.string.onglet_medic)),
+        3 to Onglet(R.drawable.ic_onglet_suivi, stringResource(R.string.onglet_suivi)),
+        ONGLET_PROCHES to Onglet(R.drawable.ic_personnes, stringResource(R.string.onglet_proches)),
+        4 to Onglet(R.drawable.ic_onglet_reglages, stringResource(R.string.onglet_reglages)),
     )
-    val titres = listOf(stringResource(R.string.onglet_aujourdhui), stringResource(R.string.titre_calendrier),
-        stringResource(R.string.onglet_traitement), stringResource(R.string.onglet_suivi), stringResource(R.string.titre_reglages))
+    val ordre = listOf(0, 1, 2, 3) + (if (suitQuelquun) listOf(ONGLET_PROCHES) else emptyList()) + 4
+    val onglets = ordre.map { tous.getValue(it) }
+    val titres = mapOf(0 to stringResource(R.string.onglet_aujourdhui), 1 to stringResource(R.string.titre_calendrier),
+        2 to stringResource(R.string.onglet_traitement), 3 to stringResource(R.string.onglet_suivi), 4 to stringResource(R.string.titre_reglages),
+        ONGLET_PROCHES to stringResource(R.string.titre_proches))
 
     Scaffold(
         topBar = {
             /* Avec plusieurs carnets, le nom de celui qui est ouvert reste sous les yeux : cocher la prise
                de la mauvaise personne est l'erreur à ne pas permettre. */
             /* Le portrait EST le profil (app.js) : il mène aux profils. */
-            BarreHaut(titres[onglet], e.profil?.nom?.takeIf { e.profils.size > 1 }, debut = e.profil?.let { p -> {
+            BarreHaut(titres.getValue(onglet), e.profil?.nom?.takeIf { e.profils.size > 1 }, debut = e.profil?.let { p -> {
                 Portrait(p, 44.dp, Modifier.clickable(onClickLabel = stringResource(R.string.reg_profils)) { onglet = 4 })
             } }) {
                 /* Qui suit plusieurs personnes voit d'un coup d'oeil ce qui reste à donner à chacune. */
@@ -146,11 +164,11 @@ fun PilulierApp(vm: PilulierViewModel) {
                     contentColor = MaterialTheme.colorScheme.surface)
             }
         },
-        bottomBar = { BarreOnglets(onglets, onglet) { onglet = it } },
+        bottomBar = { BarreOnglets(onglets, ordre.indexOf(onglet)) { onglet = ordre[it] } },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         /* Sans carnet, les réglages restent ouverts : c'est par eux qu'on restaure une sauvegarde. */
-        if (e.profil == null && onglet != 4) {
+        if (e.profil == null && onglet != 4 && onglet != ONGLET_PROCHES) {
             Box(Modifier.padding(padding)) {
                 EtatVide(
                     stringResource(R.string.aucun_profil), stringResource(R.string.aucun_profil_detail),
@@ -169,6 +187,7 @@ fun PilulierApp(vm: PilulierViewModel) {
             1 -> EcranCalendrier(e, vm, padding, voirLeJour = { onglet = 0 })
             2 -> EcranTraitement(e, padding, ajouter = { edition = NOUVEAU }, modifier = { edition = it })
             3 -> EcranSuivi(e, vm, padding, ouvrirProfil = { profilEdite = e.profil?.id })
+            ONGLET_PROCHES -> com.rachk02.pilulier.ui.distance.EcranProches(vm, padding)
             else -> EcranReglages(e, vm, padding, ouvrirProfil = { profilEdite = it ?: NOUVEAU }, allerAuSuivi = { onglet = 3 })
         }
     }

@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -267,6 +268,56 @@ private fun FeuilleSuivre(vm: PilulierViewModel, fermer: () -> Unit) {
         BoutonPrincipal(stringResource(if (occupe) R.string.sd_lecture else R.string.sd_suivre_bouton), ::essayer,
             Modifier.fillMaxWidth(), enabled = Liaison.valide(code) && !occupe)
     }
+}
+
+/* ------------------------------------------------------- L'ONGLET PROCHES */
+
+/**
+ * L'onglet « Proches », présent dès que ce téléphone suit quelqu'un : le dernier compte rendu de chaque
+ * proche, relu à l'ouverture, sans passer par les réglages.
+ */
+@Composable
+fun EcranProches(vm: PilulierViewModel, padding: androidx.compose.foundation.layout.PaddingValues) {
+    val c = LocalContext.current
+    val version by SuiviDistance.changements.collectAsState()
+    val suivis = remember(version) { SuiviDistance.liens(c).filter { it.role == SuiviDistance.Role.SUIT } }
+    var occupe by remember { mutableStateOf(false) }
+    var ouvert by remember { mutableStateOf<SuiviDistance.Lien?>(null) }
+    var ajouter by remember { mutableStateOf(false) }
+    val portee = rememberCoroutineScope()
+    fun actualiser() {
+        occupe = true
+        portee.launch {
+            for (l in SuiviDistance.liens(c).filter { it.role == SuiviDistance.Role.SUIT }) SuiviDistance.recevoir(c, l)
+            occupe = false
+        }
+    }
+    LaunchedEffect(Unit) { actualiser() }
+    androidx.compose.foundation.lazy.LazyColumn(
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = Planche.marge, end = Planche.marge,
+            top = padding.calculateTopPadding() + Planche.marge, bottom = padding.calculateBottomPadding() + 32.dp),
+        verticalArrangement = Arrangement.spacedBy(Planche.espace),
+    ) {
+        for (l in suivis) item(key = l.code) {
+            val r = remember(version) { SuiviDistance.dernierRecu(c, l) }
+            Column(Modifier.fillMaxWidth().cadre().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(l.nom.ifEmpty { stringResource(R.string.sd_proche) }, style = MaterialTheme.typography.titleLarge)
+                if (r == null) Text(stringResource(R.string.sd_rien_recu), style = MaterialTheme.typography.bodyMedium)
+                else CompteRenduRecu(r)
+                Text(etatDuLien(l), style = MaterialTheme.typography.bodySmall, color = LocalCouleursStatut.current.repere)
+                BoutonSecondaire(stringResource(R.string.sd_reglages_lien), { ouvert = l }, Modifier.fillMaxWidth())
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                BoutonSecondaire(stringResource(if (occupe) R.string.sd_lecture else R.string.sd_actualiser), ::actualiser,
+                    Modifier.weight(1f), enabled = !occupe, icone = R.drawable.ic_rafraichir)
+                BoutonSecondaire(stringResource(R.string.sd_suivre), { ajouter = true }, Modifier.weight(1f), icone = R.drawable.ic_ajouter)
+            }
+        }
+    }
+    ouvert?.let { FeuilleProche(it, vm) { ouvert = null } }
+    if (ajouter) FeuilleSuivre(vm) { ajouter = false }
 }
 
 /* ------------------------------------------------- LE COMPTE RENDU REÇU */
