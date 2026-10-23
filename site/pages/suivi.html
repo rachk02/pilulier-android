@@ -1,0 +1,74 @@
+<!--
+titre: Le suivi · Pilulier
+description: Lire l’onglet Suivi : l’observance jour par jour, la répartition des prises, la ponctualité, la fiabilité de chaque médicament, le ressenti, le stock à racheter, le bulletin pour un proche et le rapport pour le médecin.
+rubrique: guides
+ordre: 6
+sommaire: Le suivi
+-->
+<p class="micro">Guide 6</p>
+<h1>Le suivi</h1>
+<p>L’onglet Suivi dit comment le traitement est réellement pris, sur la période choisie : 7, 14, 30 ou 90 jours (les boutons sous les graphiques). Chaque graphique porte sa légende dessinée : on lit ce qu’une matière veut dire sans chercher ailleurs.</p>
+
+<figure class="telephone"><picture><source srcset="captures/suivi-sombre.png" media="(prefers-color-scheme: dark)"><img src="captures/suivi-clair.png" width="540" height="1160" loading="lazy" alt="L’onglet Suivi : l’observance en gélules, une par jour, puis l’anneau de répartition avec ses trois comptes."></picture></figure>
+
+<h2 id="jugee">Ce qui compte comme une prise jugée</h2>
+<p>Une prise n’est jugée qu’une fois sa fenêtre de rappel passée (90 minutes par défaut, Réglages, Rappels). Avant, elle ne compte ni pour ni contre. Ensuite, elle est <strong>validée</strong>, <strong>sautée</strong> (« Sauter cette prise ») ou <strong>oubliée</strong> (rien n’a été répondu).</p>
+<p>Le pourcentage est la part des prises validées parmi les prises jugées. Une prise sautée le fait donc baisser comme une prise oubliée : la sauter dit seulement qu’elle n’a pas été oubliée.</p>
+
+<h2 id="observance">L’observance</h2>
+<p>Le chiffre en grand est le pourcentage de la période. Tant que rien n’est encore jugé, c’est le nombre de prises prévues qui s’affiche à la place.</p>
+<p>Dessous, <strong>une gélule par jour</strong>, la plus ancienne à gauche, aujourd’hui à droite ; les deux dates sont écrites aux bouts.</p>
+<div class="tableau"><table>
+  <thead><tr><th>Ce qu’on voit</th><th>Ce que ça veut dire</th></tr></thead>
+  <tbody>
+    <tr><td>La gélule se remplit de hachures</td><td>La part prise ce jour-là : à moitié hachurée, la moitié des prises jugées a été validée ; toute hachurée, toutes</td></tr>
+    <tr><td>Le contour seul, au trait foncé</td><td>Des prises étaient prévues et jugées, aucune n’a été validée</td></tr>
+    <tr><td>Le contour très léger</td><td>Rien de prévu ce jour-là, ou rien d’encore jugé</td></tr>
+  </tbody>
+</table></div>
+<p>En pied, le nombre de prises oubliées sur la période.</p>
+
+<h2 id="repartition">La répartition</h2>
+<p>Un anneau partagé entre les prises <strong>validées</strong> (plein), <strong>oubliées</strong> (hachuré) et <strong>sautées</strong> (vide). Chaque compte à droite porte le petit carré de sa matière : c’est la légende de l’anneau. Les parts sont séparées par une fente plutôt que par des couleurs, pour se lire aussi en noir et blanc, à l’écran comme imprimées. L’anneau reste affiché même vide : un cadran qui disparaît ne dit pas si la mesure manque.</p>
+
+<h2 id="ponctualite">La ponctualité</h2>
+<p>Deux carnets peuvent afficher 100 % sans se ressembler : l’un prend à l’heure, l’autre trois heures après. La ponctualité apparaît dès trois prises validées.</p>
+<ul>
+  <li>Chaque point est une prise validée : à l’horizontale l’heure prévue (de 6 h à 24 h), à la verticale l’écart en minutes, en avance en dessous de 0, en retard au-dessus.</li>
+  <li>La bande hachurée est « à l’heure » : à un quart d’heure près.</li>
+  <li>Le point plein est la dernière prise. Plusieurs prises confondues ne font qu’un point, avec leur nombre écrit à côté (« ×3 »).</li>
+  <li>Le chiffre en grand est l’écart médian : la moitié des prises est plus en avance, l’autre plus en retard.</li>
+  <li>Une prise notée plus de douze heures après l’heure prévue n’y figure pas : c’est une saisie après coup, pas un retard, et elle écraserait l’échelle.</li>
+</ul>
+
+<h2 id="par-medicament">Par médicament</h2>
+<p>La fiabilité de chaque médicament sur la période, le moins bien suivi en premier : le nombre de prises validées sur les prises jugées, une jauge et le pourcentage. La jauge est verte à partir de 90 %, ambre à partir de 70 %, rouge en dessous.</p>
+
+<h2 id="constantes">Les constantes et les transmissions</h2>
+<p>La section Constantes de l’onglet (relevés, seuils, courbes, export) a son guide : <a href="constantes.html">Les constantes</a>. Les courbes y portent la valeur de leurs repères, et une légende distingue le trait des relevés du pointillé des seuils fixés. Les transmissions entre aidants sont décrites dans <a href="aidants.html#transmissions">Aidants et soignants</a>.</p>
+
+<h2 id="ressenti">Le ressenti</h2>
+<p>Pour noter d’une tape ce qui ne va pas. Les premiers boutons sont ceux qui correspondent au traitement en cours (par exemple les vertiges avec certains médicaments de la tension), complétés par des ressentis courants ; « Autre chose » ouvre la liste entière.</p>
+<ul>
+  <li>Chaque ressenti se note avec son intensité (léger, gênant, fort) et une note libre.</li>
+  <li>Quand un médicament du carnet peut expliquer ce ressenti, la fiche le dit (« Peut venir du traitement », avec la famille du médicament) et ajoute : « À signaler au médecin. Ne jamais arrêter un médicament de soi-même. »</li>
+  <li>Trois signes portent une alerte quel que soit le traitement : gonflement du visage, selles noires, malaise avec sueurs et tremblements. La fiche dit alors de ne pas attendre le lendemain : appeler le médecin ou se rendre aux urgences, avec un bouton d’appel si le numéro du médecin est noté dans le profil.</li>
+  <li>La liste dessous rappelle ce qui a été noté sur 30 jours, combien de fois, le dernier jour, et les médicaments du carnet qui peuvent l’expliquer.</li>
+  <li>« Historique » montre tous les ressentis notés.</li>
+</ul>
+<div class="encadre">
+  <p>Le lien entre un ressenti et un médicament est une piste à montrer au médecin ou au pharmacien, pas un diagnostic.</p>
+</div>
+
+<h2 id="stock">Stock et renouvellement</h2>
+<p>Pour chaque médicament dont le stock est connu : ce qui reste, la consommation par jour d’après les horaires, et le nombre de jours restants. Le plus urgent vient en premier ; à sept jours ou moins, la ligne porte une alerte.</p>
+<p>« Liste » prépare la liste pour la pharmacie : choisir la durée à couvrir (15, 30, 60 ou 90 jours), et l’application compte les boîtes à racheter, avec le total estimé si le prix des boîtes est noté. La liste se partage comme un message ; si le numéro de la pharmacie est noté dans le profil, un bouton l’appelle.</p>
+
+<h2 id="nouvelles">Donner des nouvelles</h2>
+<p>Un bulletin du jour ou de la semaine, clair et prêt à partir, pour le proche réglé dans Réglages, « Le proche qui suit ». Rien ne quitte le téléphone sans ce geste. Voir <a href="aidants.html">Aidants et soignants</a>.</p>
+
+<h2 id="medecin">Pour le médecin et les secours</h2>
+<ul>
+  <li><strong>Rapport pour le médecin</strong> : une page imprimable avec le traitement, l’observance et les constantes. « Enregistrer en PDF » dans la fenêtre d’impression en fait un fichier à envoyer.</li>
+  <li><strong>Fiche d’urgence</strong> : la carte de poche avec son QR code, aussi dans Réglages, Urgence.</li>
+</ul>
