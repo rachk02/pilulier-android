@@ -149,6 +149,7 @@ object Sauvegarde {
             when (racine.nombre("format")?.toInt()) {
                 2 -> lireFormat2(racine.objet("tables")).copy(photos = photosDe(racine.objet("photos")))
                 1, null -> lireAncien(racine.objet("data"))
+                Chiffrement.FORMAT -> throw SauvegardeIllisible("Cette sauvegarde est chiffrée : il faut son mot de passe.")
                 else -> throw SauvegardeIllisible("Cette sauvegarde vient d’une version plus récente de Pilulier.")
             }.coherent()
         } catch (e: SauvegardeIllisible) {

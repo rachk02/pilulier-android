@@ -44,3 +44,11 @@ fun attenteApres(echecs: Int): Long = when {
 
 /** Après combien de temps hors de l'application elle se reverrouille : le temps d'un appel ou d'une photo. */
 const val GRACE_MS = 30_000L
+
+/*
+ * Le temps de grâce quand c'est l'application elle-même qui a ouvert un écran du système et qu'on y
+ * revient : choisir où enregistrer une sauvegarde, photographier une boîte, imprimer, accorder une
+ * autorisation. Ces écrans prennent souvent plus de trente secondes, et redemander le code au retour
+ * n'apprend rien : le téléphone n'a pas changé de main entre-temps.
+ */
+const val GRACE_ACCOMPAGNEE_MS = 5 * 60_000L

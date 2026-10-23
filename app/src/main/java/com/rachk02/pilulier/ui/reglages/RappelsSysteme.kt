@@ -52,7 +52,7 @@ fun demandeNotifications(): () -> Unit {
         if (!accorde) Rappels.ouvrirReglageNotifications(c)
     }
     return {
-        if (Build.VERSION.SDK_INT >= 33) lanceur.launch(Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT >= 33) { com.rachk02.pilulier.verrou.Verrou.accompagner(c); lanceur.launch(Manifest.permission.POST_NOTIFICATIONS) }
         else Rappels.ouvrirReglageNotifications(c)
     }
 }

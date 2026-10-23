@@ -143,7 +143,7 @@ fun FormulaireProfil(etat: EtatApp, profilId: Long?, vm: PilulierViewModel, ferm
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Portrait(apercu, 104.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BoutonSecondaire(stringResource(R.string.portrait_photo), { choisirPhoto.launch("image/*") }, icone = R.drawable.ic_appareil)
+                    BoutonSecondaire(stringResource(R.string.portrait_photo), { com.rachk02.pilulier.verrou.Verrou.accompagner(contexte); choisirPhoto.launch("image/*") }, icone = R.drawable.ic_appareil)
                     BoutonSecondaire(stringResource(R.string.portrait_initiales), { avatarType = "initials" }, icone = R.drawable.ic_texte)
                 }
             }

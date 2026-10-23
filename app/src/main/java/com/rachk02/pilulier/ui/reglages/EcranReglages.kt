@@ -35,6 +35,7 @@ import com.rachk02.pilulier.domaine.CONSIGNES_GENERALES
 import com.rachk02.pilulier.domaine.DEVISES
 import com.rachk02.pilulier.domaine.devise
 import com.rachk02.pilulier.domaine.taux
+import com.rachk02.pilulier.donnees.Chiffrement
 import com.rachk02.pilulier.donnees.ChoixTheme
 import com.rachk02.pilulier.donnees.Reglages
 import com.rachk02.pilulier.donnees.TailleTexte
@@ -84,6 +85,15 @@ fun EcranReglages(
     var confirmerExemples by remember { mutableStateOf(false) }
     var confirmerEffacer by remember { mutableStateOf(false) }
     var aRestaurer by remember { mutableStateOf<String?>(null) }
+    var aDechiffrer by remember { mutableStateOf<String?>(null) }
+    var sauvegarde by remember { mutableStateOf(false) }
+    /*
+     * Le mot de passe attend en mémoire le temps de choisir où enregistrer ; il n'est jamais gardé ailleurs.
+     * Le mode, lui, survit à une reconstruction de l'écran : s'il dit « chiffrée » et que le mot de passe a
+     * disparu entre-temps, on refuse plutôt que d'enregistrer en clair sans le dire.
+     */
+    var mdpEnAttente by remember { mutableStateOf<CharArray?>(null) }
+    var modeSauvegarde by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var conversion by remember { mutableStateOf<Conversion?>(null) }
     var sonnerie by remember { mutableStateOf(false) }
     /*
@@ -101,15 +111,25 @@ fun EcranReglages(
     }
 
     val ecrire = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+        val mdp = mdpEnAttente
+        val chiffree = modeSauvegarde == "chiffree"
+        mdpEnAttente = null; modeSauvegarde = ""
+        if (uri == null) { mdp?.fill('\u0000'); return@rememberLauncherForActivityResult }
+        if (chiffree && mdp == null) { vm.annoncer(Message(R.string.sv_recommencer)); return@rememberLauncherForActivityResult }
         portee.launch {
             val ok = runCatching {
-                val texte = vm.exporter()
+                val clair = vm.exporter()
+                val texte = if (mdp != null) withContext(Dispatchers.Default) { Chiffrement.chiffrer(clair, mdp) } else clair
                 withContext(Dispatchers.IO) {
                     contexte.contentResolver.openOutputStream(uri)?.use { it.write(texte.toByteArray()) } ?: error("flux")
                 }
             }.isSuccess
-            vm.annoncer(Message(if (ok) R.string.reg_sauvegarde_ok else R.string.reg_sauvegarde_echec))
+            mdp?.fill('\u0000')
+            vm.annoncer(Message(when {
+                !ok -> R.string.reg_sauvegarde_echec
+                mdp != null -> R.string.sv_ok
+                else -> R.string.reg_sauvegarde_ok
+            }))
         }
     }
     val lire = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -118,7 +138,11 @@ fun EcranReglages(
             val texte = runCatching {
                 withContext(Dispatchers.IO) { contexte.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() } }
             }.getOrNull()
-            if (texte == null) vm.annoncer(Message(R.string.reg_lecture_echec)) else aRestaurer = texte
+            when {
+                texte == null -> vm.annoncer(Message(R.string.reg_lecture_echec))
+                Chiffrement.estChiffree(texte) -> aDechiffrer = texte
+                else -> aRestaurer = texte
+            }
         }
     }
 
@@ -221,10 +245,10 @@ fun EcranReglages(
         item {
             Section(stringResource(R.string.reg_donnees)) {
                 LigneReglage(stringResource(R.string.reg_sauvegarder), stringResource(R.string.reg_sauvegarder_detail),
-                    R.drawable.ic_telecharger, { ecrire.launch("pilulier-sauvegarde-${LocalDate.now()}.json") })
+                    R.drawable.ic_telecharger, { sauvegarde = true })
                 Filet()
                 LigneReglage(stringResource(R.string.reg_restaurer), stringResource(R.string.reg_restaurer_detail),
-                    R.drawable.ic_televerser, { lire.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) })
+                    R.drawable.ic_televerser, { com.rachk02.pilulier.verrou.Verrou.accompagner(contexte); lire.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) })
                 Filet()
                 /* Le traitement dans l'agenda du téléphone : un filet de sécurité de plus, tenu par l'agenda. */
                 etat.profil?.let { p ->
@@ -326,6 +350,29 @@ fun EcranReglages(
         stringResource(R.string.reg_effacer), danger = true,
         confirmer = { vm.toutEffacer(); confirmerEffacer = false }, annuler = { confirmerEffacer = false },
     )
+    if (sauvegarde) FeuilleSauvegarde(
+        fermer = { sauvegarde = false },
+        chiffrer = { mdp ->
+            mdpEnAttente = mdp; modeSauvegarde = "chiffree"; sauvegarde = false
+            com.rachk02.pilulier.verrou.Verrou.accompagner(contexte); ecrire.launch("pilulier-sauvegarde-${LocalDate.now()}.json")
+        },
+        enClair = {
+            mdpEnAttente = null; modeSauvegarde = "clair"; sauvegarde = false
+            com.rachk02.pilulier.verrou.Verrou.accompagner(contexte); ecrire.launch("pilulier-sauvegarde-${LocalDate.now()}.json")
+        },
+    )
+    aDechiffrer?.let { texte ->
+        FeuilleMotDePasse(fermer = { aDechiffrer = null }) { mdp ->
+            try {
+                val clair = withContext(Dispatchers.Default) { Chiffrement.dechiffrer(texte, mdp) }
+                aDechiffrer = null; aRestaurer = clair; null
+            } catch (e: com.rachk02.pilulier.donnees.SauvegardeIllisible) {
+                e.message
+            } finally {
+                mdp.fill('\u0000')
+            }
+        }
+    }
     aRestaurer?.let { texte ->
         Confirmation(
             stringResource(R.string.reg_restaurer_titre), stringResource(R.string.reg_restaurer_message),

@@ -198,7 +198,9 @@ class Depot(private val base: BaseDePilulier, val photos: Photos? = null) {
     suspend fun exporter(): String {
         val c = base.copie()
         val meds = c.medicaments()
-        val images = meds.flatMap { listOf(it.photo, it.photoDos) }.filter { it.isNotBlank() }.distinct()
+        /* Les photos des boîtes et celles des personnes : sans ces dernières, un portrait revenait vide. */
+        val images = (meds.flatMap { listOf(it.photo, it.photoDos) } +
+            c.profils().filter { it.avatarType == "photo" }.map { it.avatarValeur }).filter { it.isNotBlank() }.distinct()
             .mapNotNull { n -> photos?.lire(n)?.let { n to it } }.toMap()
         return Sauvegarde.exporter(Contenu(c.profils(), meds, c.plans(), c.prises(), c.mouvements(),
             c.reglages(), c.mesures(), c.symptomes(), images, c.transmissions()))

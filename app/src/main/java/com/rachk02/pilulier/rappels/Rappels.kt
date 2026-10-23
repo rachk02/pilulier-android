@@ -203,7 +203,7 @@ object Rappels {
         ouvrir(c, Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + c.packageName))) else false
 
     private fun ouvrir(c: Context, i: Intent): Boolean =
-        runCatching { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+        runCatching { com.rachk02.pilulier.verrou.Verrou.accompagner(c); c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
 
     /** « Tester l'alarme » : le vrai chemin de notification, tout de suite, sur le prochain créneau. */
     suspend fun essayer(c: Context): Boolean {

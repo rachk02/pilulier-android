@@ -641,12 +641,12 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
                     BoutonPrincipal(stringResource(R.string.boite_prendre), {
                         choixSource = false
                         /* Pas d'appareil photo : le dire, jamais un bouton qui ne fait rien. */
-                        try { prendre.launch(priseDeVue) } catch (e: ActivityNotFoundException) {
+                        try { com.rachk02.pilulier.verrou.Verrou.accompagner(context); prendre.launch(priseDeVue) } catch (e: ActivityNotFoundException) {
                             ligneLecture = context.getString(R.string.boite_pas_d_appareil)
                         }
                     }, Modifier.fillMaxWidth(), icone = R.drawable.ic_appareil)
                     BoutonSecondaire(stringResource(R.string.boite_choisir), {
-                        choixSource = false; choisirImage.launch("image/*")
+                        choixSource = false; com.rachk02.pilulier.verrou.Verrou.accompagner(context); choisirImage.launch("image/*")
                     }, Modifier.fillMaxWidth())
                     if (actuelle != null) {
                         BoutonSecondaire(stringResource(R.string.boite_agrandir), {

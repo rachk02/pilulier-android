@@ -12,6 +12,7 @@ import android.util.Base64
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.rachk02.pilulier.domaine.GRACE_ACCOMPAGNEE_MS
 import com.rachk02.pilulier.domaine.GRACE_MS
 import com.rachk02.pilulier.domaine.attenteApres
 import com.rachk02.pilulier.domaine.codeValide
@@ -40,14 +41,28 @@ class Verrou(private val contexte: Context) {
         private set
 
     private var quitteA = 0L
+    private var accompagneeA = 0L
+    private var accompagnee = false
 
-    fun quitte() { quitteA = SystemClock.elapsedRealtime() }
+    /**
+     * À appeler juste avant d'ouvrir un écran du système qui revient à l'application (sélecteur de
+     * fichier, appareil photo, impression, réglage d'autorisation). Le signal ne vaut que si l'on sort
+     * dans les cinq secondes : un lancement qui échoue ne prête pas sa grâce à l'absence suivante.
+     */
+    fun sortieAccompagnee() { accompagneeA = SystemClock.elapsedRealtime() }
+
+    fun quitte() {
+        quitteA = SystemClock.elapsedRealtime()
+        accompagnee = accompagneeA > 0 && quitteA - accompagneeA < 5_000
+        accompagneeA = 0
+    }
 
     /** Au retour dans l'application : verrouiller si l'absence a dépassé le temps de grâce. */
     fun revient() {
-        if (actif && quitteA > 0 && SystemClock.elapsedRealtime() - quitteA >= GRACE_MS) verrouille = true
+        val grace = if (accompagnee) GRACE_ACCOMPAGNEE_MS else GRACE_MS
+        if (actif && quitteA > 0 && SystemClock.elapsedRealtime() - quitteA >= grace) verrouille = true
         /* L'absence est comptée : sans cela, une rotation de l'écran après le déverrouillage la recompterait. */
-        quitteA = 0
+        quitteA = 0; accompagnee = false
     }
 
     sealed interface Reponse {
@@ -118,6 +133,9 @@ class Verrou(private val contexte: Context) {
     private fun b64(o: ByteArray) = Base64.encodeToString(o, Base64.NO_WRAP)
 
     companion object {
+        /** [sortieAccompagnee] depuis n'importe quel contexte de l'application. */
+        fun accompagner(c: Context) { (c.applicationContext as? com.rachk02.pilulier.PilulierApplication)?.verrou?.sortieAccompagnee() }
+
         private const val SEL = "sel"
         private const val EMPREINTE = "empreinte"
         private const val ECHECS = "echecs"
