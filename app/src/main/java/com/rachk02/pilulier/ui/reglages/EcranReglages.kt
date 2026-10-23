@@ -96,6 +96,14 @@ fun EcranReglages(
     var modeSauvegarde by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var conversion by remember { mutableStateOf<Conversion?>(null) }
     var sonnerie by remember { mutableStateOf(false) }
+    /* Le groupe ouvert et la recherche ; le retour d'Android referme le groupe avant de quitter. */
+    var groupeOuvert by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    var recherche by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    val g = groupeOuvert?.let { n -> Groupe.entries.firstOrNull { it.name == n } }
+    androidx.activity.compose.BackHandler(enabled = g != null || recherche.isNotEmpty()) {
+        if (g != null) groupeOuvert = null else recherche = ""
+    }
+    val ouvrir: (Groupe) -> Unit = { groupeOuvert = it.name; recherche = "" }
     /*
      * Ce qui coûte est pris une fois pour tout l'écran, pas dans les sections : la liste défile, chaque
      * section quitte puis retrouve l'écran, et y refaire ces appels figeait le défilement. La voix surtout :
@@ -153,7 +161,11 @@ fun EcranReglages(
         ),
         verticalArrangement = Arrangement.spacedBy(Planche.espace),
     ) {
-        item {
+        if (g == null) {
+            item { ChampRecherche(recherche) { recherche = it } }
+            item { if (recherche.isBlank()) ListeGroupes(ouvrir) else ResultatsRecherche(recherche, ouvrir) }
+        } else item { EnteteGroupe(g) { groupeOuvert = null } }
+        if (g == Groupe.AFFICHAGE) item {
             Section(stringResource(R.string.reg_apparence)) {
                 LigneReglage(stringResource(R.string.reg_theme), stringResource(R.string.reg_theme_detail), R.drawable.ic_lune,
                     { choix = Choix.THEME }) { Valeur(libelleTheme(r.theme)) }
@@ -167,7 +179,7 @@ fun EcranReglages(
                 }
             }
         }
-        item {
+        if (g == Groupe.RAPPELS) item {
             Section(stringResource(R.string.reg_rappels)) {
                 LigneReglage(stringResource(R.string.reg_fenetre), stringResource(R.string.reg_fenetre_detail), R.drawable.ic_heure,
                     { choix = Choix.FENETRE }) { Valeur(stringResource(R.string.reg_minutes, r.fenetreMinutes.toInt())) }
@@ -175,12 +187,12 @@ fun EcranReglages(
                 LigneSonnerie { sonnerie = true }
             }
         }
-        item { com.rachk02.pilulier.verrou.SectionVerrou(vm) }
-        item { Section(stringResource(R.string.reg_rappels_systeme)) { SectionRappelsSysteme(vm, rappels) } }
-        item { Section(stringResource(R.string.voix_titre)) { SectionVoix(r, vm, voix, etatVoix) { choix = Choix.DEBIT } } }
-        item { SectionProche(r, vm, allerAuSuivi) }
-        item { com.rachk02.pilulier.ui.distance.SectionSuiviDistance(etat, vm) }
-        item {
+        if (g == Groupe.SECURITE) item { com.rachk02.pilulier.verrou.SectionVerrou(vm) }
+        if (g == Groupe.RAPPELS) item { Section(stringResource(R.string.reg_rappels_systeme)) { SectionRappelsSysteme(vm, rappels) } }
+        if (g == Groupe.RAPPELS) item { Section(stringResource(R.string.voix_titre)) { SectionVoix(r, vm, voix, etatVoix) { choix = Choix.DEBIT } } }
+        if (g == Groupe.PERSONNES) item { SectionProche(r, vm, allerAuSuivi) }
+        if (g == Groupe.PERSONNES) item { com.rachk02.pilulier.ui.distance.SectionSuiviDistance(etat, vm) }
+        if (g == Groupe.TRAITEMENT) item {
             Section(stringResource(R.string.reg_traitement)) {
                 LigneReglage(stringResource(R.string.reg_stock), stringResource(R.string.reg_stock_detail), R.drawable.ic_boite,
                     { vm.regler(Reglages.STOCK_AUTO, (!r.stockAuto).toString()) }) {
@@ -197,7 +209,7 @@ fun EcranReglages(
                 }
             }
         }
-        item {
+        if (g == Groupe.AFFICHAGE) item {
             Section(stringResource(R.string.reg_simple)) {
                 LigneReglage(stringResource(R.string.reg_simple_ecran), stringResource(R.string.reg_simple_ecran_detail),
                     R.drawable.ic_personne, { vm.regler(Reglages.MODE_SIMPLE, (!r.modeSimple).toString()) }) {
@@ -213,7 +225,7 @@ fun EcranReglages(
                     color = LocalCouleursStatut.current.repere, modifier = Modifier.padding(16.dp))
             }
         }
-        item {
+        if (g == Groupe.PERSONNES) item {
             Section(stringResource(R.string.reg_profils)) {
                 etat.profils.forEachIndexed { i, p ->
                     if (i > 0) Filet()
@@ -233,7 +245,7 @@ fun EcranReglages(
                 LigneReglage(stringResource(R.string.reg_ajouter_profil), icone = R.drawable.ic_ajouter, surClic = { ouvrirProfil(null) })
             }
         }
-        item {
+        if (g == Groupe.URGENCE) item {
             Section(stringResource(R.string.reg_urgence)) {
                 if (etat.profil != null) {
                     LigneReglage(stringResource(R.string.urg_titre), stringResource(R.string.urg_ligne), R.drawable.ic_bouclier,
@@ -243,7 +255,7 @@ fun EcranReglages(
                 LigneReglage(stringResource(R.string.reg_consignes), icone = R.drawable.ic_alerte, surClic = { consignes = true })
             }
         }
-        item {
+        if (g == Groupe.DONNEES) item {
             Section(stringResource(R.string.reg_donnees)) {
                 LigneReglage(stringResource(R.string.reg_sauvegarder), stringResource(R.string.reg_sauvegarder_detail),
                     R.drawable.ic_telecharger, { sauvegarde = true })
@@ -275,7 +287,7 @@ fun EcranReglages(
                     R.drawable.ic_supprimer, { confirmerEffacer = true })
             }
         }
-        item {
+        if (g == Groupe.A_PROPOS) item {
             Section(stringResource(R.string.reg_a_propos)) {
                 LigneReglage(stringResource(R.string.reg_confidentialite), stringResource(R.string.reg_confidentialite_detail), R.drawable.ic_bouclier)
                 Filet()
@@ -289,7 +301,7 @@ fun EcranReglages(
                 SectionMiseAJour(vm)
             }
         }
-        item {
+        if (g == null || g == Groupe.A_PROPOS) item {
             Text(stringResource(R.string.pl_avertissement), style = MaterialTheme.typography.bodySmall,
                 color = LocalCouleursStatut.current.repere, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
         }

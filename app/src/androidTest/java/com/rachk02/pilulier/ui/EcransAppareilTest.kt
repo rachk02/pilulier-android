@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
@@ -68,23 +69,35 @@ class EcransAppareilTest {
         texte("validées").assertExists()
     }
 
-    /* Le défilement complet des réglages : c'est là que l'application se figeait. */
-    @Test fun lesReglagesDefilentJusquEnBas() {
+    /* Chaque groupe des réglages s'ouvre, défile jusqu'en bas et se referme : c'est là que l'application se figeait. */
+    @Test fun chaqueGroupeDesReglagesSOuvreEtDefile() {
         regle.waitUntil(10_000) { regle.onAllNodesWithText(EXEMPLE_MEDICAMENTS.first().med.nom).fetchSemanticsNodes().isNotEmpty() }
         regle.onNodeWithContentDescription("Régl.").performClick()
-        val liste = regle.onAllNodes(hasScrollAction()).onFirst()
-        liste.performScrollToNode(hasText("Version"))
-        texte("Version").assertExists()
-        liste.performScrollToNode(hasText("Apparence", ignoreCase = true))
-        liste.performScrollToNode(hasText("Version"))
-        texte("Version").assertExists()
+        for (g in com.rachk02.pilulier.ui.reglages.Groupe.entries) {
+            val titre = app.getString(g.titre)
+            regle.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(titre))
+            regle.onNodeWithText(titre).performClick()
+            regle.onNodeWithText("‹ Tous les réglages", ignoreCase = true).assertExists()
+            regle.onAllNodes(hasScrollAction()).onFirst().performScrollToIndex(0)
+            regle.onNodeWithText("‹ Tous les réglages", ignoreCase = true).performClick()
+        }
+        texte("Rechercher un réglage").assertExists()
+    }
+
+    @Test fun laRechercheMeneAuBonGroupe() {
+        regle.waitUntil(10_000) { regle.onAllNodesWithText(EXEMPLE_MEDICAMENTS.first().med.nom).fetchSemanticsNodes().isNotEmpty() }
+        regle.onNodeWithContentDescription("Régl.").performClick()
+        regle.onNodeWithText("Rechercher un réglage").performTextInput("empreinte")
+        regle.onNodeWithText("Empreinte ou visage").performClick()
+        texte("Verrouiller par un code").assertExists()
     }
 
     @Test fun laSauvegardeExigeDeuxFoisLeMemeMotDePasse() {
         regle.waitUntil(10_000) { regle.onAllNodesWithText(EXEMPLE_MEDICAMENTS.first().med.nom).fetchSemanticsNodes().isNotEmpty() }
         regle.onNodeWithContentDescription("Régl.").performClick()
+        regle.onNodeWithText(app.getString(com.rachk02.pilulier.ui.reglages.Groupe.DONNEES.titre)).performClick()
         regle.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Sauvegarder"))
-        texte("Sauvegarder").performClick()
+        regle.onNodeWithText("Sauvegarder").performClick()
         val bouton = regle.onNodeWithText("Chiffrer et enregistrer", ignoreCase = true)
         bouton.assertIsNotEnabled()
         regle.onNodeWithText("Mot de passe").performTextInput("cheval batterie")
