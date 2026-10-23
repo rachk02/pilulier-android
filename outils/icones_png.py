@@ -54,8 +54,9 @@ def traits(fichier):
     return out
 
 
-def peindre(taille, dessin, cadre, marge_trait=1.0):
-    """Une image carrée : le papier kaki aux coins arrondis, puis les traits à l'encre.
+def peindre(taille, dessin, cadre, marge_trait=1.0, papier=True):
+    """Une image carrée : le papier kaki aux coins arrondis, puis les traits à l'encre. Sans [papier],
+    la gélule seule sur fond transparent, comme l'icône des notifications.
     [cadre] : (x0, y0, côté) de la zone du dessin à faire tenir dans l'image."""
     x0, y0, cote = cadre
     k = taille / cote
@@ -87,8 +88,11 @@ def peindre(taille, dessin, cadre, marge_trait=1.0):
             qx = max(r - cx, 0, cx - (taille - r)); qy = max(r - cy, 0, cy - (taille - r))
             fond = max(0.0, min(1.0, r - math.hypot(qx, qy) + .5)) if qx and qy else 1.0
             e = rouge[py][px]
-            couleur = [round(KAKI[i] * (1 - e) + ENCRE[i] * e) for i in range(3)]
-            ligne += bytes(couleur) + bytes([round(255 * fond)])
+            if papier:
+                couleur = [round(KAKI[i] * (1 - e) + ENCRE[i] * e) for i in range(3)]
+                ligne += bytes(couleur) + bytes([round(255 * fond)])
+            else:
+                ligne += bytes(ENCRE) + bytes([round(255 * e)])
         lignes.append(ligne)
     return lignes
 
@@ -117,7 +121,8 @@ def main():
     gelule = traits("ic_notification.xml")
     # La gélule tient dans le carré 14..86 ; un peu de marge autour pour les petites tailles.
     cadre_gelule = (8, 8, 84)
-    images = [(t, png(peindre(t, gelule, cadre_gelule, marge_trait=1.0 if t >= 32 else 1.25))) for t in (16, 32, 48)]
+    # L'onglet : la gélule seule, sans fond, comme l'icône des notifications du téléphone.
+    images = [(t, png(peindre(t, gelule, cadre_gelule, marge_trait=1.0 if t >= 32 else 1.25, papier=False))) for t in (16, 32, 48)]
     open(os.path.join(SORTIE, "favicon.ico"), "wb").write(ico(images))
     # Toutes les tailles portent la même gélule : un navigateur qui choisit la plus grande ne doit pas
     # montrer autre chose que l'icône des notifications.

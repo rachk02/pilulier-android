@@ -116,10 +116,9 @@ def gabarit(nom, meta, corps, guides):
 <meta property="og:image" content="icone.svg">
 <meta name="theme-color" content="#f4f0e2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12110b" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="favicon.ico?v=3" sizes="48x48">
-<link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
-<link rel="icon" href="icone-192.png?v=3" type="image/png" sizes="192x192">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
+<link rel="icon" href="favicon.ico?v=4" sizes="32x32">
+<link rel="icon" href="favicon.svg?v=4" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="site.webmanifest">
 <link rel="mask-icon" href="favicon.svg" color="#1e1c14">
 <link rel="stylesheet" href="style.css">
