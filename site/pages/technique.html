@@ -52,7 +52,9 @@ sommaire: Fiche technique
 <p>SQLite, version 6 du schéma, migrée automatiquement d’une version à l’autre : une mise à jour de l’application garde les données. Tables : <code>profils</code>, <code>medicaments</code>, <code>plans</code>, <code>prises</code>, <code>mouvements_stock</code>, <code>mesures</code>, <code>symptomes</code>, <code>transmissions</code>, <code>reglages</code>.</p>
 
 <h2 id="formats">5. Les fichiers produits</h2>
-<h3>La sauvegarde (.json)</h3>
+<h3 id="sauvegarde">La sauvegarde (.json)</h3>
+<p>Chiffrée (depuis la version 1.2.3) : un objet JSON <code>"app": "pilulier"</code>, <code>"format": 3</code>, <code>"exporteeLe"</code>, un objet <code>chiffrement</code> (<code>"algorithme": "AES-256-GCM"</code>, <code>"derivation": "PBKDF2-HMAC-SHA256"</code>, <code>"tours"</code>, <code>"sel"</code> et <code>"iv"</code> en Base64) et <code>"donnees"</code> : la sauvegarde en clair décrite ci-dessous, chiffrée, étiquette GCM de 128 bits comprise, en Base64. Les données associées authentifiées sont la chaîne <code>pilulier|3|AES-256-GCM|PBKDF2-HMAC-SHA256|tours|sel|iv</code>. Le format est ouvert : un programme de quelques lignes, avec le mot de passe, la relit sans le Pilulier.</p>
+<p>En clair :</p>
 <p>Un objet JSON en UTF-8 : <code>"app": "pilulier"</code>, <code>"format": 2</code>, puis une liste par table et un objet <code>photos</code> qui associe chaque nom de fichier à l’image en Base64. Le code de verrouillage n’y est pas. À la restauration, le fichier est lu en entier et vérifié avant que rien ne soit effacé, et un nom de photo qui sortirait du dossier de l’application est refusé. Les sauvegardes de l’ancienne version web (<code>"format": 1</code>) sont reconnues.</p>
 <h3>L’export des constantes (.csv)</h3>
 <p>UTF-8 avec marque d’ordre des octets (pour qu’un tableur sous Windows lise les accents), séparateur point-virgule, virgule décimale, une ligne par relevé du plus ancien au plus récent. Colonnes : <code>Personne;Date;Heure;Constante;Valeur;Valeur 2;Pouls;Unité;Note</code>. La glycémie est écrite dans l’unité choisie dans les réglages.</p>

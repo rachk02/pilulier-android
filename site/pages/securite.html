@@ -22,6 +22,7 @@ sommaire: Sécurité et vérification
     <tr><td><code>cache/export/</code>, <code>cache/impressions/</code></td><td>Les derniers fichiers exportés (CSV, .ics) et PDF imprimés ; effacés au premier démarrage de l’application (ouverture ou rappel) qui suit leurs 24 heures</td></tr>
   </tbody>
 </table></div>
+<p>La sauvegarde, elle, est chiffrée par l’application quand un mot de passe est choisi (voir <a href="#sauvegarde">la sauvegarde chiffrée</a>).</p>
 <p>La base des médicaments (base de données publique des médicaments) est un fichier de l’application, en lecture seule, sans aucune donnée de l’utilisateur.</p>
 
 <h2 id="chiffrement">2. Chiffrement au repos</h2>
@@ -59,9 +60,14 @@ sommaire: Sécurité et vérification
 
 <h2 id="limites">5. Limites connues de la version {{apk.version}}</h2>
 <ul>
-  <li><strong>La sauvegarde</strong> est un fichier non chiffré : la ranger comme un dossier médical.</li>
+  <li><strong>Une sauvegarde enregistrée sans mot de passe</strong> reste lisible par qui obtient le fichier ; c’est un choix offert, signalé à l’écran. Une sauvegarde chiffrée vaut ce que vaut son mot de passe : un mot de passe court ou courant se devine en essayant, même à 600 000 tours par essai.</li>
   <li><strong>Les fichiers temporaires</strong> (exports, PDF, dernière photo) restent au plus jusqu’au premier démarrage de l’application (ouverture ou rappel) qui suit leurs 24 heures.</li>
   <li><strong>Sans la discrétion</strong> (désactivée par défaut, pour qu’une personne qui voit mal lise ses médicaments sans rien déverrouiller), le contenu du rappel se voit sur l’écran verrouillé. Avec elle, l’heure de la prise et le nombre de médicaments restent visibles.</li>
+</ul>
+<h3>Corrigé dans la version 1.2.3</h3>
+<ul>
+  <li>La sauvegarde était un fichier non chiffré ; elle se chiffre désormais par un mot de passe.</li>
+  <li>Les photos des personnes manquaient à la sauvegarde ; elles y sont.</li>
 </ul>
 <h3>Corrigé dans la version 1.2</h3>
 <ul>
@@ -71,7 +77,17 @@ sommaire: Sécurité et vérification
   <li>Le contenu du rappel ne pouvait pas être masqué sur l’écran verrouillé ; la discrétion le permet.</li>
 </ul>
 
-<h2 id="signature">6. La signature de l’application</h2>
+<h2 id="sauvegarde">6. La sauvegarde chiffrée</h2>
+<ul>
+  <li><strong>Chiffrement :</strong> AES-256 en mode GCM, qui chiffre et authentifie à la fois. Un fichier dont un seul octet a changé est refusé, comme un mauvais mot de passe : rien n’est restauré.</li>
+  <li><strong>Clé :</strong> tirée du mot de passe par PBKDF2-HMAC-SHA256, 600 000 tours (la valeur que l’OWASP recommande depuis 2023), avec un sel aléatoire de 16 octets propre à chaque sauvegarde. Le vecteur d’initialisation (12 octets) est lui aussi tiré au hasard à chaque fois : deux sauvegardes du même carnet ne se ressemblent pas.</li>
+  <li><strong>Ce qui reste lisible :</strong> que le fichier est une sauvegarde du Pilulier, sa date, et les réglages du chiffrement (algorithme, tours, sel, vecteur). Ces réglages sont liés au contenu chiffré : en modifier un rend le fichier illisible. Le nombre de tours accepté à la lecture est borné, pour qu’un fichier forgé ne puisse pas figer le téléphone.</li>
+  <li><strong>Le mot de passe</strong> n’est jamais enregistré, ni sur le téléphone ni dans le fichier. Il ne vit que dans la mémoire de l’application, le temps de la saisie et du calcul ; la copie servant au calcul est effacée aussitôt après, celle du champ de saisie disparaît avec la fenêtre. Sans lui, il n’y a pas de récupération possible.</li>
+  <li><strong>Sans mot de passe</strong>, la sauvegarde reste possible et le dit : le fichier est alors en clair.</li>
+</ul>
+<p>Le format du fichier : <a href="technique.html#sauvegarde">Fiche technique</a>.</p>
+
+<h2 id="signature">7. La signature de l’application</h2>
 <p>Chaque APK du Pilulier est signée avec la même clé, gardée hors du code source. Android refuse d’installer par-dessus le Pilulier une APK signée par une autre clé : une APK modifiée par un tiers ne peut donc pas remplacer celle que vous avez installée sans être désinstallée d’abord.</p>
 <div class="tableau"><table>
   <tbody>
@@ -83,7 +99,7 @@ sommaire: Sécurité et vérification
   </tbody>
 </table></div>
 
-<h2 id="verifier">7. Vérifier vous-même</h2>
+<h2 id="verifier">8. Vérifier vous-même</h2>
 <p>Sur un ordinateur, avec les outils du SDK Android (<code>build-tools</code>), une fois <code>pilulier-{{apk.version}}.apk</code> téléchargée.</p>
 <h3>Le fichier est celui publié</h3>
 <p><code>sha256sum pilulier-{{apk.version}}.apk</code> (Windows : <code>Get-FileHash pilulier-{{apk.version}}.apk</code>) doit donner :<br><code>{{apk.sha256}}</code></p>

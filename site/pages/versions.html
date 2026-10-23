@@ -9,6 +9,15 @@ sommaire: Versions
 <h1>Versions</h1>
 <p>Ce que chaque version ajoute ou corrige. Tout changement de permission y est écrit, avant la publication de la version.</p>
 
+<h2 id="v1-2-3">1.2.3 · 23 octobre 2026</h2>
+<ul>
+  <li>Sauvegarde chiffrée par un mot de passe : AES-256-GCM, clé tirée par PBKDF2-HMAC-SHA256 à 600 000 tours. Le mot de passe n’est gardé nulle part. Enregistrer sans mot de passe reste possible, avec l’avertissement.</li>
+  <li>Restauration d’une sauvegarde chiffrée : le mot de passe est demandé, rien n’est remplacé avant vérification. Les sauvegardes sans mot de passe des versions précédentes se restaurent toujours.</li>
+  <li>Les photos des personnes entrent dans la sauvegarde ; elles en manquaient.</li>
+  <li>Verrouillage : le code n’est plus redemandé au retour d’un écran d’Android ouvert par le Pilulier (sélecteur de fichier, appareil photo, impression, autorisation) avant cinq minutes. Ailleurs, la règle des 30 secondes ne change pas.</li>
+  <li>Permissions : aucun changement.</li>
+</ul>
+
 <h2 id="v1-2-2">1.2.2 · 23 octobre 2026</h2>
 <ul>
   <li>Réglages : plus de gel en faisant défiler l’écran. La section « La voix » rouvrait le moteur de synthèse du téléphone à chaque fois qu’elle revenait à l’écran ; il n’est plus ouvert qu’une fois.</li>
