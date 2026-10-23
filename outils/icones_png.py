@@ -7,8 +7,8 @@ Usage :
     python -I outils/icones_png.py
 
 Les dessins sont ceux de l'application, sans retouche :
-    - la gélule de l'icône des notifications (ic_notification.xml) pour l'onglet du navigateur ;
-    - la marque entière, gélule et repères de coupe (ic_launcher_foreground.xml), pour l'écran d'accueil.
+    la gélule de l'icône des notifications (ic_notification.xml), à toutes les tailles : onglet du
+    navigateur comme écran d'accueil.
 Encre sur papier kaki, coins arrondis, comme l'icône du téléphone : lisible sur un onglet clair ou sombre.
 Les tracés n'ont que des segments (commandes M et L) : chaque trait est peint segment par segment, avec
 un bord adouci par la distance au segment.
@@ -115,13 +115,14 @@ def ico(images):
 
 def main():
     gelule = traits("ic_notification.xml")
-    marque = traits("ic_launcher_foreground.xml")
     # La gélule tient dans le carré 14..86 ; un peu de marge autour pour les petites tailles.
     cadre_gelule = (8, 8, 84)
     images = [(t, png(peindre(t, gelule, cadre_gelule, marge_trait=1.0 if t >= 32 else 1.25))) for t in (16, 32, 48)]
     open(os.path.join(SORTIE, "favicon.ico"), "wb").write(ico(images))
+    # Toutes les tailles portent la même gélule : un navigateur qui choisit la plus grande ne doit pas
+    # montrer autre chose que l'icône des notifications.
     for nom, t in (("apple-touch-icon.png", 180), ("icone-192.png", 192), ("icone-512.png", 512)):
-        open(os.path.join(SORTIE, nom), "wb").write(png(peindre(t, marque, (-10, -10, 120))))
+        open(os.path.join(SORTIE, nom), "wb").write(png(peindre(t, gelule, (2, 2, 96))))
     for nom in ("favicon.ico", "apple-touch-icon.png", "icone-192.png", "icone-512.png"):
         print(f"{nom} : {os.path.getsize(os.path.join(SORTIE, nom)) // 1024} Ko")
 
