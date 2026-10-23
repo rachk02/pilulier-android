@@ -284,6 +284,8 @@ fun EcranReglages(
                     Filet()
                 }
                 LigneReglage(stringResource(R.string.reg_version), icone = R.drawable.ic_info) { Valeur(version) }
+                Filet()
+                SectionMiseAJour(vm)
             }
         }
         item {

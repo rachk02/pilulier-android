@@ -90,6 +90,12 @@ fun EcranAujourdhui(
 ) {
     var menu by remember { mutableStateOf<Dose?>(null) }
     val rappels = com.rachk02.pilulier.ui.reglages.etatRappels()
+    val contexte = androidx.compose.ui.platform.LocalContext.current
+    /* Relue à chaque retour sur l'écran : la recherche se fait à l'ouverture de l'application. */
+    var maj by remember { mutableStateOf(com.rachk02.pilulier.reseau.MiseAJour.annonce(contexte)) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        maj = com.rachk02.pilulier.reseau.MiseAJour.annonce(contexte)
+    }
 
     LazyColumn(
         contentPadding = PaddingValues(
@@ -105,6 +111,14 @@ fun EcranAujourdhui(
             Bandeau(stringResource(R.string.sys_bandeau), stringResource(R.string.sys_bandeau_detail), grave = true,
                 icone = R.drawable.ic_cloche, action = stringResource(R.string.sys_regler), surAction = voirReglages)
         }
+
+        /* Une version plus récente, annoncée par la recherche que l'utilisateur a choisie : le dire, sans insister. */
+        maj?.let { annonce -> item {
+            val c = androidx.compose.ui.platform.LocalContext.current
+            Bandeau(stringResource(R.string.maj_disponible, annonce.version), stringResource(R.string.maj_disponible_detail),
+                icone = R.drawable.ic_telecharger, action = stringResource(R.string.maj_voir),
+                surAction = { com.rachk02.pilulier.ui.suivi.Envois.ouvrirPage(c, annonce.page) })
+        } }
 
         val bas = etat.stocksBas
         if (bas.isNotEmpty()) item {

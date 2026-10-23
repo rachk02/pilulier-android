@@ -414,6 +414,15 @@
     <string name="reg_a_propos">À propos</string>
     <string name="reg_confidentialite">Confidentialité</string>
     <string name="reg_confidentialite_detail">Tout reste sur ce téléphone. Aucun compte, aucun serveur, aucune sauvegarde dans le nuage.</string>
+    <string name="maj_chercher">Chercher une mise à jour</string>
+    <string name="maj_chercher_detail">Lit le numéro de la dernière version sur le site du Pilulier. Rien du carnet n’est envoyé.</string>
+    <string name="maj_recherche">Recherche…</string>
+    <string name="maj_a_jour">Le Pilulier est à jour.</string>
+    <string name="maj_disponible">La version %1$s est disponible</string>
+    <string name="maj_disponible_detail">Ouvrir la page du site pour la télécharger, puis l’installer par-dessus : le carnet est gardé.</string>
+    <string name="maj_voir">Voir sur le site</string>
+    <string name="maj_auto">Chercher chaque semaine</string>
+    <string name="maj_auto_detail">À l’ouverture de l’application, une fois par semaine au plus. Désactivé tant qu’on ne le choisit pas.</string>
     <string name="reg_version">Version</string>
     <string name="charger">Charger</string>
     <string name="confirmer">Confirmer</string>

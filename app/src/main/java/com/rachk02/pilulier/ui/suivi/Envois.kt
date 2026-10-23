@@ -43,6 +43,9 @@ object Envois {
         return lancer(contexte, Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$numero?text=${Uri.encode(texte)}")))
     }
 
+    /** Une page du site du Pilulier, dans le navigateur. */
+    fun ouvrirPage(contexte: Context, adresse: String): Boolean = lancer(contexte, Intent(Intent.ACTION_VIEW, Uri.parse(adresse)))
+
     /** Ouvre le clavier d'appel, numéro composé : l'appel lui-même reste un geste de l'utilisateur. */
     fun appeler(contexte: Context, telephone: String): Boolean =
         lancer(contexte, Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + telephone.filter { it.isDigit() || it == '+' })))

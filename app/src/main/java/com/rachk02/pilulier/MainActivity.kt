@@ -11,6 +11,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.rachk02.pilulier.donnees.ChoixTheme
@@ -26,7 +28,11 @@ class MainActivity : ComponentActivity() {
 
     private val verrou get() = (application as PilulierApplication).verrou
 
-    override fun onStart() { super.onStart(); verrou.revient() }
+    override fun onStart() {
+        super.onStart(); verrou.revient()
+        /* Seulement si l'utilisateur l'a choisi, et une fois par semaine au plus. */
+        lifecycleScope.launch { runCatching { com.rachk02.pilulier.reseau.MiseAJour.siLeMoment(this@MainActivity) } }
+    }
 
     override fun onStop() { super.onStop(); if (!isChangingConfigurations) verrou.quitte() }
 

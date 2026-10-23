@@ -219,6 +219,7 @@ def empreintes(chemin):
         "permissions": ", ".join(p.replace("android.permission.", "") for p in permissions),
         "debogable": "oui" if "application-debuggable" in badge else "non",
         "internet": "oui" if any(p.endswith(".INTERNET") for p in permissions) else "non",
+        "code": (re.search(r"versionCode='(\d+)'", badge) or [None, ""])[1],
     }
 
 
@@ -240,6 +241,13 @@ def main(args):
             shutil.copytree(source, cible, dirs_exist_ok=True)
         else:
             shutil.copyfile(source, cible)
+
+    # Ce que l'application lit pour savoir si une version plus récente existe : un fichier public, le même
+    # pour tous, sans rien qui dépende de qui le demande. Le numéro de version (versionCode) est lu dans l'APK.
+    if info and info.get("code"):
+        json.dump({"versionCode": int(info["code"]), "version": info["version"], "android": info["android"],
+                   "date": info["date"], "sha256": info["sha256"], "page": "installer.html"},
+                  open(os.path.join(SORTIE, "version.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 
     pages = {n: lire_page(os.path.join(PAGES, n)) for n in sorted(os.listdir(PAGES)) if n.endswith(".html")}
     guides = sorted(((n, m) for n, (m, _) in pages.items() if m["rubrique"] in ("guides", "docs")),

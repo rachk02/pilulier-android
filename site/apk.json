@@ -12,5 +12,6 @@
   "schemas": "v2",
   "permissions": "SCHEDULE_EXACT_ALARM, USE_EXACT_ALARM, POST_NOTIFICATIONS, USE_FULL_SCREEN_INTENT, RECEIVE_BOOT_COMPLETED, VIBRATE, USE_BIOMETRIC",
   "debogable": "non",
-  "internet": "non"
+  "internet": "non",
+  "code": "6"
 }

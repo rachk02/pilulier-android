@@ -17,12 +17,16 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Ouvrir l'application par l'empreinte ou le visage, si l'utilisateur l'a choisi. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Internet : chercher une mise à jour, quand on le demande, et le suivi à distance chiffré, une fois
+         deux téléphones appairés. Rien du carnet ne part en clair ; voir la page Transparence du site. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:name=".PilulierApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
+        android:networkSecurityConfig="@xml/reseau"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
