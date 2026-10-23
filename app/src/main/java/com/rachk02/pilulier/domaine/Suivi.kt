@@ -17,6 +17,23 @@ import kotlin.math.roundToInt
 
 private fun jugeable(d: Dose) = d.statut != Statut.A_VENIR && d.statut != Statut.A_PRENDRE
 
+/**
+ * Les valeurs à écrire le long d'un axe : des pas ronds (1, 2, 2,5, 5 et leurs dizaines), trois à cinq
+ * entre [min] et [max]. Un axe sans chiffres ne dit pas de combien on s'écarte.
+ */
+fun graduations(min: Double, max: Double, voulues: Int = 4): List<Double> {
+    if (max <= min) return listOf(min)
+    val brut = (max - min) / voulues
+    val puissance = Math.pow(10.0, floor(Math.log10(brut)))
+    val pas = listOf(1.0, 2.0, 2.5, 5.0, 10.0).map { it * puissance }.first { it >= brut }
+    val debut = ceil(min / pas - 1e-9) * pas
+    return generateSequence(debut) { it + pas }.takeWhile { it <= max + 1e-9 }.map { (it / pas).roundToInt() * pas }.toList()
+}
+
+/** Un nombre d'axe : entier sans virgule, sinon une décimale à la française. */
+fun texteAxe(v: Double): String =
+    if (abs(v - v.roundToInt()) < 1e-6) v.roundToInt().toString() else String.format(java.util.Locale.FRENCH, "%.1f", v)
+
 /** Un jour de la série : ce qui était prévu, ce qui était jugeable, ce qui a été pris. */
 data class JourObservance(val date: LocalDate, val prevues: Int, val jugees: Int, val prises: Int) {
     val taux: Int? get() = if (jugees > 0) (prises * 100f / jugees).roundToInt() else null

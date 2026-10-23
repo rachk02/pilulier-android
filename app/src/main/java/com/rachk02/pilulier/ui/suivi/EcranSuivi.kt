@@ -56,6 +56,7 @@ import com.rachk02.pilulier.ui.Bandeau
 import com.rachk02.pilulier.domaine.bilanDeLaSemaine
 import com.rachk02.pilulier.domaine.bulletinDuJour
 import com.rachk02.pilulier.domaine.dateCourte
+import com.rachk02.pilulier.domaine.texteAxe
 import com.rachk02.pilulier.domaine.formatDose
 import com.rachk02.pilulier.domaine.formatMesure
 import com.rachk02.pilulier.domaine.libelleSymptome
@@ -135,21 +136,31 @@ fun EcranSuivi(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues, ouv
             ) {
                 Gelules(s.serie, stringResource(R.string.suivi_gelules_desc, s.periode,
                     s.serie.joinToString(", ") { j -> j.taux?.let { "$it%" } ?: "-" }))
+                /* Les deux bouts de la série : sans eux, on ne sait pas quelle gélule est aujourd'hui. */
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    s.serie.firstOrNull()?.let { MicroLibelle(dateCourte(it.date).substringBeforeLast(' ')) }
+                    MicroLibelle(stringResource(R.string.jour_aujourdhui))
+                }
+                LegendeDessin {
+                    Legende({ EchantillonGelule(0) }, stringResource(R.string.suivi_leg_pris))
+                    Legende({ EchantillonGelule(1) }, stringResource(R.string.suivi_leg_prevu))
+                    Legende({ EchantillonGelule(2) }, stringResource(R.string.suivi_leg_rien))
+                }
             }
         }
         item {
             CarteGraphique(
                 stringResource(R.string.suivi_repartition), stringResource(R.string.suivi_n_jours, s.periode),
-                gauche = stringResource(R.string.suivi_matieres),
                 droite = if (o.total > 0) stringResource(R.string.suivi_jugees, o.total) else stringResource(R.string.suivi_rien_juge),
             ) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
                     itemVerticalAlignment = Alignment.CenterVertically) {
                     AnneauFendu(o.prises, o.oubliees, o.sautees, stringResource(R.string.suivi_anneau_desc, o.prises, o.oubliees, o.sautees))
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Compte(o.prises, stringResource(R.string.suivi_validees))
-                        Compte(o.oubliees, stringResource(R.string.suivi_oubliees_mot))
-                        Compte(o.sautees, stringResource(R.string.suivi_sautees_mot))
+                        /* Chaque compte porte sa matière : c'est la légende de l'anneau. */
+                        Compte(o.prises, stringResource(R.string.suivi_validees), 0)
+                        Compte(o.oubliees, stringResource(R.string.suivi_oubliees_mot), 1)
+                        Compte(o.sautees, stringResource(R.string.suivi_sautees_mot), 2)
                     }
                 }
             }
@@ -161,10 +172,17 @@ fun EcranSuivi(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues, ouv
             CarteGraphique(
                 stringResource(R.string.suivi_ponctualite), stringResource(R.string.suivi_prises_validees_n, s.ecarts.size),
                 valeur = texte, unite = stringResource(R.string.suivi_ecart_median),
-                gauche = stringResource(R.string.suivi_heure_abscisse), droite = stringResource(R.string.suivi_bande),
+                gauche = stringResource(R.string.suivi_heure_abscisse),
             ) {
                 Nuage(s.ecarts.mapIndexed { i, e -> Point(e.heure, e.minutes.toDouble(), i == s.ecarts.lastIndex) },
-                    5.0..24.0, -15.0..15.0, stringResource(R.string.suivi_ponctualite_desc, texte))
+                    5.0..24.0, -15.0..15.0, stringResource(R.string.suivi_ponctualite_desc, texte),
+                    texteX = { "${it.toInt()} h" }, texteY = { (if (it > 0) "+" else "") + texteAxe(it) + " min" },
+                    graduationsX = listOf(6.0, 12.0, 18.0, 24.0))
+                LegendeDessin {
+                    Legende({ Echantillon(1, 14.dp, leger = true) }, stringResource(R.string.suivi_leg_a_l_heure))
+                    Legende({ EchantillonPoint(false) }, stringResource(R.string.suivi_leg_prise))
+                    Legende({ EchantillonPoint(true) }, stringResource(R.string.suivi_leg_derniere))
+                }
             }
         }
         item {
@@ -265,20 +283,27 @@ fun EcranSuivi(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues, ouv
                         gauche = stringResource(if (basses.size == tension.size) R.string.suivi_haute_basse else R.string.suivi_systolique),
                         droite = stringResource(R.string.suivi_depuis, dateCourte(jourDe(tension.first().le))),
                     ) {
+                        val limitesT = listOfNotNull(st?.haut, st?.bas, st?.haut2, st?.bas2)
                         Courbe(if (basses.size == tension.size) listOf(tension.map { it.v1 }, basses) else listOf(tension.map { it.v1 }),
                             stringResource(R.string.suivi_tension_desc, tension.size, formatMesure(der)),
-                            limites = listOfNotNull(st?.haut, st?.bas, st?.haut2, st?.bas2))
+                            limites = limitesT)
+                        LegendeCourbe(limitesT.isNotEmpty())
                     }
                 }
                 if (basses.size >= 3) item {
                     val couples = tension.filter { it.v2 != null }
                     CarteGraphique(
                         stringResource(R.string.suivi_haute_basse), stringResource(R.string.suivi_un_point),
-                        gauche = stringResource(R.string.suivi_zone), droite = stringResource(R.string.suivi_dernier_plein),
+                        gauche = stringResource(R.string.suivi_axes_tension),
                     ) {
                         Nuage(couples.mapIndexed { i, m -> Point(m.v1, m.v2!!, i == couples.lastIndex) },
                             100.0..140.0, 60.0..90.0, stringResource(R.string.suivi_tension_desc, couples.size, formatMesure(couples.last())),
                             hauteur = 200.dp)
+                        LegendeDessin {
+                            Legende({ Echantillon(1, 14.dp, leger = true) }, stringResource(R.string.suivi_leg_zone))
+                            Legende({ EchantillonPoint(false) }, stringResource(R.string.suivi_leg_releve))
+                            Legende({ EchantillonPoint(true) }, stringResource(R.string.suivi_leg_dernier))
+                        }
                     }
                 }
             }
@@ -296,9 +321,11 @@ fun EcranSuivi(etat: EtatApp, vm: PilulierViewModel, padding: PaddingValues, ouv
                         unite = if (type == TypeMesure.DOULEUR) null else uniteAffichee(type, mmol),
                         droite = stringResource(R.string.suivi_depuis, dateCourte(jourDe(serie.first().le))),
                     ) {
+                        val limitesC = listOfNotNull(s?.bas, s?.haut).map { versAffichage(type, it, mmol) }
                         Courbe(listOf(serie.map { versAffichage(type, it.v1, mmol) }),
                             stringResource(R.string.cst_courbe_desc, stringResource(type.libelle), serie.size, formatMesure(der, mmol)),
-                            limites = listOfNotNull(s?.bas, s?.haut).map { versAffichage(type, it, mmol) })
+                            limites = limitesC)
+                        LegendeCourbe(limitesC.isNotEmpty())
                     }
                 }
             }
@@ -449,11 +476,40 @@ private fun Titre(t: String, modifier: Modifier = Modifier) =
     Text(t.capitales(), style = MaterialTheme.typography.labelLarge.espace(), modifier = modifier.padding(bottom = 4.dp))
 
 @Composable
-private fun Compte(n: Int, mot: String) {
-    Row(verticalAlignment = Alignment.Bottom) {
+private fun Compte(n: Int, mot: String, matiere: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Echantillon(matiere)
+        Spacer(Modifier.width(12.dp))
         Text(n.toString(), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.width(8.dp))
         Text(mot, style = MaterialTheme.typography.bodyLarge, color = LocalCouleursStatut.current.repere)
+    }
+}
+
+/** La rangée de légende sous un dessin. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun LegendeDessin(contenu: @Composable () -> Unit) {
+    FlowRow(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) { contenu() }
+}
+
+/** La légende d'une courbe : le trait d'une mesure, et le pointillé d'un seuil quand il y en a un. */
+@Composable
+private fun LegendeCourbe(seuils: Boolean) {
+    LegendeDessin {
+        Legende({ EchantillonTrait(false) }, stringResource(R.string.suivi_leg_mesure))
+        if (seuils) Legende({ EchantillonTrait(true) }, stringResource(R.string.suivi_leg_seuil))
+    }
+}
+
+/** Une entrée de légende : l'échantillon dessiné, puis ce qu'il veut dire. */
+@Composable
+private fun Legende(echantillon: @Composable () -> Unit, texte: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        echantillon()
+        Spacer(Modifier.width(8.dp))
+        Text(texte, style = MaterialTheme.typography.bodySmall, color = LocalCouleursStatut.current.repere)
     }
 }
 

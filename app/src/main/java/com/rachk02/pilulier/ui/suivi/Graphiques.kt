@@ -31,6 +31,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rachk02.pilulier.domaine.JourObservance
+import com.rachk02.pilulier.domaine.graduations
+import com.rachk02.pilulier.domaine.texteAxe
+import androidx.compose.ui.text.drawText
 import com.rachk02.pilulier.ui.Filet
 import com.rachk02.pilulier.ui.MicroLibelle
 import com.rachk02.pilulier.ui.cadre
@@ -127,7 +130,11 @@ fun Gelules(serie: List<JourObservance>, description: String, hauteur: Dp = 150.
                 val rempli = Path().apply { op(corps, plein, androidx.compose.ui.graphics.PathOperation.Intersect) }
                 hachurer(rempli, encre, pas = 3.dp.toPx())
             }
-            drawPath(corps, if (j.prevues == 0) leger.copy(alpha = 0.5f) else if (taux == null) leger else encre, style = Stroke(trait))
+            val teinte = if (j.prevues == 0) leger.copy(alpha = 0.5f) else if (taux == null) leger else encre
+            drawPath(corps, teinte, style = Stroke(trait))
+            /* Le trait de partage à mi-hauteur : c'est lui qui en fait une gélule et pas un bâton arrondi. */
+            if (largeur >= 8.dp.toPx()) drawLine(teinte.copy(alpha = teinte.alpha * 0.6f),
+                Offset(x + trait, bas / 2), Offset(x + largeur - trait, bas / 2), 1.dp.toPx())
         }
         drawLine(encre, Offset(0f, size.height - trait / 2), Offset(size.width, size.height - trait / 2), trait)
     }
@@ -154,7 +161,13 @@ fun AnneauFendu(prises: Int, oubliees: Int, sautees: Int, description: String, t
         for ((n, matiere) in listOf(prises to 0, oubliees to 1, sautees to 2)) {
             if (n == 0) continue
             val angle = 360f * n / total - fente
-            val anneau = Path().apply {
+            /* Une seule part fait tout le tour : Android trace un arc de 360 degrés comme un arc nul,
+               il ne resterait qu'un trait. L'anneau est alors deux cercles, l'intérieur évidé. */
+            val anneau = if (angle >= 359.9f) Path().apply {
+                fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+                addOval(boite.inflate(epaisseur / 2))
+                addOval(boite.deflate(epaisseur / 2))
+            } else Path().apply {
                 arcTo(boite.inflate(epaisseur / 2), debut, angle, true)
                 arcTo(boite.deflate(epaisseur / 2), debut + angle, -angle, false)
                 close()
@@ -169,6 +182,61 @@ fun AnneauFendu(prises: Int, oubliees: Int, sautees: Int, description: String, t
     }
 }
 
+/** La matière d'une part de l'anneau, en petit, pour la légende : 0 plein, 1 hachuré, 2 vide. */
+@Composable
+fun Echantillon(matiere: Int, taille: Dp = 18.dp, leger: Boolean = false) {
+    val encre = if (leger) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface
+    Canvas(Modifier.size(taille)) {
+        val trait = 1.5.dp.toPx()
+        val r = Rect(trait / 2, trait / 2, size.width - trait / 2, size.height - trait / 2)
+        val carre = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(r, CornerRadius(3.dp.toPx()))) }
+        when (matiere) {
+            0 -> drawPath(carre, encre)
+            1 -> hachurer(carre, encre, pas = 4.dp.toPx())
+        }
+        drawPath(carre, encre, style = Stroke(trait))
+    }
+}
+
+/** Une gélule en petit, pour la légende : prise (hachurée), prévue et pas prise (contour), rien de prévu (trait léger). */
+@Composable
+fun EchantillonGelule(etat: Int, hauteur: Dp = 22.dp) {
+    val encre = MaterialTheme.colorScheme.onSurface
+    val leger = MaterialTheme.colorScheme.outline
+    Canvas(Modifier.size(hauteur * 0.5f, hauteur)) {
+        val trait = 1.5.dp.toPx()
+        val r = Rect(trait / 2, trait / 2, size.width - trait / 2, size.height - trait / 2)
+        val corps = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(r, CornerRadius(r.width / 2))) }
+        if (etat == 0) hachurer(corps, encre, pas = 3.dp.toPx())
+        val teinte = if (etat == 2) leger.copy(alpha = 0.5f) else encre
+        drawPath(corps, teinte, style = Stroke(trait))
+        drawLine(teinte.copy(alpha = teinte.alpha * 0.6f), Offset(r.left + trait, size.height / 2), Offset(r.right - trait, size.height / 2), 1.dp.toPx())
+    }
+}
+
+/** Un point du nuage en petit, pour la légende : plein (le dernier relevé) ou creux. */
+@Composable
+fun EchantillonPoint(plein: Boolean) {
+    val encre = MaterialTheme.colorScheme.onSurface
+    val papier = MaterialTheme.colorScheme.surfaceContainer
+    Canvas(Modifier.size(14.dp)) {
+        val r = 5.dp.toPx()
+        drawCircle(if (plein) encre else papier, r)
+        drawCircle(encre, r, style = Stroke(1.5.dp.toPx()))
+    }
+}
+
+/** Un bout de trait, pour la légende : plein (une mesure) ou en pointillés (un seuil fixé). */
+@Composable
+fun EchantillonTrait(pointille: Boolean) {
+    val couleur = if (pointille) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+    Canvas(Modifier.size(26.dp, 14.dp)) {
+        drawLine(couleur, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), if (pointille) 1.5.dp.toPx() else 2.5.dp.toPx(),
+            cap = StrokeCap.Round,
+            pathEffect = if (pointille) androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())) else null)
+    }
+}
+
 /** Un point mesuré : x et y dans leur unité, plein pour le dernier relevé. */
 data class Point(val x: Double, val y: Double, val plein: Boolean = false)
 
@@ -180,28 +248,55 @@ data class Point(val x: Double, val y: Double, val plein: Boolean = false)
 fun Nuage(
     points: List<Point>, zoneX: ClosedRange<Double>, zoneY: ClosedRange<Double>, description: String,
     hauteur: Dp = 190.dp,
+    texteX: (Double) -> String = ::texteAxe, texteY: (Double) -> String = ::texteAxe,
+    graduationsX: List<Double>? = null,
 ) {
     val encre = MaterialTheme.colorScheme.onSurface
     val leger = MaterialTheme.colorScheme.outline
     val papier = MaterialTheme.colorScheme.surfaceContainer
+    val repere = LocalCouleursStatut.current.repere
+    val mesure = androidx.compose.ui.text.rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelSmall.copy(color = repere)
     Canvas(Modifier.fillMaxWidth().height(hauteur).semantics { contentDescription = description }) {
         /* Une marge d'un quart de la zone autour d'elle et des points : la zone reste au milieu, lisible. */
         val mx = (zoneX.endInclusive - zoneX.start) / 4; val my = (zoneY.endInclusive - zoneY.start) / 4
         val minX = min(zoneX.start, points.minOf { it.x }) - mx; val maxX = max(zoneX.endInclusive, points.maxOf { it.x }) + mx
         val minY = min(zoneY.start, points.minOf { it.y }) - my; val maxY = max(zoneY.endInclusive, points.maxOf { it.y }) + my
-        val m = 12.dp.toPx()
-        fun px(x: Double) = (m + (x - minX) / (maxX - minX).coerceAtLeast(1e-9) * (size.width - 2 * m)).toFloat()
-        fun py(y: Double) = (size.height - m - (y - minY) / (maxY - minY).coerceAtLeast(1e-9) * (size.height - 2 * m)).toFloat()
+        /* Les chiffres des axes : à gauche pour la verticale, sous l'axe pour l'horizontale. */
+        val gy = graduations(minY, maxY).map { it to mesure.measure(texteY(it), style) }
+        val gx = (graduationsX?.filter { it in minX..maxX } ?: graduations(minX, maxX)).map { it to mesure.measure(texteX(it), style) }
+        val gauche = (gy.maxOfOrNull { it.second.size.width } ?: 0) + 8.dp.toPx()
+        val basAxe = size.height - (gx.maxOfOrNull { it.second.size.height } ?: 0) - 6.dp.toPx()
+        val m = 10.dp.toPx()
+        fun px(x: Double) = (gauche + m + (x - minX) / (maxX - minX).coerceAtLeast(1e-9) * (size.width - gauche - 2 * m)).toFloat()
+        fun py(y: Double) = (basAxe - m - (y - minY) / (maxY - minY).coerceAtLeast(1e-9) * (basAxe - 2 * m)).toFloat()
         val zone = Path().apply { addRect(Rect(px(zoneX.start), py(zoneY.endInclusive), px(zoneX.endInclusive), py(zoneY.start))) }
         hachurer(zone, leger)
         drawPath(zone, leger, style = Stroke(1.dp.toPx()))
-        drawLine(encre, Offset(m / 2, m / 2), Offset(m / 2, size.height - m / 2), 1.5.dp.toPx())
-        drawLine(encre, Offset(m / 2, size.height - m / 2), Offset(size.width, size.height - m / 2), 1.5.dp.toPx())
+        drawLine(encre, Offset(gauche, 0f), Offset(gauche, basAxe), 1.5.dp.toPx())
+        drawLine(encre, Offset(gauche, basAxe), Offset(size.width, basAxe), 1.5.dp.toPx())
+        for ((v, t) in gy) {
+            val y = py(v)
+            drawLine(encre, Offset(gauche - 4.dp.toPx(), y), Offset(gauche, y), 1.dp.toPx())
+            drawText(t, topLeft = Offset(gauche - 6.dp.toPx() - t.size.width, y - t.size.height / 2))
+        }
+        for ((v, t) in gx) {
+            val x = px(v)
+            drawLine(encre, Offset(x, basAxe), Offset(x, basAxe + 4.dp.toPx()), 1.dp.toPx())
+            drawText(t, topLeft = Offset((x - t.size.width / 2).coerceIn(0f, size.width - t.size.width), basAxe + 5.dp.toPx()))
+        }
+        /* Des relevés confondus ne font qu'un point : leur nombre est écrit à côté, sinon trois prises
+           à la même minute se lisent comme une seule. */
         val r = 5.dp.toPx()
-        for (p in points) {
+        points.groupBy { Offset(px(it.x), py(it.y)).let { c -> (c.x / r).toInt() to (c.y / r).toInt() } }.values.forEach { groupe ->
+            val p = groupe.firstOrNull { it.plein } ?: groupe.first()
             val c = Offset(px(p.x), py(p.y))
             drawCircle(if (p.plein) encre else papier, r, c)
             drawCircle(encre, r, c, style = Stroke(1.5.dp.toPx()))
+            if (groupe.size > 1) {
+                val t = mesure.measure("×" + groupe.size, style.copy(color = encre))
+                drawText(t, topLeft = Offset((c.x + r + 3.dp.toPx()).coerceAtMost(size.width - t.size.width), c.y - t.size.height / 2))
+            }
         }
     }
 }
@@ -216,13 +311,18 @@ fun Courbe(series: List<List<Double>>, description: String, hauteur: Dp = 150.dp
     val alerte = MaterialTheme.colorScheme.error
     val leger = MaterialTheme.colorScheme.outline
     val papier = MaterialTheme.colorScheme.surfaceContainer
+    val mesure = androidx.compose.ui.text.rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelSmall.copy(color = LocalCouleursStatut.current.repere)
     Canvas(Modifier.fillMaxWidth().height(hauteur).semantics { contentDescription = description }) {
         val toutes = series.flatten() + limites
         val bas = toutes.min(); val haut = toutes.max()
         val marge = (haut - bas).coerceAtLeast(1.0) * 0.1
         val m = 8.dp.toPx()
         val n = series.maxOf { it.size }
-        fun px(i: Int) = m + i * (size.width - 2 * m) / max(1, n - 1)
+        /* Les trois repères portent leur valeur, à gauche : une courbe sans chiffres ne dit pas où elle est. */
+        val reperes = listOf(0f, 0.5f, 1f).map { y -> y to mesure.measure(texteAxe(haut + marge - y * (haut - bas + 2 * marge)), style) }
+        val gauche = reperes.maxOf { it.second.size.width } + 8.dp.toPx()
+        fun px(i: Int) = gauche + m + i * (size.width - gauche - 2 * m) / max(1, n - 1)
         fun py(v: Double) = (size.height - m - (v - bas + marge) / (haut - bas + 2 * marge) * (size.height - 2 * m)).toFloat()
         if (series.size == 2) {
             val bande = Path().apply {
@@ -232,13 +332,14 @@ fun Courbe(series: List<List<Double>>, description: String, hauteur: Dp = 150.dp
             }
             hachurer(bande, leger)
         }
-        for (y in listOf(0f, 0.5f, 1f)) {
+        for ((y, t) in reperes) {
             val yy = m + y * (size.height - 2 * m)
-            drawLine(leger, Offset(0f, yy), Offset(size.width, yy), 1.dp.toPx())
+            drawLine(leger, Offset(gauche, yy), Offset(size.width, yy), 1.dp.toPx())
+            drawText(t, topLeft = Offset(gauche - 6.dp.toPx() - t.size.width, yy - t.size.height / 2))
         }
         /* Les seuils fixés : un pointillé, pour ne pas les confondre avec une mesure. */
         for (l in limites) {
-            drawLine(alerte, Offset(0f, py(l)), Offset(size.width, py(l)), 1.5.dp.toPx(),
+            drawLine(alerte, Offset(gauche, py(l)), Offset(size.width, py(l)), 1.5.dp.toPx(),
                 pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())))
         }
         series.forEachIndexed { s, serie ->

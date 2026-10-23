@@ -129,4 +129,12 @@ class SuiviTest {
         val d = Dossier(Profil(nom = "Jean"), lundi, dosesDe(emptyList(), lundi.atTime(23, 0)), { "cp" }, mesures = listOf(m), zone = zone)
         assertTrue(bilanDeLaSemaine(d).contains("glycémie : 1,1 g/L"))
     }
+
+    @Test fun `graduations aux pas ronds`() {
+        assertEquals(listOf(-50.0, -25.0, 0.0, 25.0), graduations(-57.5, 30.0))
+        assertEquals(listOf(75.0, 100.0, 125.0), graduations(52.5, 147.5))
+        assertEquals(listOf(36.0, 37.0, 38.0, 39.0), graduations(35.8, 39.2))
+        assertEquals("37", texteAxe(37.0))
+        assertEquals("36,5", texteAxe(36.5))
+    }
 }
