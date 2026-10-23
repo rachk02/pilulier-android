@@ -4,5 +4,13 @@
   "android": "8.0",
   "taille": "2,9 Mo",
   "sha256": "e2639e5abd90831abd34fcb32dde642b364b66deba9d23a857d6726ba5e04f3f",
-  "date": "22/10/2026"
+  "date": "22/10/2026",
+  "certificat": "bd9c23eeec01e66313c8400fdadbc9f96de3f22b932120b477be2d66d872f2f3",
+  "cle_publique": "7d2d234215892e5d513fd6d81d3a107ca33256e0bfe99bbc104d05e14a06aca5",
+  "cle": "RSA 4096 bits",
+  "sujet": "CN=Pilulier, O=rachk02",
+  "schemas": "v2",
+  "permissions": "SCHEDULE_EXACT_ALARM, USE_EXACT_ALARM, POST_NOTIFICATIONS, USE_FULL_SCREEN_INTENT, RECEIVE_BOOT_COMPLETED, VIBRATE, USE_BIOMETRIC",
+  "debogable": "non",
+  "internet": "non"
 }

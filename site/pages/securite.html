@@ -1,0 +1,95 @@
+<!--
+titre: Sécurité, stockage et vérification · Pilulier
+description: Où et comment le Pilulier garde les données, ce que protègent le code et l’empreinte et ce qu’ils ne protègent pas, le modèle de menace, les limites connues, et les commandes pour tout vérifier soi-même.
+rubrique: docs
+ordre: 2
+sommaire: Sécurité et vérification
+-->
+<p class="micro">Documentation · valable pour la version {{apk.version}}</p>
+<h1>Sécurité, stockage et vérification</h1>
+<p>Ce que le Pilulier protège, contre qui, et ce qu’il ne protège pas. Les limites sont écrites aussi nettement que les protections : un document de sécurité qui ne dit que le bon côté ne mérite pas qu’on le croie.</p>
+
+<h2 id="stockage">1. Où sont les données</h2>
+<p>Tout est dans l’espace privé de l’application (<code>/data/data/com.rachk02.pilulier/</code>), qu’Android interdit aux autres applications.</p>
+<div class="tableau"><table>
+  <thead><tr><th>Emplacement</th><th>Contenu</th></tr></thead>
+  <tbody>
+    <tr><td><code>databases/pilulier.db</code> (SQLite)</td><td>Personnes suivies (nom, lien, date de naissance, sexe, groupe sanguin, poids, allergies, pathologies, médecin, pharmacie, contact d’urgence), médicaments, horaires, historique des prises, stock, constantes, ressenti, transmissions, réglages (dont les seuils d’alerte et le numéro du proche)</td></tr>
+    <tr><td><code>files/boites/</code></td><td>Les photos des boîtes, en JPEG</td></tr>
+    <tr><td><code>shared_prefs/verrou.xml</code></td><td>Le sel et l’empreinte du code, le compteur d’erreurs, l’heure de fin d’attente, le choix de l’empreinte digitale</td></tr>
+    <tr><td><code>cache/prise/</code></td><td>La dernière photo prise, en attente de lecture</td></tr>
+    <tr><td><code>cache/export/</code>, <code>cache/impressions/</code></td><td>Les derniers fichiers exportés (CSV, .ics) et PDF imprimés ; ils restent jusqu’à leur remplacement ou au nettoyage du cache par Android</td></tr>
+  </tbody>
+</table></div>
+<p>La base des médicaments (base de données publique des médicaments) est un fichier de l’application, en lecture seule, sans aucune donnée de l’utilisateur.</p>
+
+<h2 id="chiffrement">2. Chiffrement au repos</h2>
+<p><strong>Le Pilulier ne chiffre pas lui-même</strong> sa base, ses photos ni ses réglages. Il s’appuie sur deux protections d’Android :</p>
+<ul>
+  <li><strong>le cloisonnement</strong> : aucune autre application ne peut lire ces fichiers ;</li>
+  <li><strong>le chiffrement du téléphone</strong> : sur les téléphones récents, le stockage est chiffré, et la clé n’est disponible qu’une fois le téléphone déverrouillé après son démarrage.</li>
+</ul>
+<p>Conséquence : la protection des données sur le téléphone vaut celle du verrouillage du téléphone lui-même. Un téléphone sans code de verrouillage, ou dont le système est modifié (« rooté »), laisse ces fichiers lisibles.</p>
+<p>La version publiée n’est pas débogable (<code>debuggable</code> : {{apk.debogable}}) : l’outil de développement d’Android ne peut pas lire ses données sur un téléphone ordinaire. La sauvegarde d’Android par câble (<code>adb backup</code>) est désactivée, ainsi que la sauvegarde dans le nuage.</p>
+
+<h2 id="verrou">3. Ce que fait le code à six chiffres, et ce qu’il ne fait pas</h2>
+<ul>
+  <li><strong>Ce qui est gardé :</strong> jamais le code lui-même, seulement une empreinte PBKDF2-HMAC-SHA256 de 256 bits, avec un sel aléatoire de 16 octets propre au téléphone et 60 000 tours. La comparaison se fait en temps constant.</li>
+  <li><strong>Ce qu’il protège :</strong> l’ouverture de l’application. Une personne qui prend le téléphone déverrouillé ne voit pas le carnet sans le code. Après cinq erreurs, il faut attendre : 30 secondes, puis 1 minute, 5 minutes, et 15 minutes à chaque nouvelle erreur.</li>
+  <li><strong>Ce qu’il ne protège pas :</strong> les fichiers eux-mêmes. Le code ne chiffre pas la base : il ferme une porte de l’interface. Six chiffres ne font qu’un million de possibilités. Qui aurait copié <code>verrou.xml</code> (téléphone rooté, outil d’expertise) pourrait retrouver le code en essayant les combinaisons une à une, en quelques heures sur un ordinateur ordinaire, et plus vite avec du matériel spécialisé. L’empreinte rend chaque essai coûteux, elle ne le rend pas impossible.</li>
+  <li><strong>L’empreinte digitale ou le visage</strong> (biométrie « faible » au sens d’Android) remplace la saisie du code ; elle n’est liée à aucune clé de chiffrement.</li>
+  <li><strong>Le code oublié</strong> ne se récupère pas : il n’y a ni porte dérobée ni code maître. La seule issue est de tout effacer.</li>
+  <li><strong>L’écran de rappel</strong> ne demande jamais le code (voir <a href="transparence.html#sorties">ce qui se voit sans ouvrir l’application</a>).</li>
+</ul>
+
+<h2 id="menace">4. Contre qui le Pilulier protège</h2>
+<div class="tableau"><table>
+  <thead><tr><th>Situation</th><th>Protégé ?</th></tr></thead>
+  <tbody>
+    <tr><td>Une autre application du téléphone qui voudrait lire le carnet</td><td>Oui, par le cloisonnement d’Android</td></tr>
+    <tr><td>Un service en ligne, un hébergeur, une régie publicitaire</td><td>Oui : rien ne leur est envoyé, l’application n’a pas d’accès au réseau</td></tr>
+    <tr><td>Quelqu’un qui prend le téléphone déverrouillé, sans connaître le code du Pilulier</td><td>Oui, si le verrouillage du Pilulier est activé, sauf l’écran de rappel au moment d’une prise</td></tr>
+    <tr><td>Quelqu’un qui voit l’écran verrouillé au moment d’un rappel</td><td>Non : le rappel s’affiche par-dessus</td></tr>
+    <tr><td>Quelqu’un qui connaît le code du Pilulier, ou qui a l’empreinte enregistrée sur le téléphone</td><td>Non</td></tr>
+    <tr><td>Un outil d’expertise ou un téléphone rooté</td><td>Non : les fichiers ne sont pas chiffrés par l’application</td></tr>
+    <tr><td>Les destinataires de ce que vous envoyez (bulletin, export, sauvegarde)</td><td>Non : une fois envoyé, cela leur appartient</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="limites">5. Limites connues de la version {{apk.version}}</h2>
+<p>Ces points sont connus, et la correction des trois premiers est prévue pour la version suivante. Ce document sera mis à jour quand elle sera publiée.</p>
+<ul>
+  <li><strong>L’attente après les erreurs</strong> se calcule sur l’heure du téléphone : changer l’heure dans les réglages d’Android l’abrège.</li>
+  <li><strong>Le récepteur de démarrage</strong> (qui remet les rappels en place après un redémarrage) est ouvert aux annonces du système, comme il se doit, mais ne vérifie pas laquelle il reçoit : une autre application pourrait le déclencher. Elle ne pourrait que faire recalculer les rappels et faire sonner un rappel déjà dû ; elle ne lirait aucune donnée.</li>
+  <li><strong>Les fichiers temporaires</strong> (exports, PDF, dernière photo) ne sont pas effacés après usage.</li>
+  <li><strong>La sauvegarde</strong> est un fichier non chiffré : la ranger comme un dossier médical.</li>
+  <li><strong>Le contenu du rappel sur l’écran verrouillé</strong> ne peut pas être masqué aujourd’hui.</li>
+</ul>
+
+<h2 id="signature">6. La signature de l’application</h2>
+<p>Chaque APK du Pilulier est signée avec la même clé, gardée hors du code source. Android refuse d’installer par-dessus le Pilulier une APK signée par une autre clé : une APK modifiée par un tiers ne peut donc pas remplacer celle que vous avez installée sans être désinstallée d’abord.</p>
+<div class="tableau"><table>
+  <tbody>
+    <tr><th>Certificat (SHA-256)</th><td><code>{{apk.certificat}}</code></td></tr>
+    <tr><th>Clé publique (SHA-256)</th><td><code>{{apk.cle_publique}}</code></td></tr>
+    <tr><th>Algorithme</th><td>{{apk.cle}}</td></tr>
+    <tr><th>Titulaire</th><td>{{apk.sujet}}</td></tr>
+    <tr><th>Schéma de signature</th><td>{{apk.schemas}}</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="verifier">7. Vérifier vous-même</h2>
+<p>Sur un ordinateur, avec les outils du SDK Android (<code>build-tools</code>), une fois <code>pilulier-{{apk.version}}.apk</code> téléchargée.</p>
+<h3>Le fichier est celui publié</h3>
+<p><code>sha256sum pilulier-{{apk.version}}.apk</code> (Windows : <code>Get-FileHash pilulier-{{apk.version}}.apk</code>) doit donner :<br><code>{{apk.sha256}}</code></p>
+<div class="encadre"><p>Cette empreinte est publiée sur le même site que le fichier : un site compromis pourrait changer les deux. La vérification la plus solide est celle du certificat ci-dessous, et le refus d’Android d’installer une mise à jour signée par une autre clé.</p></div>
+<h3>La signature</h3>
+<p><code>apksigner verify --print-certs pilulier-{{apk.version}}.apk</code> doit afficher <code>certificate SHA-256 digest: {{apk.certificat}}</code>.</p>
+<h3>Les permissions, sans Internet</h3>
+<p><code>aapt2 dump permissions pilulier-{{apk.version}}.apk</code> ne doit lister que : {{apk.permissions}} (et une permission interne propre à l’application). Aucune ligne <code>android.permission.INTERNET</code>.</p>
+<h3>Pas débogable</h3>
+<p><code>aapt2 dump badging pilulier-{{apk.version}}.apk</code> ne doit pas contenir <code>application-debuggable</code>.</p>
+<h3>Aucune adresse de serveur dans le code</h3>
+<p>Une APK est une archive ZIP. Extraire <code>classes.dex</code> et y chercher les chaînes qui commencent par <code>http</code> : on n’y trouve que les quatre adresses décrites dans <a href="transparence.html#reseau">Aucun accès au réseau</a>.</p>
+<h3>Sur le téléphone</h3>
+<p>Réglages d’Android, Applications, Pilulier, Autorisations : aucune autorisation de réseau, de position, de contacts, de micro, d’appareil photo ni de photos.</p>

@@ -1,0 +1,89 @@
+<!--
+titre: Transparence : les données et le serveur · Pilulier
+description: Ce que le Pilulier échange avec un serveur (rien, dans la version publiée), ce qui sort du téléphone et par quel chemin, ce que voit le site, et les conditions de toute fonction en ligne future (synchronisation, mises à jour).
+rubrique: docs
+ordre: 1
+sommaire: Données et serveur
+-->
+<p class="micro">Documentation · valable pour la version {{apk.version}}</p>
+<h1>Les données et le serveur</h1>
+<p>Ce document dit exactement ce que le Pilulier échange, avec qui, et comment le vérifier. Il décrit la version {{apk.version}}, celle que télécharge ce site ; chaque affirmation qui porte sur l’application se vérifie sur le fichier publié, avec les commandes de la page <a href="securite.html#verifier">Sécurité et vérification</a>.</p>
+
+<div class="tableau"><table>
+  <thead><tr><th>Question</th><th>Réponse pour la version {{apk.version}}</th></tr></thead>
+  <tbody>
+    <tr><td>L’application parle-t-elle à un serveur ?</td><td><strong>Non.</strong> Elle n’a pas la permission d’accès à Internet.</td></tr>
+    <tr><td>Synchronisation entre téléphones ?</td><td>N’existe pas.</td></tr>
+    <tr><td>Recherche automatique de mises à jour ?</td><td>N’existe pas.</td></tr>
+    <tr><td>Compte, identifiant, mesure d’audience, publicité, rapport de plantage ?</td><td>Aucun.</td></tr>
+    <tr><td>Où sont les données ?</td><td>Dans l’espace privé de l’application, sur le téléphone. Voir <a href="securite.html#stockage">Stockage</a>.</td></tr>
+    <tr><td>Qu’est-ce qui peut sortir du téléphone ?</td><td>Ce que vous envoyez vous-même, et quelques passages par d’autres applications du téléphone, tous listés <a href="#sorties">plus bas</a>.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="reseau">1. Aucun accès au réseau</h2>
+<p>Sur Android, une application ne peut ouvrir aucune connexion réseau sans la permission <code>android.permission.INTERNET</code> : le système le lui interdit, quelle que soit la façon dont elle est écrite. Le Pilulier ne la déclare pas, et son manifeste la retire explicitement au cas où une bibliothèque l’ajouterait.</p>
+<p>Les permissions de l’APK publiée, lues dans le fichier lui-même : <code>{{apk.permissions}}</code>. Accès à Internet : <strong>{{apk.internet}}</strong>.</p>
+<p>Le code compilé ne contient aucune adresse de serveur. Les seules chaînes du type <code>http</code> qu’on y trouve sont :</p>
+<ul>
+  <li><code>http://schemas.android.com/apk/res/android</code> : un espace de noms XML d’Android, jamais contacté ;</li>
+  <li><code>https://wa.me/</code> : le début du lien qui ouvre WhatsApp pour envoyer le bulletin, sur votre geste (voir <a href="#sorties">plus bas</a>) ;</li>
+  <li>deux adresses laissées dans des messages d’erreur par les bibliothèques Compose et Kotlin, jamais appelées.</li>
+</ul>
+
+<h2 id="sorties">2. Tout ce qui peut sortir du téléphone</h2>
+<p>Sans accès au réseau, l’application ne peut rien envoyer elle-même. Une donnée ne sort que si elle passe par une autre application du téléphone. Voici tous ces passages, sans exception connue.</p>
+
+<h3>Ce que vous envoyez</h3>
+<div class="tableau"><table>
+  <thead><tr><th>Geste</th><th>Ce qui part</th><th>Par où</th></tr></thead>
+  <tbody>
+    <tr><td>Bulletin du jour ou de la semaine, « WhatsApp »</td><td>Le texte du bulletin : prénom, prises, constantes de la période</td><td>Un lien <code>wa.me</code> qui contient le texte. WhatsApp installé : il l’ouvre directement, le texte n’est envoyé qu’à votre appui. Sans WhatsApp, c’est le navigateur qui ouvre ce lien : le texte part alors vers le site de WhatsApp (Meta) et reste dans l’historique du navigateur.</td></tr>
+    <tr><td>Bulletin, « Partager »</td><td>Le même texte</td><td>L’application que vous choisissez (messagerie, courriel)</td></tr>
+    <tr><td>Liste pour la pharmacie</td><td>Les médicaments à racheter, les quantités, les prix</td><td>L’application que vous choisissez</td></tr>
+    <tr><td>Exporter les constantes</td><td>Un fichier CSV : tous les relevés de la personne</td><td>L’application que vous choisissez</td></tr>
+    <tr><td>Ajouter à l’agenda</td><td>Un fichier .ics : médicaments, doses, heures</td><td>L’agenda choisi. S’il est synchronisé avec un compte (Google, Samsung, Outlook), les événements enregistrés y partent.</td></tr>
+    <tr><td>Rapport pour le médecin, fiche d’urgence</td><td>Un PDF</td><td>Le service d’impression d’Android. « Enregistrer en PDF » reste sur le téléphone ; une imprimante en nuage reçoit le document.</td></tr>
+    <tr><td>Sauvegarder</td><td>Un fichier JSON avec tout le carnet et les photos des boîtes, <strong>non chiffré</strong></td><td>L’emplacement que vous choisissez : le téléphone, une carte mémoire, ou Drive</td></tr>
+    <tr><td>Appeler le médecin, la pharmacie</td><td>Rien : le numéro est composé, l’appel reste à votre appui</td><td>Le téléphone</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Ce qui passe par d’autres applications sans envoi de votre part</h3>
+<ul>
+  <li><strong>La voix.</strong> L’annonce à voix haute utilise le moteur de synthèse vocale du téléphone, une application à part (Google, Samsung). Selon ses réglages, ce moteur peut utiliser des voix en ligne : le texte prononcé (nom du médicament, dose) peut alors lui être transmis. Pour l’éviter, désactiver la voix (Réglages, La voix) ou télécharger une voix hors ligne dans les réglages du moteur.</li>
+  <li><strong>Le clavier.</strong> Ce que vous tapez passe par l’application de clavier, comme dans toute application.</li>
+  <li><strong>L’appareil photo et le sélecteur d’images.</strong> Pour photographier une boîte, c’est l’appareil photo d’Android qui s’ouvre ; il écrit l’image dans le dossier de l’application. S’il garde aussi une copie dans la galerie, cela dépend de lui. Le Pilulier n’a lui-même aucune permission sur l’appareil photo ni sur les photos.</li>
+  <li><strong>Le transfert vers un nouveau téléphone.</strong> La sauvegarde automatique d’Android dans le nuage est désactivée pour le Pilulier. En revanche, le transfert direct d’un téléphone à un autre (Smart Switch, outil de transfert de Google) copie ses données : c’est voulu, c’est un geste de l’utilisateur.</li>
+</ul>
+
+<h3>Ce qui se voit sans ouvrir l’application</h3>
+<ul>
+  <li><strong>Le rappel sur l’écran verrouillé.</strong> La notification affiche l’heure, le prénom et les noms des médicaments, et l’écran de rappel s’ouvre par-dessus l’écran verrouillé avec les doses et les photos des boîtes. C’est voulu : une prise ne doit jamais être manquée faute de code. Mais quiconque voit le téléphone à ce moment voit ces informations, et une étiquette de pharmacie photographiée sur une boîte peut porter un nom.</li>
+</ul>
+
+<h2 id="site">3. Ce site</h2>
+<ul>
+  <li><strong>Hébergeur :</strong> Vercel. Comme tout serveur web, il reçoit l’adresse IP, la page demandée, l’heure et le navigateur de chaque visite, et les garde selon <a href="https://vercel.com/legal/privacy-policy">sa politique de confidentialité</a>.</li>
+  <li><strong>Aucun cookie</strong>, aucun formulaire, aucune mesure d’audience. Le seul script, <code>menu.js</code>, referme le menu du téléphone. La politique de sécurité du site (<code>Content-Security-Policy</code>) interdit tout script, image ou police venus d’ailleurs : un outil de mesure tiers ne pourrait même pas s’y charger.</li>
+  <li><strong>Le téléchargement</strong> de l’APK est une requête ordinaire vers ce site. Le site ne sait pas qui installe l’application, ni si elle est installée.</li>
+</ul>
+
+<h2 id="futur">4. Synchronisation et mises à jour : ce qui n’existe pas, et à quelles conditions cela pourrait exister</h2>
+<p>La version {{apk.version}} n’a ni synchronisation entre téléphones, ni recherche de mises à jour. Les mises à jour se font à la main : télécharger la nouvelle APK sur ce site et l’installer par-dessus (voir <a href="installer.html">Installer</a>).</p>
+<p>L’ancienne version web du Pilulier avait un suivi à distance par un relais. Ce relais existe toujours, mais <strong>la version {{apk.version}} n’y fait aucune référence</strong> et ne peut pas le joindre.</p>
+<p>Si une fonction en ligne est ajoutée un jour, elle devra respecter les conditions ci-dessous. Ce sont des <strong>conditions de conception, à l’étude</strong>, pas des fonctions existantes. Une version qui en ajouterait une le dirait dans <a href="versions.html">Versions</a>, et ce document serait mis à jour en même temps.</p>
+<div class="tableau"><table>
+  <thead><tr><th>Fonction envisagée</th><th>Conditions</th></tr></thead>
+  <tbody>
+    <tr><td>Annonce des mises à jour</td><td>Désactivable. Une seule requête, vers un fichier public de ce site qui donne le numéro de la dernière version, sans identifiant, sans donnée du carnet, sans en-tête propre à l’utilisateur. Le serveur ne verrait que ce que voit tout site : l’adresse IP et l’heure. Le téléchargement et l’installation resteraient un geste de l’utilisateur.</td></tr>
+    <tr><td>Synchronisation entre téléphones</td><td>Désactivée par défaut, activée par un appairage explicite entre deux téléphones. Données chiffrées sur le téléphone avant de partir, avec une clé créée sur le téléphone et transmise de l’un à l’autre sans passer par le serveur ; le relais ne garderait que des blocs chiffrés qu’il ne peut pas lire. Il verrait encore l’adresse IP, la taille et l’heure des échanges : cela serait dit. Durée de conservation des blocs annoncée et limitée.</td></tr>
+    <tr><td>Toute fonction en ligne</td><td>La permission d’accès à Internet n’apparaîtrait qu’avec elle, et sa présence se vérifierait avec les mêmes commandes qu’aujourd’hui.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="engagements">5. Ce qui ne changera pas sans être annoncé</h2>
+<ul>
+  <li>Toute nouvelle permission, et en particulier l’accès à Internet, apparaît dans <a href="versions.html">Versions</a> et dans ce document avant la publication de la version qui l’ajoute.</li>
+  <li>Les valeurs de ce document qui décrivent l’APK (permissions, certificat, empreinte) sont lues dans l’APK publiée au moment où le site est construit, pas recopiées à la main.</li>
+</ul>

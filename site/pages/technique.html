@@ -1,0 +1,64 @@
+<!--
+titre: Fiche technique · Pilulier
+description: Composition de l’application Pilulier : bibliothèques, composants Android, base de données, formats de la sauvegarde, de l’export CSV et de l’agenda, base des médicaments.
+rubrique: docs
+ordre: 3
+sommaire: Fiche technique
+-->
+<p class="micro">Documentation · valable pour la version {{apk.version}}</p>
+<h1>Fiche technique</h1>
+<p>Pour qui veut savoir de quoi l’application est faite, et relire les fichiers qu’elle produit.</p>
+
+<h2 id="application">1. L’application</h2>
+<div class="tableau"><table>
+  <tbody>
+    <tr><th>Identifiant</th><td><code>com.rachk02.pilulier</code></td></tr>
+    <tr><th>Version</th><td>{{apk.version}}</td></tr>
+    <tr><th>Android</th><td>{{apk.android}} (API 26) au minimum</td></tr>
+    <tr><th>Langage</th><td>Kotlin, interface en Jetpack Compose (Material 3)</td></tr>
+    <tr><th>Taille</th><td>{{apk.taille}}</td></tr>
+    <tr><th>Permissions</th><td>{{apk.permissions}}</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="bibliotheques">2. Les bibliothèques</h2>
+<p>L’application n’embarque que des bibliothèques d’Android et de Kotlin, et une bibliothèque de codes-barres. Aucune bibliothèque de mesure d’audience, de publicité, de rapport de plantage ni de réseau.</p>
+<div class="tableau"><table>
+  <thead><tr><th>Bibliothèque</th><th>Rôle</th></tr></thead>
+  <tbody>
+    <tr><td>AndroidX Core, Activity, Lifecycle</td><td>Le socle d’une application Android</td></tr>
+    <tr><td>Jetpack Compose, Material 3</td><td>L’interface</td></tr>
+    <tr><td>Room (sur SQLite)</td><td>La base de données sur le téléphone</td></tr>
+    <tr><td>kotlinx.serialization</td><td>Lire et écrire le fichier de sauvegarde</td></tr>
+    <tr><td>ZXing core</td><td>Lire le code-barres d’une boîte sur une photo, et dessiner le QR code de la fiche d’urgence. Calcul local, sans réseau.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="composants">3. Les composants visibles du système</h2>
+<div class="tableau"><table>
+  <thead><tr><th>Composant</th><th>Accessible aux autres applications</th><th>Rôle</th></tr></thead>
+  <tbody>
+    <tr><td>Écran principal</td><td>Oui, pour le lanceur</td><td>Ouvrir l’application depuis l’écran d’accueil</td></tr>
+    <tr><td>Écran de rappel</td><td>Non</td><td>Le rappel plein écran</td></tr>
+    <tr><td>Récepteurs d’alarme et d’actions</td><td>Non</td><td>Sonner, valider ou reporter une prise depuis la notification</td></tr>
+    <tr><td>Récepteur de démarrage</td><td>Oui, pour les annonces du système (démarrage, mise à jour, changement d’heure ou de fuseau)</td><td>Remettre les rappels en place. Voir ses <a href="securite.html#limites">limites</a>.</td></tr>
+    <tr><td>Fournisseur de fichiers</td><td>Non, sauf le fichier transmis à une autre application sur votre geste</td><td>Passer une photo, un export ou un PDF à l’application choisie</td></tr>
+  </tbody>
+</table></div>
+<p>Les rappels sont de vraies alarmes (<code>setAlarmClock</code>), avec une intention plein écran : ce sont les seuls moyens qu’Android ne retarde pas pour économiser la batterie.</p>
+
+<h2 id="base">4. La base de données</h2>
+<p>SQLite, version 5 du schéma, migrée automatiquement d’une version à l’autre : une mise à jour de l’application garde les données. Tables : <code>profils</code>, <code>medicaments</code>, <code>plans</code>, <code>prises</code>, <code>mouvements_stock</code>, <code>mesures</code>, <code>symptomes</code>, <code>transmissions</code>, <code>reglages</code>.</p>
+
+<h2 id="formats">5. Les fichiers produits</h2>
+<h3>La sauvegarde (.json)</h3>
+<p>Un objet JSON en UTF-8 : <code>"app": "pilulier"</code>, <code>"format": 2</code>, puis une liste par table et un objet <code>photos</code> qui associe chaque nom de fichier à l’image en Base64. Le code de verrouillage n’y est pas. À la restauration, le fichier est lu en entier et vérifié avant que rien ne soit effacé, et un nom de photo qui sortirait du dossier de l’application est refusé. Les sauvegardes de l’ancienne version web (<code>"format": 1</code>) sont reconnues.</p>
+<h3>L’export des constantes (.csv)</h3>
+<p>UTF-8 avec marque d’ordre des octets (pour qu’un tableur sous Windows lise les accents), séparateur point-virgule, virgule décimale, une ligne par relevé du plus ancien au plus récent. Colonnes : <code>Personne;Date;Heure;Constante;Valeur;Valeur 2;Pouls;Unité;Note</code>. La glycémie est écrite dans l’unité choisie dans les réglages.</p>
+<h3>L’agenda (.ics)</h3>
+<p>iCalendar (RFC 5545) : une série d’événements par heure de prise, avec une alerte à l’heure et la fin du traitement. Les heures sont « flottantes », sans fuseau : 8 h reste 8 h là où se trouve le téléphone. Un traitement par cycles (par exemple 21 jours de prise et 7 de pause) devient une série par jour de prise, répétée à chaque cycle.</p>
+<h3>Le rapport et la fiche d’urgence (.pdf)</h3>
+<p>Fabriqués sur le téléphone, au format A4. Le QR code de la fiche d’urgence contient du texte simple (identité, allergies, traitement, contact d’urgence), lisible par l’appareil photo de n’importe quel téléphone, sans réseau.</p>
+
+<h2 id="bdpm">6. La base des médicaments</h2>
+<p>Les suggestions de saisie viennent de la base de données publique des médicaments (<a href="https://base-donnees-publique.medicaments.gouv.fr">base-donnees-publique.medicaments.gouv.fr</a>), réutilisée selon ses conditions : les valeurs sont recopiées sans modification, la source et la date de mise à jour sont citées dans l’application (Réglages, À propos). Sont gardées les spécialités dont l’autorisation est active et qui sont commercialisées, hors homéopathie, avec leurs présentations. La mise en forme (nom, dosage, forme, contenu de la boîte) se fait à l’affichage. La base est mise à jour avec l’application.</p>

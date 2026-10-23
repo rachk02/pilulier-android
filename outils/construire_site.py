@@ -44,7 +44,7 @@ BURGER = ('<svg class="ouvrir" viewBox="0 0 24 24" fill="none" stroke="currentCo
 
 # La barre : ce qu'on cherche en arrivant, dans l'ordre où on le cherche.
 NAV = [("index.html#fonctions", "fonctions", "Fonctionnalités"), ("index.html#pour-qui", "pour-qui", "Pour qui"),
-       ("demarrer.html", "guides", "Guides"), ("confidentialite.html", "confidentialite", "Confidentialité"),
+       ("demarrer.html", "guides", "Guides"), ("transparence.html", "docs", "Transparence"),
        ("index.html#questions", "questions", "Questions")]
 
 PIED = [
@@ -54,7 +54,9 @@ PIED = [
                 ("constantes.html", "Les constantes"), ("aidants.html", "Aidants et soignants")]),
     ("Aide", [("installer.html", "Installer l’APK"), ("sauvegarde.html", "Sauvegarde"), ("verrouillage.html", "Verrouillage"),
               ("questions.html", "Questions fréquentes")]),
-    ("À propos", [("confidentialite.html", "Confidentialité"), ("confidentialite.html#base", "Base des médicaments")]),
+    ("Transparence", [("transparence.html", "Données et serveur"), ("securite.html", "Sécurité et vérification"),
+                      ("technique.html", "Fiche technique"), ("versions.html", "Versions"),
+                      ("confidentialite.html", "Confidentialité")]),
 ]
 
 
@@ -83,7 +85,8 @@ def gabarit(nom, meta, corps, guides):
     liens = "".join(
         f'<li><a href="{lien}"{" aria-current=\"page\"" if r == rubrique else ""}>{titre}</a></li>' for lien, r, titre in NAV)
     liens_menu = "".join(f'<a href="{lien}">{titre}</a>' for lien, _, titre in NAV)
-    if rubrique == "guides":
+    if rubrique in ("guides", "docs"):
+        guides = [g for g in guides if g[1]["rubrique"] == rubrique]
         numero, titre, chapo, reste = entete_guide(corps)
         ordre = [n for n, _ in guides]
         i = ordre.index(nom)
@@ -95,8 +98,8 @@ def gabarit(nom, meta, corps, guides):
                  if i + 1 < len(ordre) else "")
         corps = (f'<header class="titre-page"><div class="conteneur"><p class="etiquette">{numero or "Guide"}</p>'
                  f'<h1>{titre}</h1>{f"<p>{chapo}</p>" if chapo else ""}</div></header>'
-                 f'<div class="conteneur guide"><nav class="sommaire" aria-label="Guides"><details open>'
-                 f'<summary>Tous les guides</summary><ul>{sommaire}</ul></details></nav>'
+                 f'<div class="conteneur guide"><nav class="sommaire" aria-label="Sommaire"><details open>'
+                 f'<summary>{"Tous les guides" if rubrique == "guides" else "Toute la documentation"}</summary><ul>{sommaire}</ul></details></nav>'
                  f'<article class="article">{reste}<nav class="suite" aria-label="Guides voisins">{avant}{apres}</nav></article></div>')
     pied = "".join(
         f'<div><h4>{t}</h4><ul>{"".join(f"<li><a href=\"{l}\">{x}</a></li>" for l, x in ls)}</ul></div>' for t, ls in PIED)
@@ -113,7 +116,8 @@ def gabarit(nom, meta, corps, guides):
 <meta property="og:image" content="icone.svg">
 <meta name="theme-color" content="#f4f0e2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12110b" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icone.svg">
 <link rel="mask-icon" href="logo.svg" color="#1e1c14">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -158,8 +162,43 @@ def apk(chemin, version, android):
         "sha256": hashlib.sha256(octets).hexdigest(),
         "date": datetime.date.today().strftime("%d/%m/%Y"),
     }
+    info.update(empreintes(chemin))
     json.dump(info, open(APK_JSON, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     return info
+
+
+def outil_android(nom):
+    """apksigner et aapt2 du SDK Android le plus récent installé."""
+    sdk = os.environ.get("ANDROID_HOME") or os.path.join(os.path.expanduser("~"), "AppData", "Local", "Android", "Sdk")
+    dossiers = sorted(os.listdir(os.path.join(sdk, "build-tools")))
+    base = os.path.join(sdk, "build-tools", dossiers[-1], nom)
+    return next(c for c in (base + ".bat", base + ".exe", base) if os.path.isfile(c))
+
+
+def empreintes(chemin):
+    """Ce que la documentation affirme de l'APK, lu dans l'APK même : certificat, schémas, permissions."""
+    import subprocess
+    sig = subprocess.run([outil_android("apksigner"), "verify", "-v", "--print-certs", chemin],
+                         capture_output=True, text=True, check=True).stdout
+    def champ(motif):
+        m = re.search(motif, sig)
+        return m.group(1).strip() if m else ""
+    schemas = [v for v in ("v1", "v2", "v3", "v3.1", "v4")
+               if re.search(rf"Verified using {re.escape(v)} scheme[^:]*: true", sig)]
+    perm = subprocess.run([outil_android("aapt2"), "dump", "permissions", chemin], capture_output=True, text=True,
+                          check=True).stdout
+    permissions = [m for m in re.findall(r"uses-permission: name='([^']+)'", perm) if not m.endswith("NOT_EXPORTED_PERMISSION")]
+    badge = subprocess.run([outil_android("aapt2"), "dump", "badging", chemin], capture_output=True, text=True, check=True).stdout
+    return {
+        "certificat": champ(r"Signer #1 certificate SHA-256 digest: (\S+)"),
+        "cle_publique": champ(r"Signer #1 public key SHA-256 digest: (\S+)"),
+        "cle": champ(r"Signer #1 key algorithm: (\S+)") + " " + champ(r"Signer #1 key size \(bits\): (\d+)") + " bits",
+        "sujet": champ(r"Signer #1 certificate DN: (.+)"),
+        "schemas": ", ".join(schemas),
+        "permissions": ", ".join(p.replace("android.permission.", "") for p in permissions),
+        "debogable": "oui" if "application-debuggable" in badge else "non",
+        "internet": "oui" if any(p.endswith(".INTERNET") for p in permissions) else "non",
+    }
 
 
 def main(args):
@@ -170,6 +209,8 @@ def main(args):
         info = json.load(open(APK_JSON, encoding="utf-8"))
     valeurs = info or {"fichier": "installer.html", "version": "à venir", "android": "8.0", "taille": "-",
                        "sha256": "publiée avec l’APK", "date": "-"}
+    valeurs = {**{k: "-" for k in ("certificat", "cle_publique", "cle", "sujet", "schemas", "permissions", "debogable",
+                                  "internet")}, **valeurs}
 
     os.makedirs(SORTIE, exist_ok=True)
     for f in os.listdir(STATIQUE):
@@ -180,7 +221,8 @@ def main(args):
             shutil.copyfile(source, cible)
 
     pages = {n: lire_page(os.path.join(PAGES, n)) for n in sorted(os.listdir(PAGES)) if n.endswith(".html")}
-    guides = sorted(((n, m) for n, (m, _) in pages.items() if m["rubrique"] == "guides"), key=lambda x: int(x[1]["ordre"]))
+    guides = sorted(((n, m) for n, (m, _) in pages.items() if m["rubrique"] in ("guides", "docs")),
+                    key=lambda x: (x[1]["rubrique"], int(x[1]["ordre"])))
     for nom, (meta, corps) in pages.items():
         corps = re.sub(r"\{\{apk\.(\w+)\}\}", lambda m: html.escape(str(valeurs[m.group(1)])), corps)
         open(os.path.join(SORTIE, nom), "w", encoding="utf-8", newline="\n").write(gabarit(nom, meta, corps, guides))
