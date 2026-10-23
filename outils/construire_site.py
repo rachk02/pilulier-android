@@ -44,7 +44,8 @@ BURGER = ('<svg class="ouvrir" viewBox="0 0 24 24" fill="none" stroke="currentCo
 
 # La barre : ce qu'on cherche en arrivant, dans l'ordre où on le cherche.
 NAV = [("index.html#fonctions", "fonctions", "Fonctionnalités"), ("index.html#pour-qui", "pour-qui", "Pour qui"),
-       ("demarrer.html", "guides", "Guides"), ("transparence.html", "docs", "Transparence"),
+       ("demarrer.html", "guides", "Guides"), ("documentation.html", "documentation", "Documentation"),
+       ("transparence.html", "docs", "Transparence"),
        ("index.html#questions", "questions", "Questions")]
 
 PIED = [
@@ -55,7 +56,7 @@ PIED = [
                 ("aidants.html", "Aidants et soignants")]),
     ("Aide", [("installer.html", "Installer l’APK"), ("sauvegarde.html", "Sauvegarde"), ("verrouillage.html", "Verrouillage"),
               ("questions.html", "Questions fréquentes")]),
-    ("Transparence", [("transparence.html", "Données et serveur"), ("securite.html", "Sécurité et vérification"),
+    ("Transparence", [("documentation.html", "Toute la documentation"), ("transparence.html", "Données et serveur"), ("securite.html", "Sécurité et vérification"),
                       ("technique.html", "Fiche technique"), ("versions.html", "Versions"),
                       ("confidentialite.html", "Confidentialité")]),
 ]
@@ -80,8 +81,25 @@ def entete_guide(corps):
     return m.group(1) or "", m.group(2), m.group(3) or "", corps[m.end():]
 
 
+def index_documentation(guides):
+    """La page de toute la documentation : chaque guide et chaque document, avec sa description, tirés des
+    en-têtes des pages. Une page ajoutée y apparaît d'elle-même."""
+    def bloc(rubrique, titre, chapo):
+        cartes = "".join(
+            f'<a class="doc-carte" href="{n}"><span class="doc-num">{i}</span><strong>{html.escape(m["sommaire"])}</strong>'
+            f'<span>{html.escape(m["description"])}</span></a>'
+            for i, (n, m) in enumerate((g for g in guides if g[1]["rubrique"] == rubrique), 1))
+        return f'<section class="doc-bloc"><h2>{titre}</h2><p>{chapo}</p><div class="doc-cartes">{cartes}</div></section>'
+    return (bloc("guides", "Les guides", "Se servir du Pilulier, écran par écran : pour la personne qui prend ses médicaments, "
+                 "pour la famille et pour les soignants.")
+            + bloc("docs", "La documentation technique", "Ce qui sort du téléphone et ce qui n’en sort pas, la sécurité, "
+                   "la composition de l’application et l’historique des versions : de quoi tout vérifier soi-même."))
+
+
 def gabarit(nom, meta, corps, guides):
     corps = corps.replace("{{logo}}", ICONE).replace("{{logo_brut}}", _LOGO)
+    if "{{index_documentation}}" in corps:
+        corps = corps.replace("{{index_documentation}}", index_documentation(guides))
     rubrique = meta["rubrique"]
     liens = "".join(
         f'<li><a href="{lien}"{" aria-current=\"page\"" if r == rubrique else ""}>{titre}</a></li>' for lien, r, titre in NAV)
