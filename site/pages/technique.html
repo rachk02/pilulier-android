@@ -46,9 +46,10 @@ sommaire: Fiche technique
   </tbody>
 </table></div>
 <p>Les rappels sont de vraies alarmes (<code>setAlarmClock</code>), avec une intention plein écran : ce sont les seuls moyens qu’Android ne retarde pas pour économiser la batterie.</p>
+<p>Les six sonneries sont celles de l’ancien Pilulier, recalculées note à note depuis leurs partitions en fichiers WAV (22 050 Hz, mono) rangés dans l’application. Elles passent par un canal de notification propre à chaque sonnerie, au volume des alarmes.</p>
 
 <h2 id="base">4. La base de données</h2>
-<p>SQLite, version 5 du schéma, migrée automatiquement d’une version à l’autre : une mise à jour de l’application garde les données. Tables : <code>profils</code>, <code>medicaments</code>, <code>plans</code>, <code>prises</code>, <code>mouvements_stock</code>, <code>mesures</code>, <code>symptomes</code>, <code>transmissions</code>, <code>reglages</code>.</p>
+<p>SQLite, version 6 du schéma, migrée automatiquement d’une version à l’autre : une mise à jour de l’application garde les données. Tables : <code>profils</code>, <code>medicaments</code>, <code>plans</code>, <code>prises</code>, <code>mouvements_stock</code>, <code>mesures</code>, <code>symptomes</code>, <code>transmissions</code>, <code>reglages</code>.</p>
 
 <h2 id="formats">5. Les fichiers produits</h2>
 <h3>La sauvegarde (.json)</h3>

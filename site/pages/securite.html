@@ -15,10 +15,11 @@ sommaire: Sécurité et vérification
   <thead><tr><th>Emplacement</th><th>Contenu</th></tr></thead>
   <tbody>
     <tr><td><code>databases/pilulier.db</code> (SQLite)</td><td>Personnes suivies (nom, lien, date de naissance, sexe, groupe sanguin, poids, allergies, pathologies, médecin, pharmacie, contact d’urgence), médicaments, horaires, historique des prises, stock, constantes, ressenti, transmissions, réglages (dont les seuils d’alerte et le numéro du proche)</td></tr>
-    <tr><td><code>files/boites/</code></td><td>Les photos des boîtes, en JPEG</td></tr>
+    <tr><td><code>files/boites/</code></td><td>Les photos des boîtes et des personnes, en JPEG</td></tr>
+    <tr><td><code>shared_prefs/discretion.xml</code>, <code>shared_prefs/sonnerie.xml</code></td><td>Le choix de la discrétion sur l’écran verrouillé et celui de la sonnerie</td></tr>
     <tr><td><code>shared_prefs/verrou.xml</code></td><td>Le sel et l’empreinte du code, le compteur d’erreurs, l’heure de fin d’attente, le choix de l’empreinte digitale</td></tr>
     <tr><td><code>cache/prise/</code></td><td>La dernière photo prise, en attente de lecture</td></tr>
-    <tr><td><code>cache/export/</code>, <code>cache/impressions/</code></td><td>Les derniers fichiers exportés (CSV, .ics) et PDF imprimés ; ils restent jusqu’à leur remplacement ou au nettoyage du cache par Android</td></tr>
+    <tr><td><code>cache/export/</code>, <code>cache/impressions/</code></td><td>Les derniers fichiers exportés (CSV, .ics) et PDF imprimés ; effacés au premier démarrage de l’application (ouverture ou rappel) qui suit leurs 24 heures</td></tr>
   </tbody>
 </table></div>
 <p>La base des médicaments (base de données publique des médicaments) est un fichier de l’application, en lecture seule, sans aucune donnée de l’utilisateur.</p>
@@ -35,7 +36,7 @@ sommaire: Sécurité et vérification
 <h2 id="verrou">3. Ce que fait le code à six chiffres, et ce qu’il ne fait pas</h2>
 <ul>
   <li><strong>Ce qui est gardé :</strong> jamais le code lui-même, seulement une empreinte PBKDF2-HMAC-SHA256 de 256 bits, avec un sel aléatoire de 16 octets propre au téléphone et 60 000 tours. La comparaison se fait en temps constant.</li>
-  <li><strong>Ce qu’il protège :</strong> l’ouverture de l’application. Une personne qui prend le téléphone déverrouillé ne voit pas le carnet sans le code. Après cinq erreurs, il faut attendre : 30 secondes, puis 1 minute, 5 minutes, et 15 minutes à chaque nouvelle erreur.</li>
+  <li><strong>Ce qu’il protège :</strong> l’ouverture de l’application. Une personne qui prend le téléphone déverrouillé ne voit pas le carnet sans le code. Après cinq erreurs, il faut attendre : 30 secondes, puis 1 minute, 5 minutes, et 15 minutes à chaque nouvelle erreur. L’attente se compte sur l’horloge du système qui ne recule pas (le temps écoulé depuis le démarrage), pas sur l’heure affichée : changer l’heure ne l’abrège pas, et un redémarrage la fait repartir de zéro.</li>
   <li><strong>Ce qu’il ne protège pas :</strong> les fichiers eux-mêmes. Le code ne chiffre pas la base : il ferme une porte de l’interface. Six chiffres ne font qu’un million de possibilités. Qui aurait copié <code>verrou.xml</code> (téléphone rooté, outil d’expertise) pourrait retrouver le code en essayant les combinaisons une à une, en quelques heures sur un ordinateur ordinaire, et plus vite avec du matériel spécialisé. L’empreinte rend chaque essai coûteux, elle ne le rend pas impossible.</li>
   <li><strong>L’empreinte digitale ou le visage</strong> (biométrie « faible » au sens d’Android) remplace la saisie du code ; elle n’est liée à aucune clé de chiffrement.</li>
   <li><strong>Le code oublié</strong> ne se récupère pas : il n’y a ni porte dérobée ni code maître. La seule issue est de tout effacer.</li>
@@ -49,7 +50,7 @@ sommaire: Sécurité et vérification
     <tr><td>Une autre application du téléphone qui voudrait lire le carnet</td><td>Oui, par le cloisonnement d’Android</td></tr>
     <tr><td>Un service en ligne, un hébergeur, une régie publicitaire</td><td>Oui : rien ne leur est envoyé, l’application n’a pas d’accès au réseau</td></tr>
     <tr><td>Quelqu’un qui prend le téléphone déverrouillé, sans connaître le code du Pilulier</td><td>Oui, si le verrouillage du Pilulier est activé, sauf l’écran de rappel au moment d’une prise</td></tr>
-    <tr><td>Quelqu’un qui voit l’écran verrouillé au moment d’un rappel</td><td>Non : le rappel s’affiche par-dessus</td></tr>
+    <tr><td>Quelqu’un qui voit l’écran verrouillé au moment d’un rappel</td><td>Seulement avec la discrétion activée : l’heure et le nombre de médicaments restent visibles, pas leurs noms ni les photos. Sans elle, non : le rappel s’affiche par-dessus</td></tr>
     <tr><td>Quelqu’un qui connaît le code du Pilulier, ou qui a l’empreinte enregistrée sur le téléphone</td><td>Non</td></tr>
     <tr><td>Un outil d’expertise ou un téléphone rooté</td><td>Non : les fichiers ne sont pas chiffrés par l’application</td></tr>
     <tr><td>Les destinataires de ce que vous envoyez (bulletin, export, sauvegarde)</td><td>Non : une fois envoyé, cela leur appartient</td></tr>
@@ -57,13 +58,17 @@ sommaire: Sécurité et vérification
 </table></div>
 
 <h2 id="limites">5. Limites connues de la version {{apk.version}}</h2>
-<p>Ces points sont connus, et la correction des trois premiers est prévue pour la version suivante. Ce document sera mis à jour quand elle sera publiée.</p>
 <ul>
-  <li><strong>L’attente après les erreurs</strong> se calcule sur l’heure du téléphone : changer l’heure dans les réglages d’Android l’abrège.</li>
-  <li><strong>Le récepteur de démarrage</strong> (qui remet les rappels en place après un redémarrage) est ouvert aux annonces du système, comme il se doit, mais ne vérifie pas laquelle il reçoit : une autre application pourrait le déclencher. Elle ne pourrait que faire recalculer les rappels et faire sonner un rappel déjà dû ; elle ne lirait aucune donnée.</li>
-  <li><strong>Les fichiers temporaires</strong> (exports, PDF, dernière photo) ne sont pas effacés après usage.</li>
   <li><strong>La sauvegarde</strong> est un fichier non chiffré : la ranger comme un dossier médical.</li>
-  <li><strong>Le contenu du rappel sur l’écran verrouillé</strong> ne peut pas être masqué aujourd’hui.</li>
+  <li><strong>Les fichiers temporaires</strong> (exports, PDF, dernière photo) restent au plus jusqu’au premier démarrage de l’application (ouverture ou rappel) qui suit leurs 24 heures.</li>
+  <li><strong>Sans la discrétion</strong> (désactivée par défaut, pour qu’une personne qui voit mal lise ses médicaments sans rien déverrouiller), le contenu du rappel se voit sur l’écran verrouillé. Avec elle, l’heure de la prise et le nombre de médicaments restent visibles.</li>
+</ul>
+<h3>Corrigé dans la version 1.2</h3>
+<ul>
+  <li>L’attente après les erreurs se calculait sur l’heure du téléphone, qu’on pouvait avancer pour l’abréger. Elle se compte désormais sur l’horloge du système qui ne recule pas.</li>
+  <li>Le récepteur de démarrage ne vérifiait pas l’annonce reçue : une autre application pouvait le déclencher (sans rien lire, seulement faire recalculer les rappels). Il ne répond plus qu’au démarrage, à la mise à jour de l’application, au changement d’heure ou de fuseau et à l’autorisation des alarmes exactes.</li>
+  <li>Les fichiers temporaires n’étaient jamais effacés ; ils le sont après 24 heures.</li>
+  <li>Le contenu du rappel ne pouvait pas être masqué sur l’écran verrouillé ; la discrétion le permet.</li>
 </ul>
 
 <h2 id="signature">6. La signature de l’application</h2>
