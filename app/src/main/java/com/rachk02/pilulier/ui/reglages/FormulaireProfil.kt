@@ -37,6 +37,18 @@ import com.rachk02.pilulier.ui.Choix
 import com.rachk02.pilulier.ui.Confirmation
 import com.rachk02.pilulier.ui.EtatApp
 import com.rachk02.pilulier.ui.Filet
+import com.rachk02.pilulier.domaine.graineDe
+import com.rachk02.pilulier.domaine.hashGraine
+import com.rachk02.pilulier.domaine.serieDeGraines
+import com.rachk02.pilulier.ui.BoutonDiscret
+import com.rachk02.pilulier.ui.Portrait
+import com.rachk02.pilulier.ui.PortraitGraine
+import com.rachk02.pilulier.ui.ageDe
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import kotlinx.coroutines.launch
 import com.rachk02.pilulier.ui.MicroLibelle
 import com.rachk02.pilulier.ui.PilulierViewModel
 import com.rachk02.pilulier.ui.theme.Planche
@@ -73,6 +85,30 @@ fun FormulaireProfil(etat: EtatApp, profilId: Long?, vm: PilulierViewModel, ferm
     var nomManquant by remember { mutableStateOf(false) }
     var confirmer by remember { mutableStateOf(false) }
 
+    /* Le portrait (profiles.js) : une planche de visages tirés de graines, une photo, ou les initiales. La
+       graine choisie est gardée telle quelle : le visage ne changera plus. */
+    var avatarType by remember { mutableStateOf(base.avatarType.ifEmpty { "doodle" }) }
+    var avatarValeur by remember {
+        mutableStateOf(if (base.avatarType.isEmpty()) graineDe("", "", base.nom).toUInt().toString() else base.avatarValeur)
+    }
+    var graines by remember {
+        mutableStateOf(
+            if (avatarType == "doodle" && avatarValeur.toLongOrNull() != null)
+                listOf(avatarValeur.toLong().toInt()) + serieDeGraines(11, kotlin.random.Random.nextInt())
+            else serieDeGraines(12, if (base.nom.isNotEmpty()) hashGraine(base.nom) else kotlin.random.Random.nextInt()))
+    }
+    val contexte = androidx.compose.ui.platform.LocalContext.current
+    val portee = androidx.compose.runtime.rememberCoroutineScope()
+    val choisirPhoto = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) portee.launch {
+            val jpeg = com.rachk02.pilulier.boite.photoCarree(contexte, uri)
+            val nomFichier = jpeg?.let { vm.garderPhoto(it) }
+            if (nomFichier == null) vm.annoncer(com.rachk02.pilulier.ui.Message(R.string.boite_illisible))
+            else { avatarType = "photo"; avatarValeur = nomFichier }
+        }
+    }
+
     fun enregistrer() {
         if (nom.isBlank()) { nomManquant = true; return }
         vm.enregistrerProfil(base.copy(nom = nom.trim(), relation = relation, medecinNom = medecin.trim(),
@@ -80,7 +116,8 @@ fun FormulaireProfil(etat: EtatApp, profilId: Long?, vm: PilulierViewModel, ferm
             pharmacieTelephone = pharmacieTel.trim(), notes = notes.trim(), naissance = naissance, sexe = sexe,
             groupeSanguin = groupe, poidsKg = poids.trim().replace(',', '.').toDoubleOrNull(),
             allergies = allergies.trim(), aucuneAllergie = aucuneAllergie && allergies.isBlank(),
-            pathologies = pathologies.trim(), urgenceNom = urgenceNom.trim(), urgenceTelephone = urgenceTel.trim()))
+            pathologies = pathologies.trim(), urgenceNom = urgenceNom.trim(), urgenceTelephone = urgenceTel.trim(),
+            avatarType = avatarType, avatarValeur = avatarValeur))
         fermer()
     }
 
@@ -99,6 +136,35 @@ fun FormulaireProfil(etat: EtatApp, profilId: Long?, vm: PilulierViewModel, ferm
                 .padding(horizontal = Planche.marge, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            /* ---------- le portrait ---------- */
+            val apercu = base.copy(nom = nom, sexe = sexe, naissance = naissance, avatarType = avatarType, avatarValeur = avatarValeur)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Portrait(apercu, 104.dp)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BoutonSecondaire(stringResource(R.string.portrait_photo), { choisirPhoto.launch("image/*") }, icone = R.drawable.ic_appareil)
+                    BoutonSecondaire(stringResource(R.string.portrait_initiales), { avatarType = "initials" }, icone = R.drawable.ic_texte)
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MicroLibelle(stringResource(R.string.portrait_choisir), Modifier.weight(1f))
+                BoutonDiscret(stringResource(R.string.portrait_autre_serie), { graines = serieDeGraines(12, kotlin.random.Random.nextInt()) })
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val age = ageDe(naissance)
+                graines.forEach { g ->
+                    val choisi = avatarType == "doodle" && avatarValeur == g.toUInt().toString()
+                    PortraitGraine(g, sexe.ifEmpty { null }, age, 64.dp,
+                        Modifier.border(if (choisi) Planche.filetAppuye else Planche.filet,
+                            if (choisi) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant,
+                            MaterialTheme.shapes.small)
+                            .clickable(onClickLabel = stringResource(R.string.portrait_ce_visage)) {
+                                avatarType = "doodle"; avatarValeur = g.toUInt().toString()
+                            })
+                }
+            }
+            Text(stringResource(R.string.portrait_aide), style = MaterialTheme.typography.bodySmall,
+                color = com.rachk02.pilulier.ui.theme.LocalCouleursStatut.current.repere)
+            Filet()
             OutlinedTextField(nom, { nom = it; nomManquant = false }, Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.profil_nom)) }, singleLine = true, isError = nomManquant,
                 supportingText = if (nomManquant) ({ Text(stringResource(R.string.champ_nom_requis)) }) else null,

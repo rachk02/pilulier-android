@@ -61,6 +61,13 @@ class PilulierApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         Rappels.creerCanal(this)
+        /* Les fichiers temporaires (exports, PDF, dernière photo) ne restent pas : plus d'un jour, on les efface. */
+        portee.launch {
+            val limite = System.currentTimeMillis() - 24 * 3_600_000L
+            listOf("export", "impressions", "prise").map { java.io.File(cacheDir, it) }
+                .flatMap { it.listFiles()?.toList().orEmpty() }.filter { it.isFile && it.lastModified() < limite }
+                .forEach { it.delete() }
+        }
         portee.launch { depot.changements().debounce(800).collect {
             /* Un échec ne doit pas arrêter l'écoute ; il est écrit au journal du système pour être vu. */
             runCatching { Rappels.armer(this@PilulierApplication) }

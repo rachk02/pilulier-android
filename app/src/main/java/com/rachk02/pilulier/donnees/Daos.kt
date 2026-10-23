@@ -52,7 +52,8 @@ interface MedicamentDao {
     suspend fun majPrix(id: Long, prix: Double)
 
     /** Les photos encore citées, pour ne jamais effacer un fichier qui sert. */
-    @Query("SELECT photo FROM medicaments WHERE photo != '' UNION SELECT photoDos FROM medicaments WHERE photoDos != ''")
+    @Query("SELECT photo FROM medicaments WHERE photo != '' UNION SELECT photoDos FROM medicaments WHERE photoDos != '' " +
+        "UNION SELECT avatarValeur FROM profils WHERE avatarType = 'photo' AND avatarValeur != ''")
     suspend fun photos(): List<String>
 }
 

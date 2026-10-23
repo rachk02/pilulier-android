@@ -57,7 +57,10 @@ data class Contenu(
             mesures = mesures.filter { it.profilId in p },
             symptomes = symptomes.filter { it.profilId in p },
             transmissions = transmissions.filter { it.profilId in p },
-            photos = photos.filterKeys { n -> Photos.nomValide(n) && meds.any { it.photo == n || it.photoDos == n } },
+            photos = photos.filterKeys { n ->
+                Photos.nomValide(n) && (meds.any { it.photo == n || it.photoDos == n } ||
+                    profils.any { it.avatarType == "photo" && it.avatarValeur == n })
+            },
         )
     }
 }
@@ -85,6 +88,7 @@ object Sauvegarde {
                     put("poidsKg", p.poidsKg); put("allergies", p.allergies); put("aucuneAllergie", p.aucuneAllergie)
                     put("pathologies", p.pathologies); put("urgenceNom", p.urgenceNom)
                     put("urgenceTelephone", p.urgenceTelephone)
+                    put("avatarType", p.avatarType); put("avatarValeur", p.avatarValeur)
                 })
                 put("medicaments", liste(c.medicaments) { m ->
                     put("id", m.id); put("profilId", m.profilId); put("nom", m.nom); put("dci", m.dci)
@@ -163,7 +167,8 @@ object Sauvegarde {
                 /* Absents des sauvegardes d'avant la v3 : les valeurs par défaut s'appliquent. */
                 Convertisseurs.texteVersDate(o.texte("naissance")), o.texte("sexe") ?: "", o.texte("groupeSanguin") ?: "",
                 o.nombre("poidsKg"), o.texte("allergies") ?: "", o.bool("aucuneAllergie"), o.texte("pathologies") ?: "",
-                o.texte("urgenceNom") ?: "", o.texte("urgenceTelephone") ?: "")
+                o.texte("urgenceNom") ?: "", o.texte("urgenceTelephone") ?: "",
+                o.texte("avatarType") ?: "", o.texte("avatarValeur") ?: "")
         },
         medicaments = t.lignes("medicaments").map { o ->
             Medicament(o.long("id"), o.long("profilId"), o.texte("nom") ?: "", o.texte("dci") ?: "",
@@ -243,6 +248,14 @@ object Sauvegarde {
         s?.removePrefix("#")?.takeIf { it.length == 6 }?.toLongOrNull(16)?.let { 0xFF000000 or it } ?: COULEURS_MEDICAMENT.first()
 
     private fun lireAncien(d: JsonObject): Contenu {
+        val photos = mutableMapOf<String, ByteArray>()
+        /* L'ancien gardait la photo dans la ligne, en data-URL : on la décode en fichier. */
+        fun photoAncienne(o: JsonObject, cle: String, nom: String): String {
+            val octets = o.texte(cle)?.substringAfter("base64,", "")?.takeIf { it.isNotEmpty() }
+                ?.let { runCatching { Base64.getDecoder().decode(it) }.getOrNull() } ?: return ""
+            photos[nom] = octets
+            return nom
+        }
         val profils = d.anciennes("profiles").map { o ->
             Profil(o.long("id"), o.texte("name") ?: "", o.texte("relation") ?: "", o.texte("notes") ?: "",
                 o.texte("doctor_name") ?: "", o.texte("doctor_phone") ?: "",
@@ -251,15 +264,11 @@ object Sauvegarde {
                 Convertisseurs.texteVersDate(o.texte("birthdate")),
                 o.texte("sex")?.takeIf { it == "M" || it == "F" } ?: "", o.texte("blood_type") ?: "",
                 o.nombre("weight_kg"), o.texte("allergies") ?: "", false, o.texte("conditions") ?: "",
-                o.texte("emergency_name") ?: "", o.texte("emergency_phone") ?: "")
-        }
-        val photos = mutableMapOf<String, ByteArray>()
-        /* L'ancien gardait la photo dans la ligne, en data-URL : on la décode en fichier. */
-        fun photoAncienne(o: JsonObject, cle: String, nom: String): String {
-            val octets = o.texte(cle)?.substringAfter("base64,", "")?.takeIf { it.isNotEmpty() }
-                ?.let { runCatching { Base64.getDecoder().decode(it) }.getOrNull() } ?: return ""
-            photos[nom] = octets
-            return nom
+                o.texte("emergency_name") ?: "", o.texte("emergency_phone") ?: "",
+                /* Le portrait : la même graine redonne le même visage ; une photo devient un fichier. */
+                o.texte("avatar_kind").takeIf { it == "doodle" || it == "initials" || it == "photo" } ?: "",
+                if (o.texte("avatar_kind") == "photo") photoAncienne(o, "avatar_value", "ancien-profil-${o.long("id")}.jpg")
+                else o.texte("avatar_value") ?: "")
         }
         val meds = d.anciennes("meds").map { o ->
             Medicament(o.long("id"), o.long("profile_id"), o.texte("name") ?: "", o.texte("dci") ?: "",

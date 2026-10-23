@@ -46,6 +46,10 @@ data class Profil(
     @ColumnInfo(defaultValue = "") val pathologies: String = "",
     @ColumnInfo(defaultValue = "") val urgenceNom: String = "",
     @ColumnInfo(defaultValue = "") val urgenceTelephone: String = "",
+    /* v6 : le portrait (avatars.js). « doodle » : un visage dessiné, la graine dans [avatarValeur] ;
+       « initials » ; « photo » : le nom du fichier dans filesDir/boites ; vide : un visage tiré du nom. */
+    @ColumnInfo(defaultValue = "") val avatarType: String = "",
+    @ColumnInfo(defaultValue = "") val avatarValeur: String = "",
 )
 
 @Entity(

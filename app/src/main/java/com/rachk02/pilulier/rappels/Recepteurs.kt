@@ -67,7 +67,16 @@ class RecepteurAction : BroadcastReceiver() {
  * coupure de courant, et personne ne s'en apercevrait avant plusieurs prises manquées.
  */
 class RecepteurDemarrage : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) = enFond {
+    /* Ouvert aux annonces du système, il ne répond qu'à celles qu'il attend : une autre application ne
+       peut pas le déclencher en lui envoyant autre chose. */
+    private val attendues = setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED,
+        Intent.ACTION_TIMEZONE_CHANGED, "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED")
+
+    override fun onReceive(c: Context, i: Intent) {
+        if (i.action in attendues) traiter(c, i)
+    }
+
+    private fun traiter(c: Context, i: Intent) = enFond {
         Rappels.creerCanal(c)
         Rappels.armer(c)
         if (i.action != Intent.ACTION_MY_PACKAGE_REPLACED) Rappels.sonnerCeQuiEstDu(c)

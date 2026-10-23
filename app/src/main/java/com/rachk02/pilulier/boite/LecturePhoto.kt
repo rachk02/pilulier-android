@@ -74,3 +74,14 @@ private fun ouvrir(context: Context, uri: Uri): Bitmap? = runCatching {
     else Bitmap.createBitmap(bornee, 0, 0, bornee.width, bornee.height, Matrix().apply { postRotate(angle) }, true)
         .also { if (it !== bornee) bornee.recycle() }
 }.getOrNull()
+
+/** Une photo de profil : le carré central de l'image, 256 pixels de côté, en JPEG (avatars.js, photoToDataURL). */
+suspend fun photoCarree(context: Context, uri: Uri, cote: Int = 256): ByteArray? = withContext(Dispatchers.Default) {
+    val image = ouvrir(context, uri) ?: return@withContext null
+    val s = minOf(image.width, image.height)
+    val carre = Bitmap.createBitmap(image, (image.width - s) / 2, (image.height - s) / 2, s, s)
+    val petit = Bitmap.createScaledBitmap(carre, cote, cote, true)
+    val jpeg = ByteArrayOutputStream().use { petit.compress(Bitmap.CompressFormat.JPEG, 82, it); it.toByteArray() }
+    listOf(petit, carre, image).distinct().forEach { it.recycle() }
+    jpeg
+}

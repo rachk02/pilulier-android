@@ -29,8 +29,8 @@ import kotlinx.coroutines.withContext
  * L'écran de rappel n'est pas verrouillé : il ne montre que le créneau, et une prise ne doit jamais
  * être manquée faute de code.
  */
-class Verrou(context: Context) {
-    private val prefs = context.getSharedPreferences("verrou", Context.MODE_PRIVATE)
+class Verrou(private val contexte: Context) {
+    private val prefs = contexte.getSharedPreferences("verrou", Context.MODE_PRIVATE)
 
     val actif: Boolean get() = prefs.contains(EMPREINTE)
     val biometrie: Boolean get() = actif && prefs.getBoolean(BIOMETRIE, false)
@@ -54,21 +54,38 @@ class Verrou(context: Context) {
         data class Attendre(val ms: Long) : Reponse
     }
 
+    /*
+     * L'attente se compte sur l'horloge qui ne recule pas (le temps écoulé depuis le démarrage du
+     * téléphone), pas sur l'heure affichée : changer l'heure dans les réglages ne l'abrège pas. Après un
+     * redémarrage, cette horloge repart de zéro : l'attente reprend alors depuis le début.
+     */
+    private fun demarrage() = if (android.os.Build.VERSION.SDK_INT >= 24)
+        android.provider.Settings.Global.getInt(contexte.contentResolver, android.provider.Settings.Global.BOOT_COUNT, -1) else -1
+
+    private fun bloquer(pause: Long) = prefs.edit().putLong(BLOQUE_JUSQUA, SystemClock.elapsedRealtime() + pause)
+        .putLong(PAUSE, pause).putInt(DEMARRAGE, demarrage()).apply()
+
     /** Le temps qui reste à attendre avant un nouvel essai, 0 s'il n'y en a pas. */
-    fun attente(): Long = (prefs.getLong(BLOQUE_JUSQUA, 0) - System.currentTimeMillis()).coerceAtLeast(0)
+    fun attente(): Long {
+        val pause = prefs.getLong(PAUSE, 0)
+        if (pause <= 0) return 0
+        if (prefs.getInt(DEMARRAGE, -2) != demarrage()) bloquer(pause)
+        return (prefs.getLong(BLOQUE_JUSQUA, 0) - SystemClock.elapsedRealtime()).coerceIn(0, pause)
+    }
 
     suspend fun essayer(code: String): Reponse = withContext(Dispatchers.Default) {
         attente().takeIf { it > 0 }?.let { return@withContext Reponse.Attendre(it) }
         val sel = lire(SEL) ?: return@withContext Reponse.Juste
         val attendue = lire(EMPREINTE) ?: return@withContext Reponse.Juste
         if (memeEmpreinte(empreinteCode(code, sel), attendue)) {
-            prefs.edit().putInt(ECHECS, 0).putLong(BLOQUE_JUSQUA, 0).apply()
+            prefs.edit().putInt(ECHECS, 0).putLong(BLOQUE_JUSQUA, 0).putLong(PAUSE, 0).apply()
             verrouille = false
             Reponse.Juste
         } else {
             val echecs = prefs.getInt(ECHECS, 0) + 1
             val pause = attenteApres(echecs)
-            prefs.edit().putInt(ECHECS, echecs).putLong(BLOQUE_JUSQUA, if (pause > 0) System.currentTimeMillis() + pause else 0).apply()
+            prefs.edit().putInt(ECHECS, echecs).apply()
+            if (pause > 0) bloquer(pause)
             if (pause > 0) Reponse.Attendre(pause) else Reponse.Faux(com.rachk02.pilulier.domaine.ESSAIS_LIBRES - echecs)
         }
     }
@@ -78,7 +95,7 @@ class Verrou(context: Context) {
         require(codeValide(code))
         val sel = nouveauSel()
         prefs.edit().putString(SEL, b64(sel)).putString(EMPREINTE, b64(empreinteCode(code, sel)))
-            .putInt(ECHECS, 0).putLong(BLOQUE_JUSQUA, 0).apply()
+            .putInt(ECHECS, 0).putLong(BLOQUE_JUSQUA, 0).putLong(PAUSE, 0).apply()
         verrouille = false
     }
 
@@ -91,7 +108,7 @@ class Verrou(context: Context) {
 
     /** Ouvert par l'empreinte ou le visage. */
     fun ouvertParBiometrie() {
-        prefs.edit().putInt(ECHECS, 0).putLong(BLOQUE_JUSQUA, 0).apply()
+        prefs.edit().putInt(ECHECS, 0).putLong(BLOQUE_JUSQUA, 0).putLong(PAUSE, 0).apply()
         verrouille = false
     }
 
@@ -104,6 +121,8 @@ class Verrou(context: Context) {
         private const val ECHECS = "echecs"
         private const val BLOQUE_JUSQUA = "bloque_jusqua"
         private const val BIOMETRIE = "biometrie"
+        private const val PAUSE = "pause"
+        private const val DEMARRAGE = "demarrage"
 
         /** L'empreinte ou le visage sont-ils utilisables ici (capteur présent, au moins un doigt ou un visage enregistré) ? */
         fun biometrieDisponible(c: Context): Boolean = when {

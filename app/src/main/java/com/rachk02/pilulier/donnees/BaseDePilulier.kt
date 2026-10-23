@@ -10,12 +10,13 @@ import androidx.room.TypeConverters
 @Database(
     entities = [Profil::class, Medicament::class, Plan::class, Prise::class,
         MouvementStock::class, Reglage::class, Mesure::class, Symptome::class, Transmission::class],
-    version = 5,
+    version = 6,
     exportSchema = true,
     /* v2 : constantes et ressenti, pour l'onglet Suivi. v3 : les champs de la fiche d'urgence.
-       v4 : péremption, lot, code produit et photos de la boîte. v5 : les transmissions entre aidants. */
+       v4 : péremption, lot, code produit et photos de la boîte. v5 : les transmissions entre aidants.
+       v6 : le portrait des profils. */
     autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4),
-        AutoMigration(from = 4, to = 5)],
+        AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6)],
 )
 @TypeConverters(Convertisseurs::class)
 abstract class BaseDePilulier : RoomDatabase() {

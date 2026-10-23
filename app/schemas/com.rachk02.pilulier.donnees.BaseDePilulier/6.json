@@ -1,0 +1,890 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 6,
+    "identityHash": "e50de8db2251734e713ebe935f938350",
+    "entities": [
+      {
+        "tableName": "profils",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nom` TEXT NOT NULL, `relation` TEXT NOT NULL, `notes` TEXT NOT NULL, `medecinNom` TEXT NOT NULL, `medecinTelephone` TEXT NOT NULL, `pharmacieNom` TEXT NOT NULL, `pharmacieTelephone` TEXT NOT NULL, `archive` INTEGER NOT NULL, `creeLe` INTEGER NOT NULL, `naissance` TEXT, `sexe` TEXT NOT NULL DEFAULT '', `groupeSanguin` TEXT NOT NULL DEFAULT '', `poidsKg` REAL, `allergies` TEXT NOT NULL DEFAULT '', `aucuneAllergie` INTEGER NOT NULL DEFAULT 0, `pathologies` TEXT NOT NULL DEFAULT '', `urgenceNom` TEXT NOT NULL DEFAULT '', `urgenceTelephone` TEXT NOT NULL DEFAULT '', `avatarType` TEXT NOT NULL DEFAULT '', `avatarValeur` TEXT NOT NULL DEFAULT '')",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nom",
+            "columnName": "nom",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "relation",
+            "columnName": "relation",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "medecinNom",
+            "columnName": "medecinNom",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "medecinTelephone",
+            "columnName": "medecinTelephone",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pharmacieNom",
+            "columnName": "pharmacieNom",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pharmacieTelephone",
+            "columnName": "pharmacieTelephone",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "archive",
+            "columnName": "archive",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "creeLe",
+            "columnName": "creeLe",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "naissance",
+            "columnName": "naissance",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sexe",
+            "columnName": "sexe",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "groupeSanguin",
+            "columnName": "groupeSanguin",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "poidsKg",
+            "columnName": "poidsKg",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "allergies",
+            "columnName": "allergies",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "aucuneAllergie",
+            "columnName": "aucuneAllergie",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "pathologies",
+            "columnName": "pathologies",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "urgenceNom",
+            "columnName": "urgenceNom",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "urgenceTelephone",
+            "columnName": "urgenceTelephone",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "avatarType",
+            "columnName": "avatarType",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "avatarValeur",
+            "columnName": "avatarValeur",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "medicaments",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `profilId` INTEGER NOT NULL, `nom` TEXT NOT NULL, `dci` TEXT NOT NULL, `forme` TEXT NOT NULL, `dosage` TEXT NOT NULL, `couleur` INTEGER NOT NULL, `consignes` TEXT NOT NULL, `repas` TEXT NOT NULL, `notes` TEXT NOT NULL, `prescripteur` TEXT NOT NULL, `refOrdonnance` TEXT NOT NULL, `debut` TEXT, `fin` TEXT, `stock` REAL, `seuilAlerte` REAL, `qteBoite` REAL, `prixBoite` REAL, `archive` INTEGER NOT NULL, `creeLe` INTEGER NOT NULL, `peremption` TEXT, `lot` TEXT NOT NULL DEFAULT '', `gtin` TEXT NOT NULL DEFAULT '', `photo` TEXT NOT NULL DEFAULT '', `photoDos` TEXT NOT NULL DEFAULT '', FOREIGN KEY(`profilId`) REFERENCES `profils`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "profilId",
+            "columnName": "profilId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nom",
+            "columnName": "nom",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dci",
+            "columnName": "dci",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "forme",
+            "columnName": "forme",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dosage",
+            "columnName": "dosage",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "couleur",
+            "columnName": "couleur",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "consignes",
+            "columnName": "consignes",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "repas",
+            "columnName": "repas",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "prescripteur",
+            "columnName": "prescripteur",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "refOrdonnance",
+            "columnName": "refOrdonnance",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "debut",
+            "columnName": "debut",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "fin",
+            "columnName": "fin",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "stock",
+            "columnName": "stock",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "seuilAlerte",
+            "columnName": "seuilAlerte",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "qteBoite",
+            "columnName": "qteBoite",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "prixBoite",
+            "columnName": "prixBoite",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "archive",
+            "columnName": "archive",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "creeLe",
+            "columnName": "creeLe",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "peremption",
+            "columnName": "peremption",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lot",
+            "columnName": "lot",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "gtin",
+            "columnName": "gtin",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "photo",
+            "columnName": "photo",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "photoDos",
+            "columnName": "photoDos",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_medicaments_profilId",
+            "unique": false,
+            "columnNames": [
+              "profilId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_medicaments_profilId` ON `${TABLE_NAME}` (`profilId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "profils",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "profilId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "plans",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `medId` INTEGER NOT NULL, `profilId` INTEGER NOT NULL, `type` TEXT NOT NULL, `horaires` TEXT NOT NULL, `joursSemaine` TEXT NOT NULL, `intervalleJours` INTEGER NOT NULL, `cycleOn` INTEGER NOT NULL, `cycleOff` INTEGER NOT NULL, `ancre` TEXT, `actif` INTEGER NOT NULL, FOREIGN KEY(`medId`) REFERENCES `medicaments`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "medId",
+            "columnName": "medId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "profilId",
+            "columnName": "profilId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "horaires",
+            "columnName": "horaires",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "joursSemaine",
+            "columnName": "joursSemaine",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "intervalleJours",
+            "columnName": "intervalleJours",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cycleOn",
+            "columnName": "cycleOn",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cycleOff",
+            "columnName": "cycleOff",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ancre",
+            "columnName": "ancre",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "actif",
+            "columnName": "actif",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_plans_medId",
+            "unique": false,
+            "columnNames": [
+              "medId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plans_medId` ON `${TABLE_NAME}` (`medId`)"
+          },
+          {
+            "name": "index_plans_profilId",
+            "unique": false,
+            "columnNames": [
+              "profilId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plans_profilId` ON `${TABLE_NAME}` (`profilId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "medicaments",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "medId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "prises",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `profilId` INTEGER NOT NULL, `medId` INTEGER NOT NULL, `planId` INTEGER NOT NULL, `creneau` TEXT NOT NULL, `prevuA` INTEGER NOT NULL, `statut` TEXT NOT NULL, `priseA` INTEGER, `dose` REAL NOT NULL, `note` TEXT NOT NULL, `majLe` INTEGER NOT NULL, FOREIGN KEY(`medId`) REFERENCES `medicaments`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "profilId",
+            "columnName": "profilId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "medId",
+            "columnName": "medId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "planId",
+            "columnName": "planId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "creneau",
+            "columnName": "creneau",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "prevuA",
+            "columnName": "prevuA",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "statut",
+            "columnName": "statut",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "priseA",
+            "columnName": "priseA",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "dose",
+            "columnName": "dose",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "majLe",
+            "columnName": "majLe",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_prises_medId_creneau",
+            "unique": true,
+            "columnNames": [
+              "medId",
+              "creneau"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_prises_medId_creneau` ON `${TABLE_NAME}` (`medId`, `creneau`)"
+          },
+          {
+            "name": "index_prises_profilId",
+            "unique": false,
+            "columnNames": [
+              "profilId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_prises_profilId` ON `${TABLE_NAME}` (`profilId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "medicaments",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "medId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "mouvements_stock",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `medId` INTEGER NOT NULL, `profilId` INTEGER NOT NULL, `delta` REAL NOT NULL, `raison` TEXT NOT NULL, `note` TEXT NOT NULL, `creeLe` INTEGER NOT NULL, FOREIGN KEY(`medId`) REFERENCES `medicaments`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "medId",
+            "columnName": "medId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "profilId",
+            "columnName": "profilId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "delta",
+            "columnName": "delta",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "raison",
+            "columnName": "raison",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "creeLe",
+            "columnName": "creeLe",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_mouvements_stock_medId",
+            "unique": false,
+            "columnNames": [
+              "medId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_mouvements_stock_medId` ON `${TABLE_NAME}` (`medId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "medicaments",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "medId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "reglages",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`cle` TEXT NOT NULL, `valeur` TEXT NOT NULL, PRIMARY KEY(`cle`))",
+        "fields": [
+          {
+            "fieldPath": "cle",
+            "columnName": "cle",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "valeur",
+            "columnName": "valeur",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "cle"
+          ]
+        }
+      },
+      {
+        "tableName": "mesures",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `profilId` INTEGER NOT NULL, `type` TEXT NOT NULL, `v1` REAL NOT NULL, `v2` REAL, `v3` REAL, `note` TEXT NOT NULL, `le` INTEGER NOT NULL, FOREIGN KEY(`profilId`) REFERENCES `profils`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "profilId",
+            "columnName": "profilId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "v1",
+            "columnName": "v1",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "v2",
+            "columnName": "v2",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "v3",
+            "columnName": "v3",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "le",
+            "columnName": "le",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_mesures_profilId",
+            "unique": false,
+            "columnNames": [
+              "profilId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_mesures_profilId` ON `${TABLE_NAME}` (`profilId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "profils",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "profilId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "symptomes",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `profilId` INTEGER NOT NULL, `cle` TEXT NOT NULL, `intensite` INTEGER NOT NULL, `note` TEXT NOT NULL, `le` INTEGER NOT NULL, FOREIGN KEY(`profilId`) REFERENCES `profils`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "profilId",
+            "columnName": "profilId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cle",
+            "columnName": "cle",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "intensite",
+            "columnName": "intensite",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "le",
+            "columnName": "le",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_symptomes_profilId",
+            "unique": false,
+            "columnNames": [
+              "profilId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_symptomes_profilId` ON `${TABLE_NAME}` (`profilId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "profils",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "profilId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "transmissions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `profilId` INTEGER NOT NULL, `texte` TEXT NOT NULL, `auteur` TEXT NOT NULL, `important` INTEGER NOT NULL, `le` INTEGER NOT NULL, FOREIGN KEY(`profilId`) REFERENCES `profils`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "profilId",
+            "columnName": "profilId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "texte",
+            "columnName": "texte",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "auteur",
+            "columnName": "auteur",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "important",
+            "columnName": "important",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "le",
+            "columnName": "le",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_transmissions_profilId",
+            "unique": false,
+            "columnNames": [
+              "profilId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_transmissions_profilId` ON `${TABLE_NAME}` (`profilId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "profils",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "profilId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'e50de8db2251734e713ebe935f938350')"
+    ]
+  }
+}

@@ -253,12 +253,14 @@ fun Etiquette(texte: String, @DrawableRes icone: Int? = null, couleur: Color = M
 
 /** Le titre de l'écran en capitales espacées, une action à droite, un filet dessous. */
 @Composable
-fun BarreHaut(titre: String, sousTitre: String? = null, action: (@Composable RowScope.() -> Unit)? = null) {
+fun BarreHaut(titre: String, sousTitre: String? = null, debut: (@Composable () -> Unit)? = null,
+              action: (@Composable RowScope.() -> Unit)? = null) {
     Column(Modifier.background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = Planche.marge, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            debut?.let { it(); Spacer(Modifier.width(12.dp)) }
             Column(Modifier.weight(1f)) {
                 Text(titre.capitales(), style = MaterialTheme.typography.titleMedium.espace(),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -444,13 +446,15 @@ fun LigneReglage(
     sousTitre: String? = null,
     @DrawableRes icone: Int? = null,
     surClic: (() -> Unit)? = null,
+    debut: (@Composable () -> Unit)? = null,
     droite: (@Composable () -> Unit)? = null,
 ) {
     val repere = LocalCouleursStatut.current.repere
     var m = Modifier.fillMaxWidth().heightIn(min = 64.dp)
     if (surClic != null) m = m.clickable(onClick = surClic)
     Row(m.padding(horizontal = Planche.marge, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (icone != null) {
+        if (debut != null) { debut(); Spacer(Modifier.width(14.dp)) }
+        else if (icone != null) {
             Icon(painterResource(icone), null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(14.dp))
         }

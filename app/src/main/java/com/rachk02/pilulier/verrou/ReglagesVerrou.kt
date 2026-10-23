@@ -57,6 +57,12 @@ fun SectionVerrou(vm: PilulierViewModel) {
             { if (actif) verifier = Apres.DESACTIVER else creer = true }) {
             Interrupteur(actif) { if (it) creer = true else verifier = Apres.DESACTIVER }
         }
+        Filet()
+        var discret by remember { mutableStateOf(com.rachk02.pilulier.rappels.Discretion.active(contexte)) }
+        LigneReglage(stringResource(R.string.vrr_discretion), stringResource(R.string.vrr_discretion_detail), R.drawable.ic_bouclier,
+            { discret = !discret; com.rachk02.pilulier.rappels.Discretion.regler(contexte, discret) }) {
+            Interrupteur(discret) { discret = it; com.rachk02.pilulier.rappels.Discretion.regler(contexte, it) }
+        }
         if (actif) {
             Filet()
             LigneReglage(stringResource(R.string.vrr_changer), surClic = { verifier = Apres.CHANGER })

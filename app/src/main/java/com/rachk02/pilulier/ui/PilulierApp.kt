@@ -4,6 +4,7 @@ import com.rachk02.pilulier.ui.theme.Echelle
 import com.rachk02.pilulier.ui.theme.echelle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -122,7 +123,10 @@ fun PilulierApp(vm: PilulierViewModel) {
         topBar = {
             /* Avec plusieurs carnets, le nom de celui qui est ouvert reste sous les yeux : cocher la prise
                de la mauvaise personne est l'erreur à ne pas permettre. */
-            BarreHaut(titres[onglet], e.profil?.nom?.takeIf { e.profils.size > 1 }) {
+            /* Le portrait EST le profil (app.js) : il mène aux profils. */
+            BarreHaut(titres[onglet], e.profil?.nom?.takeIf { e.profils.size > 1 }, debut = e.profil?.let { p -> {
+                Portrait(p, 44.dp, Modifier.clickable(onClickLabel = stringResource(R.string.reg_profils)) { onglet = 4 })
+            } }) {
                 /* Qui suit plusieurs personnes voit d'un coup d'oeil ce qui reste à donner à chacune. */
                 if (onglet == 0 && e.profils.count { !it.archive } > 1) {
                     BoutonCase(R.drawable.ic_personnes, stringResource(R.string.trn_titre),

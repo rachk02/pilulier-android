@@ -84,6 +84,7 @@ fun EcranReglages(
     var confirmerEffacer by remember { mutableStateOf(false) }
     var aRestaurer by remember { mutableStateOf<String?>(null) }
     var conversion by remember { mutableStateOf<Conversion?>(null) }
+    var sonnerie by remember { mutableStateOf(false) }
 
     val ecrire = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -132,6 +133,8 @@ fun EcranReglages(
             Section(stringResource(R.string.reg_rappels)) {
                 LigneReglage(stringResource(R.string.reg_fenetre), stringResource(R.string.reg_fenetre_detail), R.drawable.ic_heure,
                     { choix = Choix.FENETRE }) { Valeur(stringResource(R.string.reg_minutes, r.fenetreMinutes.toInt())) }
+                Filet()
+                LigneSonnerie { sonnerie = true }
             }
         }
         item { com.rachk02.pilulier.verrou.SectionVerrou(vm) }
@@ -181,7 +184,7 @@ fun EcranReglages(
                         listOfNotNull(p.relation.takeIf { it.isNotBlank() },
                             nb?.let { contexte.resources.getQuantityString(R.plurals.nb_medicaments, it, it) })
                             .joinToString(" · ").ifEmpty { null },
-                        R.drawable.ic_personne, { ouvrirProfil(p.id) },
+                        R.drawable.ic_personne, { ouvrirProfil(p.id) }, debut = { com.rachk02.pilulier.ui.Portrait(p, 48.dp) },
                     ) {
                         if (p.id == etat.profil?.id) Valeur(stringResource(R.string.reg_ouvert))
                         else BoutonSecondaire(stringResource(R.string.reg_ouvrir), { vm.choisirProfil(p.id) })
@@ -286,6 +289,7 @@ fun EcranReglages(
             }, { choix = null })
         null -> Unit
     }
+    if (sonnerie) FeuilleSonnerie { sonnerie = false }
     conversion?.let { cv ->
         FeuilleConversion(cv, convertir = { vm.changerDevise(cv.apres, it) }, garder = { vm.changerDevise(cv.apres, null) },
             fermer = { conversion = null })

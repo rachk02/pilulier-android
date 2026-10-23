@@ -39,7 +39,6 @@ import java.time.ZoneId
  */
 object Rappels {
     /* Un canal est figé dès sa création, sa sonnerie ne change plus : changer de son voudra un nouvel id. */
-    const val CANAL = "rappels-alarme"
     /** Au-delà, on n'arme plus : chaque réveil réarme la suite. */
     const val MAX = 24
     /** Le report d'un rappel, comme le réglage par défaut de l'ancien. */
@@ -60,15 +59,15 @@ object Rappels {
 
     fun creerCanal(c: Context) {
         val nm = c.getSystemService(NotificationManager::class.java) ?: return
-        if (nm.getNotificationChannel(CANAL) != null) return
-        val canal = NotificationChannel(CANAL, c.getString(R.string.canal_rappels), NotificationManager.IMPORTANCE_HIGH).apply {
+        val id = Sonneries.canal(c)
+        Sonneries.menage(nm, id)
+        if (nm.getNotificationChannel(id) != null) return
+        val canal = NotificationChannel(id, c.getString(R.string.canal_rappels), NotificationManager.IMPORTANCE_HIGH).apply {
             description = c.getString(R.string.canal_rappels_desc)
-            /* La sonnerie de réveil du téléphone : elle passe comme une alarme, au volume des alarmes. */
-            setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
-                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            /* La sonnerie choisie, jouée comme une alarme, au volume des alarmes. */
+            setSound(Sonneries.uri(c, Sonneries.choisie(c)), Sonneries.ALARME)
             enableVibration(true)
-            vibrationPattern = longArrayOf(0, 400, 250, 400)
+            vibrationPattern = Sonneries.VIBRATION
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         }
         nm.createNotificationChannel(canal)
@@ -151,13 +150,17 @@ object Rappels {
         val noms = cr.doses.joinToString(", ") { d ->
             "${d.med.nom} ${formatDose(d.quantite)} ${c.getString(d.med.forme.unite)}"
         }
-        val n = Notification.Builder(c, CANAL)
+        val n = Notification.Builder(c, Sonneries.canal(c))
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(c.getString(R.string.rappel_titre, cr.heure.format(HH_MM), cr.profil.nom))
             .setContentText(noms)
             .setStyle(Notification.BigTextStyle().bigText(noms))
             .setCategory(Notification.CATEGORY_ALARM)
-            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            /* Discrétion : sur l'écran verrouillé, une version sans le nom des médicaments. */
+            .setVisibility(if (Discretion.active(c)) Notification.VISIBILITY_PRIVATE else Notification.VISIBILITY_PUBLIC)
+            .setPublicVersion(Notification.Builder(c, Sonneries.canal(c)).setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(c.getString(R.string.rappel_discret_titre, cr.heure.format(HH_MM)))
+                .setContentText(c.getString(R.string.rappel_discret_texte)).setCategory(Notification.CATEGORY_ALARM).build())
             .setContentIntent(plein)
             .setFullScreenIntent(plein, true)
             .setAutoCancel(false)

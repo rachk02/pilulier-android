@@ -106,6 +106,8 @@ fun EcranTournee(vm: PilulierViewModel, fermer: () -> Unit, ouvrirCarnet: (Long)
                 item(key = "p" + p.profil.id) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            com.rachk02.pilulier.ui.Portrait(p.profil, 52.dp)
+                            Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(p.profil.nom, style = MaterialTheme.typography.titleLarge)
                                 Text(

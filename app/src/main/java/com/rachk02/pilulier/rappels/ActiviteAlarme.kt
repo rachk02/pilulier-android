@@ -91,7 +91,7 @@ class ActiviteAlarme : ComponentActivity() {
      * Quitté sans réponse (bouton d'accueil, écran éteint), il rend la main à la notification, qui
      * reprend : un rappel ne doit pas se taire parce qu'on l'a perdu de vue.
      */
-    private var sonnerie: Ringtone? = null
+    private var sonnerie: android.media.MediaPlayer? = null
     private var voix: Voix? = null
     private val fil = Handler(Looper.getMainLooper())
     private var repondu = false
@@ -100,17 +100,15 @@ class ActiviteAlarme : ComponentActivity() {
 
     private fun sonner() {
         if (repondu) return
-        val r = sonnerie ?: RingtoneManager.getRingtone(this, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
-            ?.apply {
-                audioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
-                if (Build.VERSION.SDK_INT >= 28) isLooping = true
-            }
+        /* La sonnerie choisie, en boucle, au volume des alarmes ; si elle ne s'ouvre pas, celle du téléphone. */
+        val r = sonnerie ?: (Sonneries.lecteur(this, Sonneries.choisie(this), boucle = true)
+            ?: Sonneries.lecteur(this, Sonnerie.TELEPHONE, boucle = true))
         sonnerie = r
-        if (r?.isPlaying == false) r.play()
+        if (r?.isPlaying == false) r.start()
     }
 
-    private fun silence() { sonnerie?.stop() }
+    /* En pause plutôt qu'arrêtée : la voix l'interrompt, puis elle reprend. */
+    private fun silence() { sonnerie?.takeIf { it.isPlaying }?.pause() }
 
     /*
      * L'annonce passe après une seconde de sonnerie : on entend d'abord qu'il se passe quelque chose. La
@@ -143,6 +141,7 @@ class ActiviteAlarme : ComponentActivity() {
 
         setContent {
             var creneau by remember { mutableStateOf<Creneau?>(null) }
+            var masque by remember { mutableStateOf(Discretion.masquer(this@ActiviteAlarme)) }
             var plusieurs by remember { mutableStateOf(false) }
             var echelle by remember { mutableStateOf(1f) }
             var parle by remember { mutableStateOf(false) }
@@ -165,7 +164,8 @@ class ActiviteAlarme : ComponentActivity() {
                 else if (premier) {
                     Rappels.taire(this@ActiviteAlarme, cle)
                     sonner()
-                    if (parle) annoncer(phraseRappel(creneau!!, plusieurs), debit)
+                    /* En discrétion, la voix ne dit pas les noms tant que le téléphone est verrouillé. */
+                    if (parle && !masque) annoncer(phraseRappel(creneau!!, plusieurs), debit)
                     /* La sonnerie s'arrête avec la fenêtre de rappel, quand la prise passe en retard. */
                     fil.postDelayed({ silence() }, dureeRestante(creneau!!, LocalDateTime.now(), fenetre))
                 }
@@ -175,7 +175,8 @@ class ActiviteAlarme : ComponentActivity() {
             PilulierTheme(darkTheme = true, echelleTexte = echelle) {
                 creneau?.let { cr ->
                     EcranAlarme(
-                        cr, plusieurs,
+                        cr, plusieurs, masque,
+                        voir = { demanderDeverrouillage { masque = false } },
                         photo = { nom -> depot.photos?.fichier(nom) },
                         prendre = { d -> portee.launch {
                             depot.marquerPris(d, LocalDateTime.now(), depot.reglagesActuels().stockAuto); version++
@@ -194,6 +195,14 @@ class ActiviteAlarme : ComponentActivity() {
         }
     }
 
+    /** Demande le déverrouillage du téléphone (code, empreinte), puis montre le détail du rappel. */
+    private fun demanderDeverrouillage(apres: () -> Unit) {
+        val km = getSystemService(android.app.KeyguardManager::class.java) ?: return
+        km.requestDismissKeyguard(this, object : android.app.KeyguardManager.KeyguardDismissCallback() {
+            override fun onDismissSucceeded() = apres()
+        })
+    }
+
     override fun onStop() {
         super.onStop()
         if (repondu || isChangingConfigurations) return
@@ -205,7 +214,7 @@ class ActiviteAlarme : ComponentActivity() {
 
     override fun onDestroy() {
         fil.removeCallbacksAndMessages(null)
-        silence()
+        sonnerie?.release(); sonnerie = null
         voix?.fermer()
         super.onDestroy()
     }
@@ -213,7 +222,7 @@ class ActiviteAlarme : ComponentActivity() {
 
 @Composable
 private fun EcranAlarme(
-    cr: Creneau, plusieurs: Boolean, photo: (String) -> File?, prendre: (Dose) -> Unit, toutPrendre: () -> Unit, reporter: () -> Unit, fermer: () -> Unit,
+    cr: Creneau, plusieurs: Boolean, masque: Boolean, voir: () -> Unit, photo: (String) -> File?, prendre: (Dose) -> Unit, toutPrendre: () -> Unit, reporter: () -> Unit, fermer: () -> Unit,
     repeter: (() -> Unit)?,
 ) {
     val c = MaterialTheme.colorScheme
@@ -233,17 +242,25 @@ private fun EcranAlarme(
             if (plusieurs) stringResource(R.string.rappel_c_est_l_heure_de, cr.profil.nom) else stringResource(R.string.repere_maintenant),
             couleur = repere,
         )
-        Column(Modifier.fillMaxWidth().cadre(fond = c.background)) {
-            cr.doses.forEachIndexed { i, d ->
-                if (i > 0) Filet()
-                LigneAlarme(d, d.med.photo.takeIf { it.isNotBlank() }?.let(photo)) { prendre(d) }
+        if (masque) {
+            /* Le détail attend le déverrouillage : valider sans voir quoi serait une erreur. */
+            Text(stringResource(R.string.rappel_discret_detail, cr.doses.size), style = MaterialTheme.typography.titleMedium,
+                color = c.onSurface, textAlign = TextAlign.Center)
+            BoutonPrincipal(stringResource(R.string.rappel_voir), voir, Modifier.fillMaxWidth().heightIn(min = 64.dp),
+                icone = R.drawable.ic_cadenas)
+        } else {
+            Column(Modifier.fillMaxWidth().cadre(fond = c.background)) {
+                cr.doses.forEachIndexed { i, d ->
+                    if (i > 0) Filet()
+                    LigneAlarme(d, d.med.photo.takeIf { it.isNotBlank() }?.let(photo)) { prendre(d) }
+                }
             }
+            BoutonPrincipal(stringResource(R.string.rappel_tout_pris_n, cr.doses.size), toutPrendre,
+                Modifier.fillMaxWidth().heightIn(min = 64.dp), icone = R.drawable.ic_valider)
         }
-        BoutonPrincipal(stringResource(R.string.rappel_tout_pris_n, cr.doses.size), toutPrendre,
-            Modifier.fillMaxWidth().heightIn(min = 64.dp), icone = R.drawable.ic_valider)
         BoutonSecondaire(stringResource(R.string.rappel_me_rappeler, Rappels.REPORT_MINUTES.toInt()), reporter,
             Modifier.fillMaxWidth(), icone = R.drawable.ic_report)
-        if (repeter != null) BoutonSecondaire(stringResource(R.string.voix_repeter), repeter, Modifier.fillMaxWidth(),
+        if (repeter != null && !masque) BoutonSecondaire(stringResource(R.string.voix_repeter), repeter, Modifier.fillMaxWidth(),
             icone = R.drawable.ic_haut_parleur)
         BoutonDiscret(stringResource(R.string.fermer), fermer)
         Text(stringResource(R.string.rappel_une_partie), style = MaterialTheme.typography.bodySmall, color = repere,
