@@ -30,7 +30,7 @@ sommaire: Fiche technique
     <tr><td>Jetpack Compose, Material 3</td><td>L’interface</td></tr>
     <tr><td>Room (sur SQLite)</td><td>La base de données sur le téléphone</td></tr>
     <tr><td>kotlinx.serialization</td><td>Lire et écrire le fichier de sauvegarde</td></tr>
-    <tr><td>ZXing core</td><td>Lire le code-barres d’une boîte sur une photo, et dessiner le QR code de la fiche d’urgence. Calcul local, sans réseau.</td></tr>
+    <tr><td>ZXing core</td><td>Lire le code-barres d’une boîte sur une photo, dessiner le QR code de la fiche d’urgence et celui de la liaison du suivi à distance, et relire ce dernier. Calcul local, sans réseau.</td></tr>
   </tbody>
 </table></div>
 
@@ -63,5 +63,20 @@ sommaire: Fiche technique
 <h3>Le rapport et la fiche d’urgence (.pdf)</h3>
 <p>Fabriqués sur le téléphone, au format A4. Le QR code de la fiche d’urgence contient du texte simple (identité, allergies, traitement, contact d’urgence), lisible par l’appareil photo de n’importe quel téléphone, sans réseau.</p>
 
-<h2 id="bdpm">6. La base des médicaments</h2>
+<h2 id="reseau">6. Le réseau</h2>
+<p>Une seule adresse : <code>https://pilulier-inky.vercel.app/</code>. HTTPS seul, autorités de certification du système seules, ni cookie ni cache, agent <code>Pilulier</code>, délai de 10 secondes, réponse coupée au-delà d’un mégaoctet.</p>
+<h3>La recherche de mise à jour</h3>
+<p><code>GET version.json</code>, servi sans cache : <code>{"versionCode": 7, "version": "1.3.0", "android": "8.0", "date": "…", "sha256": "…", "page": "installer.html"}</code>. Le numéro <code>versionCode</code> est lu dans l’APK publiée au moment où le site est construit ; l’application le compare au sien, jamais le nom. La page n’est acceptée que si c’est une page de ce site.</p>
+<h3>Le relais du suivi à distance</h3>
+<p><code>api/suivi?id=&lt;identifiant&gt;</code>, l’identifiant étant 32 chiffres hexadécimaux. <code>PUT</code> dépose un bloc, <code>GET</code> le rend (404 s’il n’y en a pas), <code>DELETE</code> l’efface. Un identifiant invalide reçoit toujours <code>{"service": "pilulier-suivi", "version": 2, "stockage": "durable"}</code> (ou <code>"memoire"</code> si aucun stockage durable n’est branché) : c’est ainsi que l’application sait à quoi elle parle, et le dit. Le relais n’accepte qu’un objet <code>{"v": 2, "iv": "…", "ct": "…"}</code> de 64 Ko au plus, en retire tout autre champ, et l’efface 30 jours après le dernier dépôt. Stockage : Upstash (Redis), par son API REST.</p>
+<h3>Le compte rendu chiffré</h3>
+<ul>
+  <li><strong>Code de liaison :</strong> 20 signes tirés de <code>ABCDEFGHJKLMNPQRSTUVWXYZ23456789</code>. Le QR code porte <code>PILULIER2|&lt;code&gt;|&lt;adresse du relais&gt;</code>.</li>
+  <li><strong>Clés :</strong> <code>maitre = PBKDF2-HMAC-SHA256(code, sel = "pilulier-suivi-v2", 200 000 tours, 32 octets)</code> ; <code>identifiant = HMAC-SHA256(maitre, "pilulier-suivi|id")</code>, ses 16 premiers octets en hexadécimal ; <code>clé = HMAC-SHA256(maitre, "pilulier-suivi|cle")</code>.</li>
+  <li><strong>Bloc :</strong> AES-256-GCM, vecteur de 12 octets tiré au hasard à chaque envoi, étiquette de 128 bits, données associées <code>pilulier-suivi|2|&lt;identifiant&gt;</code>, <code>iv</code> et <code>ct</code> en Base64.</li>
+  <li><strong>En clair, dans le bloc :</strong> un objet JSON <code>at</code> (heure d’envoi, en millisecondes), <code>jour</code>, <code>fenetre</code> (la fenêtre de rappel en minutes), <code>profil</code> (nom, relation, sexe, naissance, portrait, médecin), <code>doses</code>, <code>semaine</code>, <code>observance</code>, <code>stocks</code>, <code>ressenti</code>, <code>mesures</code>, <code>alertes</code>.</li>
+</ul>
+<p>Ce format a été relu par un programme indépendant, écrit en JavaScript (WebCrypto) d’après cette seule description : même identifiant, même compte rendu.</p>
+
+<h2 id="bdpm">7. La base des médicaments</h2>
 <p>Les suggestions de saisie viennent de la base de données publique des médicaments (<a href="https://base-donnees-publique.medicaments.gouv.fr">base-donnees-publique.medicaments.gouv.fr</a>), réutilisée selon ses conditions : les valeurs sont recopiées sans modification, la source et la date de mise à jour sont citées dans l’application (Réglages, À propos). Sont gardées les spécialités dont l’autorisation est active et qui sont commercialisées, hors homéopathie, avec leurs présentations. La mise en forme (nom, dosage, forme, contenu de la boîte) se fait à l’affichage. La base est mise à jour avec l’application.</p>

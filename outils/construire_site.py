@@ -160,7 +160,7 @@ def gabarit(nom, meta, corps, guides):
 <footer class="pied"><div class="conteneur">
 <div class="colonnes">
 <div class="presentation"><a class="logo" href="index.html">{ICONE}<span>Pilulier</span></a>
-<p>Le carnet de prises de médicaments pour Android. Gratuit, sans compte, sans connexion.</p></div>
+<p>Le carnet de prises de médicaments pour Android. Gratuit, sans compte, sans publicité.</p></div>
 {pied}
 </div>
 <div class="mention"><span>Le Pilulier aide à ne rien oublier. Il ne remplace ni l’ordonnance, ni l’avis du médecin ou du pharmacien.</span>

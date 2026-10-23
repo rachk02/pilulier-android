@@ -9,6 +9,14 @@ sommaire: Versions
 <h1>Versions</h1>
 <p>Ce que chaque version ajoute ou corrige. Tout changement de permission y est écrit, avant la publication de la version.</p>
 
+<h2 id="v1-3-0">1.3.0 · en préparation</h2>
+<ul>
+  <li><strong>Permission nouvelle : accès à Internet</strong>, pour les deux fonctions ci-dessous et rien d’autre. Rien ne part sans votre choix. Le détail : <a href="transparence.html">Transparence</a>.</li>
+  <li>Suivi à distance : un proche lit sur son téléphone les prises du jour, la semaine, le stock à racheter, le ressenti, les constantes et les alertes. Liaison par QR code ou par un code de 20 signes ; compte rendu chiffré sur le téléphone (AES-256-GCM), que le relais ne peut pas lire ; effacé après 30 jours sans envoi, ou aussitôt la liaison rompue.</li>
+  <li>Recherche de mise à jour : sur demande, ou chaque semaine si on l’active (désactivé par défaut). Une seule requête vers un fichier public de ce site, sans rien du carnet.</li>
+  <li>Le premier lancement et la ligne Confidentialité disent désormais ce qui peut passer par Internet.</li>
+</ul>
+
 <h2 id="v1-2-3">1.2.3 · 23 octobre 2026</h2>
 <ul>
   <li>Sauvegarde chiffrée par un mot de passe : AES-256-GCM, clé tirée par PBKDF2-HMAC-SHA256 à 600 000 tours. Le mot de passe n’est gardé nulle part. Enregistrer sans mot de passe reste possible, avec l’avertissement.</li>
@@ -55,5 +63,5 @@ sommaire: Versions
 <h2 id="v1-0">1.0 · 22 octobre 2026</h2>
 <ul>
   <li>Première version publiée : rappels, prises, mode simple, saisie avec la base des médicaments, lecture du code-barres des boîtes, péremption, stock, constantes avec seuils d’alerte, tournée des aidants et transmissions, verrouillage par code et par empreinte, bulletin, rapport pour le médecin, fiche d’urgence, sauvegarde.</li>
-  <li>Permissions : {{apk.permissions}}. Aucun accès à Internet.</li>
+  <li>Permissions : SCHEDULE_EXACT_ALARM, USE_EXACT_ALARM, POST_NOTIFICATIONS, USE_FULL_SCREEN_INTENT, RECEIVE_BOOT_COMPLETED, VIBRATE, USE_BIOMETRIC. Aucun accès à Internet.</li>
 </ul>

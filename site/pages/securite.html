@@ -49,7 +49,9 @@ sommaire: Sécurité et vérification
   <thead><tr><th>Situation</th><th>Protégé ?</th></tr></thead>
   <tbody>
     <tr><td>Une autre application du téléphone qui voudrait lire le carnet</td><td>Oui, par le cloisonnement d’Android</td></tr>
-    <tr><td>Un service en ligne, un hébergeur, une régie publicitaire</td><td>Oui : rien ne leur est envoyé, l’application n’a pas d’accès au réseau</td></tr>
+    <tr><td>Une régie publicitaire, un service de mesure d’audience</td><td>Oui : l’application n’en contient aucun et n’appelle que ce site</td></tr>
+    <tr><td>Le relais du suivi à distance, son hébergeur, ou quelqu’un qui lirait leurs disques</td><td>Oui pour le contenu : le compte rendu est chiffré avec une clé qu’ils n’ont pas. Non pour le reste : ils voient l’adresse IP, l’heure et la taille des envois, et peuvent effacer ou retenir un compte rendu, sans pouvoir le lire ni en fabriquer un</td></tr>
+    <tr><td>Quelqu’un qui a vu ou recopié le code de liaison</td><td>Non : il peut lire le compte rendu. Rompre la liaison et en créer une autre</td></tr>
     <tr><td>Quelqu’un qui prend le téléphone déverrouillé, sans connaître le code du Pilulier</td><td>Oui, si le verrouillage du Pilulier est activé, sauf l’écran de rappel au moment d’une prise</td></tr>
     <tr><td>Quelqu’un qui voit l’écran verrouillé au moment d’un rappel</td><td>Seulement avec la discrétion activée : l’heure et le nombre de médicaments restent visibles, pas leurs noms ni les photos. Sans elle, non : le rappel s’affiche par-dessus</td></tr>
     <tr><td>Quelqu’un qui connaît le code du Pilulier, ou qui a l’empreinte enregistrée sur le téléphone</td><td>Non</td></tr>
@@ -106,11 +108,13 @@ sommaire: Sécurité et vérification
 <div class="encadre"><p>Cette empreinte est publiée sur le même site que le fichier : un site compromis pourrait changer les deux. La vérification la plus solide est celle du certificat ci-dessous, et le refus d’Android d’installer une mise à jour signée par une autre clé.</p></div>
 <h3>La signature</h3>
 <p><code>apksigner verify --print-certs pilulier-{{apk.version}}.apk</code> doit afficher <code>certificate SHA-256 digest: {{apk.certificat}}</code>.</p>
-<h3>Les permissions, sans Internet</h3>
-<p><code>aapt2 dump permissions pilulier-{{apk.version}}.apk</code> ne doit lister que : {{apk.permissions}} (et une permission interne propre à l’application). Aucune ligne <code>android.permission.INTERNET</code>.</p>
+<h3>Les permissions</h3>
+<p><code>aapt2 dump permissions pilulier-{{apk.version}}.apk</code> ne doit lister que : {{apk.permissions}} (et une permission interne propre à l’application). <code>android.permission.INTERNET</code> y figure depuis la version 1.3.0, pour les deux seules fonctions décrites dans <a href="transparence.html#reseau">Transparence</a>.</p>
 <h3>Pas débogable</h3>
 <p><code>aapt2 dump badging pilulier-{{apk.version}}.apk</code> ne doit pas contenir <code>application-debuggable</code>.</p>
-<h3>Aucune adresse de serveur dans le code</h3>
-<p>Une APK est une archive ZIP. Extraire <code>classes.dex</code> et y chercher les chaînes qui commencent par <code>http</code> : on n’y trouve que les quatre adresses décrites dans <a href="transparence.html#reseau">Aucun accès au réseau</a>.</p>
+<h3>Une seule adresse de serveur dans le code</h3>
+<p>Une APK est une archive ZIP. Extraire <code>classes.dex</code> et y chercher les chaînes qui commencent par <code>http</code> : on n’y trouve qu’une adresse de serveur, <code>https://pilulier-inky.vercel.app/</code> (ce site : <code>version.json</code> et le relais <code>api/suivi</code>), et les autres chaînes décrites dans <a href="transparence.html#reseau">Le réseau</a>, qui ne sont pas des appels.</p>
+<h3>Ce qui part réellement</h3>
+<p>Le format exact des requêtes et du compte rendu chiffré est publié dans la <a href="technique.html#reseau">fiche technique</a> : un programme de quelques lignes, avec le code de liaison, relit un compte rendu sans le Pilulier. Pour voir les requêtes elles-mêmes, un proxy HTTPS installé sur un téléphone d’essai suffit ; le Pilulier ne fait confiance qu’aux autorités du système, il faut donc y ajouter celle du proxy.</p>
 <h3>Sur le téléphone</h3>
-<p>Réglages d’Android, Applications, Pilulier, Autorisations : aucune autorisation de réseau, de position, de contacts, de micro, d’appareil photo ni de photos.</p>
+<p>Réglages d’Android, Applications, Pilulier, Autorisations : aucune autorisation de position, de contacts, de micro, d’appareil photo ni de photos. L’accès à Internet est une permission qu’Android accorde sans la demander à l’écran ; sa présence se lit avec <code>aapt2</code>, ci-dessus.</p>
