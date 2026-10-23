@@ -21,8 +21,11 @@ class LiaisonTest {
     }
 
     @Test fun `le lien porte le code et le relais, et rien d autre ne passe`() {
-        val l = Liaison.lireLien(Liaison.lien("abcd-efgh-jklm-npqr-stuv", "https://exemple.vercel.app/api/suivi"))!!
+        val l = Liaison.lireLien(Liaison.lien("abcd-efgh-jklm-npqr-stuv", SuiviDistance.RELAIS))!!
         assertEquals("ABCDEFGHJKLMNPQRSTUV", l.code)
+        /* Un autre serveur, même en HTTPS, est refusé : le Pilulier n'appelle que son site. */
+        assertNull(Liaison.lireLien(Liaison.lien("ABCDEFGHJKLMNPQRSTUV", "https://ailleurs.example/api/suivi")))
+        assertNull(Liaison.lireLien(Liaison.lien("ABCDEFGHJKLMNPQRSTUV", "https://ailleurs.example/api/suivi")) { false })
         assertNull(Liaison.lireLien("PILULIER1|ABCDEFGHJKLM|https://x.app"))
         assertNull(Liaison.lireLien("PILULIER2|ABCDEFGHJKLMNPQRSTUV|http://exemple.com/api"))
     }

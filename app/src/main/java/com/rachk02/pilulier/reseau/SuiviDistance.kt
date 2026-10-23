@@ -168,6 +168,16 @@ object SuiviDistance {
         remplacer(c, lien, null)
     }
 
+    /**
+     * Quand un carnet disparaît (profil supprimé, tout effacé, sauvegarde restaurée), ses liaisons partent
+     * avec lui, et leur compte rendu est effacé du relais. Sans cela, une liaison restée attachée à un
+     * numéro de profil enverrait au même proche la santé d'une autre personne, celle qui prendrait ce
+     * numéro après une restauration. [profilId] nul : toutes les liaisons, y compris celles qui suivent.
+     */
+    suspend fun oublier(c: Context, profilId: Long?) {
+        for (l in liens(c)) if (profilId == null || (l.role == Role.PARTAGE && l.profilId == profilId)) rompre(c, l)
+    }
+
     /** Ce que le relais dit de lui-même : « durable », « memoire », ou nul s'il ne répond pas comme un relais Pilulier. */
     suspend fun stockage(relais: String = RELAIS): String? = runCatching {
         val r = Reseau.appeler("$relais?id=sonde")

@@ -42,7 +42,7 @@ sommaire: Données et serveur
 <h2 id="suivi">3. Le suivi à distance</h2>
 <p>Pour qu’un proche voie, depuis son téléphone, si les médicaments ont été pris. Il ne peut rien modifier : il lit.</p>
 <h3>Ce qui part</h3>
-<p>Un compte rendu : les prises du jour (heure, médicament, dose, statut, heure de prise), la semaine (prises prévues, jugées, validées), le stock à racheter, le ressenti et les constantes des sept derniers jours, les alertes, le prénom, le lien, le sexe, la date de naissance, le portrait dessiné, le nom et le numéro du médecin. <strong>Pas</strong> l’ordonnance, les photos, les notes, les allergies, les pathologies, les transmissions, ni les autres personnes du téléphone. Il part à chaque prise notée, à chaque rappel, à l’ouverture de l’application, et quand on appuie sur « Envoyer maintenant ».</p>
+<p>Un compte rendu : les prises du jour (heure, médicament, dose, statut, heure de prise), la semaine (prises prévues, jugées, validées), le stock à racheter, le ressenti et les constantes des sept derniers jours, les alertes, le prénom, le lien, le sexe, la date de naissance, le portrait dessiné, le nom et le numéro du médecin. <strong>Pas</strong> l’ordonnance, les photos, les notes, les allergies, les pathologies, les transmissions, ni les autres personnes du téléphone. Il part à chaque prise notée ou changement du carnet (après quelques secondes), à l’ouverture de l’application, et quand on appuie sur « Envoyer maintenant ».</p>
 <h3>Comment il est protégé</h3>
 <ul>
   <li><strong>Le code de liaison</strong> (20 lettres et chiffres, 100 bits) est créé sur le téléphone de la personne suivie. Il passe d’un téléphone à l’autre par l’écran, QR code photographié ou code tapé, <strong>jamais par le serveur</strong>.</li>
@@ -66,6 +66,8 @@ sommaire: Données et serveur
 <ul>
   <li>Qui a le code peut lire le compte rendu : le montrer seulement au proche, ne pas l’envoyer par message.</li>
   <li>Le relais ne prévient pas le proche : celui-ci voit le compte rendu en ouvrant le Pilulier.</li>
+  <li>Le relais accepte un bloc de toute personne qui en donne la forme : quelqu’un de malveillant pourrait l’encombrer jusqu’à remplir son stockage, et le suivi s’arrêterait pour tous le temps de le vider. Il ne lirait pour autant aucun compte rendu.</li>
+  <li>La liaison d’un carnet est rompue, et son compte rendu effacé du relais, quand ce carnet disparaît : profil supprimé, « Tout effacer », ou sauvegarde restaurée. Il faut alors appairer de nouveau.</li>
   <li>Ce protocole (version 2) n’est pas celui de l’ancienne version web du Pilulier : les deux ne se lisent pas. L’ancien relais n’est pas utilisé.</li>
 </ul>
 

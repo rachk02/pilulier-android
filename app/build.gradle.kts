@@ -64,6 +64,8 @@ android {
     }
     buildFeatures {
         compose = true
+        /* BuildConfig.DEBUG : le relais local des essais n'est accepté que dans la version d'essai. */
+        buildConfig = true
     }
 }
 

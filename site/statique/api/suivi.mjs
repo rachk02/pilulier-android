@@ -12,10 +12,19 @@
  * prend le relais, et le relais le dit : il s'efface quand la fonction s'endort.
  */
 
+/* Les noms des variables dépendent du préfixe choisi en branchant Upstash dans Vercel : les noms connus
+   d'abord, puis toute paire « …REST_API_URL » en https et son jeton de même préfixe (jamais le jeton en
+   lecture seule, qui ferait échouer les dépôts, et seulement eux). */
 function trouverLaBase(env = process.env) {
   const propre = (v) => String(v || '').trim().replace(/\/+$/, '');
   for (const [u, t] of [['KV_REST_API_URL', 'KV_REST_API_TOKEN'], ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN']]) {
     if (env[u] && env[t]) return { url: propre(env[u]), token: String(env[t]).trim() };
+  }
+  for (const cle of Object.keys(env)) {
+    if (!/REST(_API)?_URL$/.test(cle) || !/^https:\/\//i.test(String(env[cle] || ''))) continue;
+    const base = cle.replace(/URL$/, '');
+    const jeton = [base + 'TOKEN', base + 'READ_WRITE_TOKEN'].find((n) => env[n] && !/READ_ONLY/.test(n));
+    if (jeton) return { url: propre(env[cle]), token: String(env[jeton]).trim() };
   }
   return { url: '', token: '' };
 }

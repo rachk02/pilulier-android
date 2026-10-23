@@ -58,13 +58,18 @@ object Liaison {
         doit finir dans l'historique d'un navigateur. */
     fun lien(code: String, relais: String) = "$MARQUE|${normaliser(code)}|$relais"
 
-    fun lireLien(texte: String): Lien? {
+    fun lireLien(texte: String, permis: (String) -> Boolean = ::relaisPermis): Lien? {
         val p = texte.trim().split('|')
         if (p.size != 3 || p[0] != MARQUE || !valide(p[1])) return null
         val relais = p[2].trim()
-        if (!relais.startsWith("https://") && !relais.startsWith("http://127.0.0.1")) return null
+        if (!permis(relais)) return null
         return Lien(normaliser(p[1]), relais)
     }
+
+    /* La documentation promet une seule adresse : un QR code qui en nommerait une autre est refusé. La
+       version d'essai accepte en plus le relais lancé sur l'ordinateur, joint par « adb reverse ». */
+    fun relaisPermis(relais: String) = relais == SuiviDistance.RELAIS ||
+        (com.rachk02.pilulier.BuildConfig.DEBUG && relais.startsWith("http://127.0.0.1:"))
 
     /* ------------------------------------------------------------ LES CLÉS */
 

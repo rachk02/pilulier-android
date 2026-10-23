@@ -23,7 +23,11 @@ import com.rachk02.pilulier.verrou.EcranVerrou
 
 class MainActivity : ComponentActivity() {
     private val vm: PilulierViewModel by viewModels {
-        viewModelFactory { initializer { PilulierViewModel((application as PilulierApplication).depot) } }
+        viewModelFactory { initializer {
+            PilulierViewModel((application as PilulierApplication).depot) { id ->
+                runCatching { com.rachk02.pilulier.reseau.SuiviDistance.oublier(application, id) }
+            }
+        } }
     }
 
     private val verrou get() = (application as PilulierApplication).verrou

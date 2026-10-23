@@ -121,7 +121,11 @@ private data class Donnees(
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class PilulierViewModel(private val depot: Depot) : ViewModel() {
+class PilulierViewModel(
+    private val depot: Depot,
+    /* Les liaisons du suivi à distance d'un carnet qui disparaît (nul : toutes) ; fournies par l'activité. */
+    private val oublierLiaisons: suspend (Long?) -> Unit = {},
+) : ViewModel() {
 
     /* Le statut d'une prise dépend de l'heure : « à prendre » devient « en retard » sans que rien
        ne change en base. On relit donc l'horloge régulièrement. */
@@ -283,7 +287,7 @@ class PilulierViewModel(private val depot: Depot) : ViewModel() {
 
     fun choisirProfil(id: Long) = viewModelScope.launch { depot.choisirProfil(id) }
     fun enregistrerProfil(p: Profil) = viewModelScope.launch { depot.enregistrerProfil(p) }
-    fun supprimerProfil(id: Long) = viewModelScope.launch { depot.supprimerProfil(id) }
+    fun supprimerProfil(id: Long) = viewModelScope.launch { oublierLiaisons(id); depot.supprimerProfil(id) }
 
     /* --------------------------------------------------------------- RÉGLAGES */
 
@@ -295,7 +299,7 @@ class PilulierViewModel(private val depot: Depot) : ViewModel() {
         dire(Message(R.string.reg_exemples_charges))
     }
 
-    fun toutEffacer() = viewModelScope.launch { depot.toutEffacer() }
+    fun toutEffacer() = viewModelScope.launch { oublierLiaisons(null); depot.toutEffacer() }
 
     suspend fun prixDuDossier(): List<Double> = depot.prixDuDossier()
 
@@ -310,7 +314,7 @@ class PilulierViewModel(private val depot: Depot) : ViewModel() {
 
     /** Rend nul si tout s'est bien passé, sinon la raison à dire à l'écran. */
     suspend fun restaurer(texte: String): String? = try {
-        depot.restaurer(texte); dire(Message(R.string.reg_restaure)); null
+        depot.restaurer(texte); oublierLiaisons(null); dire(Message(R.string.reg_restaure)); null
     } catch (e: SauvegardeIllisible) {
         e.message
     }

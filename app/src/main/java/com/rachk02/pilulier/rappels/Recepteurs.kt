@@ -41,8 +41,8 @@ class RecepteurAlarme : BroadcastReceiver() {
                 ?.let { Rappels.notifier(c, it, carnets.fenetreMinutes) }
         }
         Rappels.armer(c)
-        /* À l'heure d'un rappel, le proche voit la prise devenir « à prendre » même si personne ne touche au téléphone. */
-        runCatching { com.rachk02.pilulier.reseau.SuiviDistance.publierTout(c) }
+        /* Pas de réseau ici : le récepteur du rappel doit rendre la main vite, ou Android peut arrêter le
+           processus qui fait sonner. Le proche recalcule lui-même le retard à son heure. */
     }
 }
 

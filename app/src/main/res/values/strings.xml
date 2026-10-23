@@ -425,7 +425,7 @@
     <string name="sd_recu">Dernier compte rendu : %1$s</string>
     <string name="sd_jamais">Rien encore</string>
     <string name="sd_expliquer_titre">Partager le suivi</string>
-    <string name="sd_expliquer_1">Ce téléphone enverra un compte rendu à chaque prise notée et à chaque rappel : les prises du jour, la semaine, le stock à racheter, le ressenti et les constantes de la semaine, et les alertes. Pas l’ordonnance, pas les photos, pas les notes.</string>
+    <string name="sd_expliquer_1">Ce téléphone enverra un compte rendu à chaque prise notée, à chaque changement du carnet et à l’ouverture de l’application : les prises du jour, la semaine, le stock à racheter, le ressenti et les constantes de la semaine, et les alertes. Pas l’ordonnance, pas les photos, pas les notes.</string>
     <string name="sd_expliquer_2">Il est chiffré ici, avec un code créé sur ce téléphone. Le serveur qui le garde (le relais du site du Pilulier) ne peut pas le lire : il voit l’adresse IP, l’heure et la taille de l’envoi. Sans nouvel envoi, il l’efface au bout de 30 jours ; rompre la liaison l’efface aussitôt.</string>
     <string name="sd_expliquer_3">Le code n’apparaît qu’à l’écran : le montrer seulement au proche qui veille. Qui a le code peut lire le compte rendu.</string>
     <string name="sd_commencer">Créer la liaison</string>

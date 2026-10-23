@@ -65,6 +65,19 @@ class SuiviDistanceAppareilTest {
         assertNull(SuiviDistance.recevoir(app, proche).getOrThrow())
     }
 
+    /* Une sauvegarde d'un autre carnet restaurée : la liaison du carnet remplacé ne doit pas publier la santé
+       de la personne qui prend son numéro de profil. Elle est rompue, et son compte rendu effacé du relais. */
+    @Test fun restaurerUnAutreCarnetRompLaLiaison() = runBlocking {
+        val profil = app.depot.carnets().profils.single()
+        val partage = SuiviDistance.commencerPartage(app, profil.id, profil.nom, relais)
+        val proche = SuiviDistance.Lien(partage.code, relais, SuiviDistance.Role.SUIT)
+        val autre = app.depot.exporter().replace("\"Exemple\"", "\"Autre personne\"")
+        val vm = com.rachk02.pilulier.ui.PilulierViewModel(app.depot) { id -> SuiviDistance.oublier(app, id) }
+        assertNull(vm.restaurer(autre))
+        assertTrue(SuiviDistance.liens(app).isEmpty())
+        assertNull(SuiviDistance.recevoir(app, proche).getOrThrow())
+    }
+
     @Test fun leRelaisDitSiSonStockageEstDurable() = runBlocking {
         assertEquals("memoire", SuiviDistance.stockage(relais))
         assertNull(SuiviDistance.stockage("http://127.0.0.1:8766/api/suivi"))
