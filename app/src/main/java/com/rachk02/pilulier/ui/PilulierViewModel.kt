@@ -157,10 +157,7 @@ class PilulierViewModel(
     val reglages: StateFlow<Reglages?> = depot.reglages.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val etat: StateFlow<EtatApp?> = combine(donnees, horloge, jourChoisi, periode) { d, maintenant, jour, n ->
-        val t0 = System.nanoTime()
-        calculer(d, maintenant, jour ?: maintenant.toLocalDate(), n).also {
-            android.util.Log.i("PilulierMesure", "etat calcule en ${(System.nanoTime() - t0) / 1_000_000} ms, depuis le geste ${if (geste > 0) (System.nanoTime() - geste) / 1_000_000 else -1} ms")
-        }
+        calculer(d, maintenant, jour ?: maintenant.toLocalDate(), n)
     }.flowOn(Dispatchers.Default) /* la série remonte jusqu'à un an : hors du fil de l'écran */
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -219,13 +216,9 @@ class PilulierViewModel(
     /* ---------------------------------------------------------------- PRISES */
 
     /** La case : pris si ce n'était pas le cas, sinon la réponse est annulée. */
-    @Volatile private var geste = 0L
-
     fun basculer(dose: Dose) = viewModelScope.launch {
-        geste = System.nanoTime()
         if (dose.statut == Statut.PRIS) depot.annuler(dose, stockAuto)
         else depot.marquerPris(dose, stockAuto = stockAuto)
-        android.util.Log.i("PilulierMesure", "ecriture finie en ${(System.nanoTime() - geste) / 1_000_000} ms")
     }
 
     fun marquerPris(dose: Dose, heure: LocalTime? = null) = viewModelScope.launch {

@@ -434,7 +434,7 @@
     <string name="sd_commencer">Créer la liaison</string>
     <string name="sd_preparation">Préparation…</string>
     <string name="sd_partage_titre">La liaison</string>
-    <string name="sd_partage_lead">Sur le téléphone du proche : Pilulier, Réglages, Suivi à distance, « Suivre un proche », puis photographier ce QR code, ou taper le code.</string>
+    <string name="sd_partage_lead">Sur le téléphone du proche : Pilulier, Réglages, Personnes et proches, Suivi à distance, « Suivre un proche », puis photographier ce QR code, ou taper le code.</string>
     <string name="sd_code">Code de liaison</string>
     <string name="sd_code_secret">C’est la clé du compte rendu : ne pas l’envoyer par message, ne pas le publier.</string>
     <string name="sd_memoire_titre">Le relais ne garde rien durablement</string>
@@ -449,7 +449,7 @@
     <string name="sd_rompre_suivi">Ce téléphone oublie ce proche et son dernier compte rendu.</string>
     <string name="sd_ne_plus_suivre">Ne plus suivre</string>
     <string name="sd_suivre_titre">Suivre un proche</string>
-    <string name="sd_suivre_lead">Sur son téléphone : Réglages, Suivi à distance, « Partager le suivi ». Un QR code et un code de liaison s’affichent.</string>
+    <string name="sd_suivre_lead">Sur son téléphone : Réglages, Personnes et proches, Suivi à distance, « Partager le suivi ». Un QR code et un code de liaison s’affichent.</string>
     <string name="sd_photographier">Photographier le QR code</string>
     <string name="sd_ou_taper">Ou taper le code</string>
     <string name="sd_suivre_note">Ce téléphone lira le compte rendu sans pouvoir rien modifier dans le carnet de la personne.</string>
