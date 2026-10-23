@@ -179,6 +179,7 @@ fun EcranReglages(
         item { Section(stringResource(R.string.reg_rappels_systeme)) { SectionRappelsSysteme(vm, rappels) } }
         item { Section(stringResource(R.string.voix_titre)) { SectionVoix(r, vm, voix, etatVoix) { choix = Choix.DEBIT } } }
         item { SectionProche(r, vm, allerAuSuivi) }
+        item { com.rachk02.pilulier.ui.distance.SectionSuiviDistance(etat, vm) }
         item {
             Section(stringResource(R.string.reg_traitement)) {
                 LigneReglage(stringResource(R.string.reg_stock), stringResource(R.string.reg_stock_detail), R.drawable.ic_boite,

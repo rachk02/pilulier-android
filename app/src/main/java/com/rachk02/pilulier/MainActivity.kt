@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
         super.onStart(); verrou.revient()
         /* Seulement si l'utilisateur l'a choisi, et une fois par semaine au plus. */
         lifecycleScope.launch { runCatching { com.rachk02.pilulier.reseau.MiseAJour.siLeMoment(this@MainActivity) } }
+        lifecycleScope.launch { runCatching { com.rachk02.pilulier.reseau.SuiviDistance.publierTout(this@MainActivity) } }
     }
 
     override fun onStop() { super.onStop(); if (!isChangingConfigurations) verrou.quitte() }

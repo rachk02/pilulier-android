@@ -149,6 +149,13 @@ class Depot(private val base: BaseDePilulier, val photos: Photos? = null) {
 
     suspend fun reglagesActuels(): Reglages = Reglages.depuis(base.copie().reglages())
 
+    /** Les constantes et le ressenti de tous les carnets, pour le compte rendu du suivi à distance. */
+    suspend fun pourLeSuivi(): Pair<List<Mesure>, List<Symptome>> = base.copie().let { it.mesures() to it.symptomes() }
+
+    /** Émet à chaque écriture qui change ce que voit un proche : prises, horaires, constantes, ressenti. */
+    fun changementsDuSuivi(): Flow<Set<String>> =
+        base.invalidationTracker.createFlow("profils", "medicaments", "plans", "prises", "mesures", "symptomes")
+
     /** Émet à chaque écriture qui peut changer un horaire : le réarmement s'y accroche, en un seul endroit. */
     fun changements(): Flow<Set<String>> =
         base.invalidationTracker.createFlow("profils", "medicaments", "plans", "prises", "reglages")

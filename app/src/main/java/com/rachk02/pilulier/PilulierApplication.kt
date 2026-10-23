@@ -74,5 +74,10 @@ class PilulierApplication : Application() {
                 .onSuccess { android.util.Log.i("Pilulier", "rappels armés : $it") }
                 .onFailure { android.util.Log.e("Pilulier", "armement impossible", it) }
         } }
+        /* Le suivi à distance : chaque changement qu'un proche doit voir part, chiffré, quelques secondes
+           après. Sans liaison, rien ne part : publierTout ne fait rien. */
+        portee.launch { depot.changementsDuSuivi().debounce(5_000).collect {
+            runCatching { com.rachk02.pilulier.reseau.SuiviDistance.publierTout(this@PilulierApplication) }
+        } }
     }
 }

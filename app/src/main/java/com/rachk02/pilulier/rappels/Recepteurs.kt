@@ -41,6 +41,8 @@ class RecepteurAlarme : BroadcastReceiver() {
                 ?.let { Rappels.notifier(c, it, carnets.fenetreMinutes) }
         }
         Rappels.armer(c)
+        /* À l'heure d'un rappel, le proche voit la prise devenir « à prendre » même si personne ne touche au téléphone. */
+        runCatching { com.rachk02.pilulier.reseau.SuiviDistance.publierTout(c) }
     }
 }
 

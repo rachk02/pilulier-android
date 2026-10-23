@@ -9,6 +9,7 @@ import android.net.Uri
 import androidx.core.content.FileProvider
 import com.rachk02.pilulier.domaine.CodeLu
 import com.rachk02.pilulier.domaine.chercherCode
+import com.rachk02.pilulier.domaine.chercherTexte
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -45,6 +46,16 @@ suspend fun lirePhoto(context: Context, uri: Uri, coteGarde: Int): PhotoLue? = w
     if (garde !== image) garde.recycle()
     image.recycle()
     PhotoLue(jpeg, code)
+}
+
+/** Le texte d'un QR code photographié que [accepter] retient, ou nul. La photo n'est pas gardée. */
+suspend fun lireTexteDuCode(context: Context, uri: Uri, accepter: (String) -> Boolean): String? = withContext(Dispatchers.Default) {
+    val image = ouvrir(context, uri) ?: return@withContext null
+    val pixels = IntArray(image.width * image.height)
+    image.getPixels(pixels, 0, image.width, 0, 0, image.width, image.height)
+    val l = image.width; val h = image.height
+    image.recycle()
+    chercherTexte(pixels, l, h, accepter)
 }
 
 private fun ouvrir(context: Context, uri: Uri): Bitmap? = runCatching {

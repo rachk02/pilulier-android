@@ -14,8 +14,8 @@ import com.google.zxing.common.HybridBinarizer
 /*
  * Chercher un code-barres dans une photo de boîte, hors ligne (le BarcodeDetector de l'ancien).
  *
- * ZXing plutôt que ML Kit : il est déjà là pour le QR, il ne parle à aucun serveur, et l'application ne
- * demande pas l'accès à Internet. Son détecteur de Data Matrix est moins bon sur un petit carré perdu
+ * ZXing plutôt que ML Kit : il est déjà là pour le QR, il lit l'image sur le téléphone et ne parle à
+ * aucun serveur. Son détecteur de Data Matrix est moins bon sur un petit carré perdu
  * dans une grande photo : on refait donc un passage sur le centre de l'image, là où l'on vise.
  *
  * Prend les pixels ARGB tels qu'un Bitmap les rend : c'est testable sans Android.
@@ -27,7 +27,14 @@ private val FORMATS = listOf(
 )
 
 /** Le code trouvé dans l'image, ou nul. */
-fun chercherCode(pixels: IntArray, largeur: Int, hauteur: Int): CodeLu? {
+fun chercherCode(pixels: IntArray, largeur: Int, hauteur: Int): CodeLu? =
+    balayer(pixels, largeur, hauteur) { lireCode(it.text, dataMatrix = it.barcodeFormat == BarcodeFormat.DATA_MATRIX) }
+
+/** Le texte du premier code que [accepter] retient (le QR code d'une liaison, par exemple), ou nul. */
+fun chercherTexte(pixels: IntArray, largeur: Int, hauteur: Int, accepter: (String) -> Boolean): String? =
+    balayer(pixels, largeur, hauteur) { r -> r.text.takeIf(accepter) }
+
+private fun <T> balayer(pixels: IntArray, largeur: Int, hauteur: Int, retenir: (com.google.zxing.Result) -> T?): T? {
     val lecteur = MultiFormatReader().apply {
         setHints(mapOf(DecodeHintType.POSSIBLE_FORMATS to FORMATS, DecodeHintType.TRY_HARDER to true))
     }
@@ -54,7 +61,7 @@ fun chercherCode(pixels: IntArray, largeur: Int, hauteur: Int): CodeLu? {
             val r = try { lecteur.decodeWithState(BinaryBitmap(binaire)) } catch (e: NotFoundException) { null }
             catch (e: ReaderException) { null } finally { lecteur.reset() }
             r ?: continue
-            return lireCode(r.text, dataMatrix = r.barcodeFormat == BarcodeFormat.DATA_MATRIX) ?: continue
+            return retenir(r) ?: continue
         }
     }
     return null
