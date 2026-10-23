@@ -46,6 +46,8 @@ class Verrou(private val contexte: Context) {
     /** Au retour dans l'application : verrouiller si l'absence a dépassé le temps de grâce. */
     fun revient() {
         if (actif && quitteA > 0 && SystemClock.elapsedRealtime() - quitteA >= GRACE_MS) verrouille = true
+        /* L'absence est comptée : sans cela, une rotation de l'écran après le déverrouillage la recompterait. */
+        quitteA = 0
     }
 
     sealed interface Reponse {
