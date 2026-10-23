@@ -147,28 +147,33 @@ object Rappels {
             .putExtra(EXTRA_PROFIL, cr.profil.id).putExtra(EXTRA_DATE, cr.date.toString())
             .putExtra(EXTRA_HEURE, cr.heure.format(HH_MM)), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-        val noms = cr.doses.joinToString(", ") { d ->
-            "${d.med.nom} ${formatDose(d.quantite)} ${c.getString(d.med.forme.unite)}"
-        }
-        val n = Notification.Builder(c, Sonneries.canal(c))
+        /*
+         * Discrétion : la notification elle-même ne dit ni le nom de la personne ni ceux des médicaments.
+         * Une simple version publique ne suffit pas : Android ne la montre que si le téléphone est réglé
+         * pour masquer le contenu des notifications, ce qui n'est pas le cas par défaut. Le détail est sur
+         * l'écran de rappel, une fois le téléphone déverrouillé.
+         */
+        val discret = Discretion.active(c)
+        val titre = if (discret) c.getString(R.string.rappel_discret_titre, cr.heure.format(HH_MM))
+            else c.getString(R.string.rappel_titre, cr.heure.format(HH_MM), cr.profil.nom)
+        val texte = if (discret) c.getString(R.string.rappel_discret_texte, cr.doses.size)
+            else cr.doses.joinToString(", ") { d -> "${d.med.nom} ${formatDose(d.quantite)} ${c.getString(d.med.forme.unite)}" }
+        val b = Notification.Builder(c, Sonneries.canal(c))
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(c.getString(R.string.rappel_titre, cr.heure.format(HH_MM), cr.profil.nom))
-            .setContentText(noms)
-            .setStyle(Notification.BigTextStyle().bigText(noms))
+            .setContentTitle(titre)
+            .setContentText(texte)
+            .setStyle(Notification.BigTextStyle().bigText(texte))
             .setCategory(Notification.CATEGORY_ALARM)
-            /* Discrétion : sur l'écran verrouillé, une version sans le nom des médicaments. */
-            .setVisibility(if (Discretion.active(c)) Notification.VISIBILITY_PRIVATE else Notification.VISIBILITY_PUBLIC)
-            .setPublicVersion(Notification.Builder(c, Sonneries.canal(c)).setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(c.getString(R.string.rappel_discret_titre, cr.heure.format(HH_MM)))
-                .setContentText(c.getString(R.string.rappel_discret_texte)).setCategory(Notification.CATEGORY_ALARM).build())
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(plein)
             .setFullScreenIntent(plein, true)
             .setAutoCancel(false)
             .setOngoing(!essai)
-            .addAction(Notification.Action.Builder(null, c.getString(R.string.rappel_tout_pris), action(ACTION_PRIS)).build())
-            .addAction(Notification.Action.Builder(null, c.getString(R.string.rappel_plus_tard), action(ACTION_REPORT)).build())
             .setTimeoutAfter(if (essai) 120_000 else dureeRestante(cr, LocalDateTime.now(), fenetreMinutes))
-            .build()
+        /* « Tout pris » sans voir quoi serait une erreur : en discrétion, il attend l'écran de rappel. */
+        if (!discret) b.addAction(Notification.Action.Builder(null, c.getString(R.string.rappel_tout_pris), action(ACTION_PRIS)).build())
+        b.addAction(Notification.Action.Builder(null, c.getString(R.string.rappel_plus_tard), action(ACTION_REPORT)).build())
+        val n = b.build()
         /* Elle insiste : un seul bip ne suffit pas à qui a plus de soixante-cinq ans. */
         n.flags = n.flags or Notification.FLAG_INSISTENT
         runCatching { c.getSystemService(NotificationManager::class.java)?.notify(id, n) }

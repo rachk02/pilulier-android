@@ -660,9 +660,9 @@
     <string name="son_telephone">Sonnerie du téléphone</string>
     <string name="son_telephone_detail">Celle du réveil d’Android.</string>
     <string name="vrr_discretion">Discrétion sur l’écran verrouillé</string>
-    <string name="vrr_discretion_detail">Le rappel sonne toujours, mais sans le nom des médicaments ni la photo des boîtes tant que le téléphone est verrouillé</string>
+    <string name="vrr_discretion_detail">Le rappel sonne toujours, mais la notification ne dit ni le nom de la personne ni ceux des médicaments, et l’écran de rappel ne les montre qu’une fois le téléphone déverrouillé</string>
     <string name="rappel_discret_titre">Pilulier · %1$s</string>
-    <string name="rappel_discret_texte">C’est l’heure d’une prise.</string>
+    <string name="rappel_discret_texte">%1$d médicament(s) à prendre</string>
     <string name="rappel_discret_detail">%1$d médicament(s) à prendre. Déverrouiller le téléphone pour les voir.</string>
     <string name="rappel_voir">Voir les médicaments</string>
     <string name="vrr_section">Verrouillage</string>

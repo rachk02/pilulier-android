@@ -239,7 +239,7 @@ private fun EcranAlarme(
         Text(cr.heure.format(HH_MM), color = c.onSurface,
             style = MaterialTheme.typography.displayMedium.copy(fontSize = 84.sp, lineHeight = 92.sp))
         MicroLibelle(
-            if (plusieurs) stringResource(R.string.rappel_c_est_l_heure_de, cr.profil.nom) else stringResource(R.string.repere_maintenant),
+            if (plusieurs && !masque) stringResource(R.string.rappel_c_est_l_heure_de, cr.profil.nom) else stringResource(R.string.repere_maintenant),
             couleur = repere,
         )
         if (masque) {
