@@ -47,6 +47,7 @@ import com.rachk02.pilulier.ui.ageDe
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.Alignment
 import kotlinx.coroutines.launch
 import com.rachk02.pilulier.ui.MicroLibelle
@@ -149,19 +150,20 @@ fun FormulaireProfil(etat: EtatApp, profilId: Long?, vm: PilulierViewModel, ferm
                 MicroLibelle(stringResource(R.string.portrait_choisir), Modifier.weight(1f))
                 BoutonDiscret(stringResource(R.string.portrait_autre_serie), { graines = serieDeGraines(12, kotlin.random.Random.nextInt()) })
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val age = ageDe(naissance)
-                graines.forEach { g ->
+            /* La planche : quatre visages par rangée, sur toute la largeur. */
+            val age = ageDe(naissance)
+            graines.chunked(4).forEach { rangee -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                rangee.forEach { g ->
                     val choisi = avatarType == "doodle" && avatarValeur == g.toUInt().toString()
-                    PortraitGraine(g, sexe.ifEmpty { null }, age, 64.dp,
-                        Modifier.border(if (choisi) Planche.filetAppuye else Planche.filet,
+                    PortraitGraine(g, sexe.ifEmpty { null }, age, androidx.compose.ui.unit.Dp.Unspecified,
+                        Modifier.weight(1f).aspectRatio(1f).border(if (choisi) Planche.filetAppuye else Planche.filet,
                             if (choisi) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant,
                             MaterialTheme.shapes.small)
                             .clickable(onClickLabel = stringResource(R.string.portrait_ce_visage)) {
                                 avatarType = "doodle"; avatarValeur = g.toUInt().toString()
                             })
                 }
-            }
+            } }
             Text(stringResource(R.string.portrait_aide), style = MaterialTheme.typography.bodySmall,
                 color = com.rachk02.pilulier.ui.theme.LocalCouleursStatut.current.repere)
             Filet()

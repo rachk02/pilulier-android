@@ -77,14 +77,28 @@ fun Portrait(p: Profil, taille: Dp, modifier: Modifier = Modifier) {
 fun PortraitGraine(graine: Int, sexe: String?, age: Int?, taille: Dp, modifier: Modifier = Modifier) {
     val forme = MaterialTheme.shapes.small
     val traits = remember(graine, sexe, age) { visage(graine, sexe, age) }
-    Visage(traits, modifier.size(taille).clip(forme).background(MaterialTheme.colorScheme.surfaceContainerHigh, forme))
+    /* Sans taille donnée, la vignette prend la place que lui fait sa rangée. */
+    val m = if (taille == Dp.Unspecified) modifier else modifier.size(taille)
+    Visage(traits, m.clip(forme).background(MaterialTheme.colorScheme.surfaceContainerHigh, forme))
 }
 
 @Composable
 private fun Visage(traits: List<Trait>, modifier: Modifier) {
     val encre = MaterialTheme.colorScheme.onSurface
+    /* La peau et le vêtement : deux aplats posés sous les traits, tirés de la forme même du dessin (le
+       contour de la tête, la ligne des épaules). Aucun tirage de plus : le visage reste celui de sa graine. */
+    val peau = MaterialTheme.colorScheme.surfaceContainerLowest
+    val habit = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .55f)
     Canvas(modifier) {
         val k = size.minDimension / 100f
+        fun chemin(t: Trait, fermer: Boolean) = Path().apply {
+            t.points.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x.toFloat() * k, y.toFloat() * k) else lineTo(x.toFloat() * k, y.toFloat() * k) }
+            if (fermer) close()
+        }
+        if (traits.size > 4) {
+            drawPath(chemin(traits[traits.size - 2], true), habit)
+            drawPath(chemin(traits[0], true), peau)
+        }
         for (t in traits) {
             if (t.points.isEmpty()) continue
             val chemin = Path().apply {
