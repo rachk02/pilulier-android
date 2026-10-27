@@ -355,7 +355,7 @@
     <string name="repertoire_boite">Contenu de la boîte</string>
     <string name="repertoire_plus_vendu">Plus commercialisé en France</string>
     <string name="repertoire_homeopathie">Homéopathie</string>
-    <string name="repertoire_source_pays">Médicament vendu dans ce pays : %1$s. Source : %2$s, données du %3$s. Vérifier le nom et le dosage sur la boîte ; pour un équivalent en France, demander au pharmacien.</string>
+    <string name="repertoire_source_pays">Médicament autorisé dans ce pays : %1$s. Source : %2$s, données du %3$s. Vérifier le nom et le dosage sur la boîte ; pour un équivalent en France, demander au pharmacien.</string>
     <string name="repertoire_source_pays_court">Médicaments de ce pays : %1$s. Source : %2$s, données du %3$s.</string>
     <string name="fiche_titre">Dans la base des médicaments</string>
     <string name="fiche_plus_vendu">Plus commercialisé</string>

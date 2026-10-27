@@ -180,6 +180,8 @@ fun nomDuPays(code: String): String = when (code) {
     else -> code
 }
 
+private val PARENTHESE_SANS_CHIFFRE = Regex("\\s*\\([^()\\d]*\\)")
+
 private val UNITE_COLLEE = Regex("(\\d)(mg|g|ml|mcg|ui|ug)\\b")
 
 private fun premiereCapitale(s: String): String = s.lowercase().replaceFirstChar { it.uppercase() }
@@ -196,9 +198,12 @@ fun nomDe(denomination: String): String {
     }
 }
 
-/** Le dosage écrit dans la dénomination : entre le nom et la virgule, la forme retirée s'il n'y a pas de virgule. */
+/**
+ * Le dosage écrit dans la dénomination : entre le nom et la virgule, la forme retirée s'il n'y a pas de virgule.
+ * Une parenthèse sans chiffre (le parfum : « 500 mg (Grapefruit) ») n'en fait pas partie.
+ */
 fun dosageDe(denomination: String, forme: String): String? {
-    var avant = denomination.substringBefore(',')
+    var avant = denomination.substringBefore(',').replace(PARENTHESE_SANS_CHIFFRE, "")
     if (!denomination.contains(',') && forme.isNotBlank()) avant = avant.substringBefore(" $forme")
     val mots = avant.split(' ').filter { it.isNotEmpty() }
     val debut = mots.indexOfFirst { it.first().isDigit() }

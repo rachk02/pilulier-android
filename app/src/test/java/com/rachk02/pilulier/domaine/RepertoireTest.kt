@@ -145,6 +145,8 @@ class RepertoireTest {
         assertTrue(boite.cip13.startsWith("7680") && boite.cip13.length == 13)
         assertEquals(c.cis, r.parCode(boite.cip13)?.first?.cis)
         assertTrue(r.chercher("paracetamolum", 60).any { it.pays == "CH" })
+        /* Le parfum entre parenthèses ne fait pas partie du dosage. */
+        assertEquals("500 mg", dosageDe("Dafalgan Direct 500 mg (Grapefruit), Granulat", "granulés"))
         assertTrue(r.pays.values.all { it["licence"].orEmpty().isNotBlank() })
         val t0 = System.nanoTime()
         repeat(10) { r.chercher("parac"); r.chercher("amoxiciline") }
