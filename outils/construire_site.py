@@ -31,6 +31,81 @@ RACINE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)
 PAGES, STATIQUE, SORTIE = (os.path.join(RACINE, d) for d in ("pages", "statique", "public"))
 APK_JSON = os.path.join(RACINE, "apk.json")
 
+# L'adresse publique du site (celle que lit aussi l'application pour sa mise à jour). Vercel sert les pages
+# sans « .html » (cleanUrls) : la canonique et le plan du site prennent cette forme-là.
+SITE = "https://pilulier-inky.vercel.app"
+# L'image de partage : un PNG à adresse absolue, que les réseaux savent afficher (le SVG, non).
+IMAGE_PARTAGE = f"{SITE}/icone-512.png"
+
+
+def adresse(nom):
+    """L'adresse publique d'une page : la racine pour l'accueil, sinon le nom sans « .html »."""
+    return f"{SITE}/" if nom == "index.html" else f"{SITE}/{nom[:-5]}"
+
+
+def donnees_structurees(nom, meta, valeurs):
+    """Le JSON-LD de la page, tiré de ce que le site dit déjà : l'application sur l'accueil, le fil
+    d'Ariane ailleurs. Rien d'inventé : pas d'organisation ni d'avis, le site n'en déclare aucun."""
+    if nom == "index.html":
+        appli = {
+            "@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Pilulier",
+            "url": adresse(nom), "description": meta["description"], "operatingSystem": f"Android {valeurs['android']} ou plus récent",
+            "applicationCategory": "MedicalApplication", "inLanguage": "fr", "image": IMAGE_PARTAGE,
+            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
+        }
+        if valeurs.get("version") not in (None, "à venir"):
+            appli["softwareVersion"] = valeurs["version"]
+            appli["downloadUrl"] = f"{SITE}/{valeurs['fichier']}"
+        site = {"@context": "https://schema.org", "@type": "WebSite", "name": "Pilulier", "url": adresse(nom), "inLanguage": "fr"}
+        blocs = [appli, site]
+    else:
+        fil = [("Accueil", adresse("index.html"))]
+        if meta["rubrique"] == "guides":
+            fil.append(("Guides", adresse("demarrer.html")))
+        elif meta["rubrique"] == "docs":
+            fil.append(("Documentation", adresse("documentation.html")))
+        if adresse(nom) != fil[-1][1]:
+            fil.append((meta.get("sommaire") or meta["titre"].split(" · ")[0], adresse(nom)))
+        blocs = [{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": i, "name": n, "item": u} for i, (n, u) in enumerate(fil, 1)]}]
+    # « </ » ne doit pas fermer la balise script : on l'échappe dans le JSON.
+    return "".join('<script type="application/ld+json">' + json.dumps(b, ensure_ascii=False).replace("</", "<\\/")
+                   + "</script>\n" for b in blocs)
+
+
+def controler(nom, meta, page):
+    """La liste de contrôle du référencement, vérifiée sur la page construite : ce qui manque est signalé."""
+    alertes = []
+    if not 30 <= len(meta["titre"]) <= 65:
+        alertes.append(f"titre de {len(meta['titre'])} caractères (viser environ 60)")
+    if not 110 <= len(meta["description"]) <= 165:
+        alertes.append(f"description de {len(meta['description'])} caractères (viser environ 150)")
+    corps = page[page.index("<main>"):page.index("</main>")]
+    niveaux = [int(n) for n in re.findall(r"<h([1-6])[\s>]", corps)]
+    if niveaux.count(1) != 1:
+        alertes.append(f"{niveaux.count(1)} titres h1 (il en faut un seul)")
+    for avant, apres in zip(niveaux, niveaux[1:]):
+        if apres > avant + 1:
+            alertes.append(f"saut de titre h{avant} vers h{apres}")
+            break
+    if "noindex" in page:
+        alertes.append("noindex sur une page publique")
+    return [f"{nom} : {a}" for a in alertes]
+
+
+def plan_du_site(pages):
+    """sitemap.xml : chaque page publique, datée de la dernière modification de sa source."""
+    lignes = []
+    for nom in pages:
+        date = datetime.date.fromtimestamp(os.path.getmtime(os.path.join(PAGES, nom))).isoformat()
+        lignes.append(f"  <url><loc>{html.escape(adresse(nom))}</loc><lastmod>{date}</lastmod></url>")
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            + "\n".join(lignes) + "\n</urlset>\n")
+
+
+# Le site public est ouvert ; le relais du suivi à distance (/api/) n'a rien à indexer.
+ROBOTS = f"User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: {SITE}/sitemap.xml\n"
+
 # Le vrai logo, tiré du dessin de l'application par outils/logo_svg.py : la gélule dans ses repères de coupe,
 # encre sur papier kaki, comme l'icône du téléphone. Mis en ligne dans la page pour suivre la couleur.
 _LOGO = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site", "statique", "logo.svg"),
@@ -96,7 +171,7 @@ def index_documentation(guides):
                    "la composition de l’application et l’historique des versions : de quoi tout vérifier soi-même."))
 
 
-def gabarit(nom, meta, corps, guides):
+def gabarit(nom, meta, corps, guides, valeurs):
     corps = corps.replace("{{logo}}", ICONE).replace("{{logo_brut}}", _LOGO)
     if "{{index_documentation}}" in corps:
         corps = corps.replace("{{index_documentation}}", index_documentation(guides))
@@ -129,10 +204,22 @@ def gabarit(nom, meta, corps, guides):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(meta["titre"])}</title>
 <meta name="description" content="{html.escape(meta["description"])}">
+<link rel="canonical" href="{adresse(nom)}">
+<meta property="og:site_name" content="Pilulier">
+<meta property="og:locale" content="fr_FR">
 <meta property="og:title" content="{html.escape(meta["titre"])}">
 <meta property="og:description" content="{html.escape(meta["description"])}">
 <meta property="og:type" content="website">
-<meta property="og:image" content="icone.svg">
+<meta property="og:url" content="{adresse(nom)}">
+<meta property="og:image" content="{IMAGE_PARTAGE}">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:image:alt" content="L’icône du Pilulier : une gélule dans ses repères de coupe">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{html.escape(meta["titre"])}">
+<meta name="twitter:description" content="{html.escape(meta["description"])}">
+<meta name="twitter:image" content="{IMAGE_PARTAGE}">
+{donnees_structurees(nom, meta, valeurs)}
 <meta name="theme-color" content="#f4f0e2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12110b" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="favicon.ico?v=4" sizes="32x32">
@@ -252,10 +339,17 @@ def main(args):
     pages = {n: lire_page(os.path.join(PAGES, n)) for n in sorted(os.listdir(PAGES)) if n.endswith(".html")}
     guides = sorted(((n, m) for n, (m, _) in pages.items() if m["rubrique"] in ("guides", "docs")),
                     key=lambda x: (x[1]["rubrique"], int(x[1]["ordre"])))
+    alertes = []
     for nom, (meta, corps) in pages.items():
         corps = re.sub(r"\{\{apk\.(\w+)\}\}", lambda m: html.escape(str(valeurs[m.group(1)])), corps)
-        open(os.path.join(SORTIE, nom), "w", encoding="utf-8", newline="\n").write(gabarit(nom, meta, corps, guides))
+        page = gabarit(nom, meta, corps, guides, valeurs)
+        alertes += controler(nom, meta, page)
+        open(os.path.join(SORTIE, nom), "w", encoding="utf-8", newline="\n").write(page)
+    open(os.path.join(SORTIE, "sitemap.xml"), "w", encoding="utf-8", newline="\n").write(plan_du_site(pages))
+    open(os.path.join(SORTIE, "robots.txt"), "w", encoding="utf-8", newline="\n").write(ROBOTS)
     print(f"{len(pages)} pages -> {SORTIE}" + (f" (APK {valeurs['version']}, {valeurs['taille']})" if info else " (sans APK)"))
+    for a in alertes:
+        print("  référencement :", a)
 
 
 if __name__ == "__main__":

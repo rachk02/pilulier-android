@@ -239,6 +239,9 @@ section.bloc.teinte { background: var(--fond2); }
 .article h2 { font-size: 26px; letter-spacing: -.01em; margin: 52px 0 14px; line-height: 1.2; }
 .article h2:first-child { margin-top: 0; }
 .article h3 { font-size: 19px; margin: 32px 0 8px; }
+/* Une question de la FAQ : un titre de second niveau (l'ordre des titres compte), à la taille d'un h3. */
+.article h2.question { font-size: 19px; margin: 32px 0 8px; letter-spacing: normal; }
+.article h2.question:first-child { margin-top: 0; }
 .article ol, .article ul { padding-left: 1.3em; }
 .article li { margin: 8px 0; }
 .article .telephone { width: 260px; margin: 28px 0; }
