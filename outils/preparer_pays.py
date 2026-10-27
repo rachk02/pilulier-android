@@ -13,6 +13,10 @@ Sources et licences, vérifiées sur les pages officielles le 27/10/2026 :
 - Canada : Santé Canada, Base de données sur les produits pharmaceutiques (extrait « allfiles »),
   Licence du gouvernement ouvert - Canada. Produits à usage humain commercialisés ; noms, formes, voies et
   substances en français quand l'extrait les donne.
+- Espagne : AEMPS, CIMA (API REST publique, listée parmi les données ouvertes de l'AEMPS : « libres
+  d'utiliser, réutiliser et redistribuer », avec l'attribution de la source). Médicaments commercialisés ;
+  noms en espagnol, formes et voies traduites quand la traduction est sûre. Code-barres : 847000 + code
+  national + clé.
 - États-Unis : FDA, répertoire NDC via openFDA, domaine public (CC0). Médicaments finis à usage humain
   (prescription, sans ordonnance, vaccins, dérivés du sang), sans l'homéopathie non approuvée ni les
   produits d'hygiène (savons, dentifrices, rouges à lèvres...). Les produits identiques de plusieurs
@@ -27,6 +31,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.request
 import zipfile
 
@@ -224,9 +229,86 @@ def etats_unis(dossier):
     return p.ecrire()
 
 
+# ------------------------------------------------------------------ ESPAGNE
+
+FORMES_ES = {
+    "COMPRIMIDO": "comprimé", "COMPRIMIDO RECUBIERTO CON PELÍCULA": "comprimé pelliculé", "COMPRIMIDO RECUBIERTO": "comprimé enrobé",
+    "COMPRIMIDO EFERVESCENTE": "comprimé effervescent", "COMPRIMIDO BUCODISPERSABLE": "comprimé orodispersible",
+    "COMPRIMIDO DE LIBERACIÓN PROLONGADA": "comprimé à libération prolongée", "COMPRIMIDO GASTRORRESISTENTE": "comprimé gastro-résistant",
+    "COMPRIMIDO MASTICABLE": "comprimé à croquer", "CÁPSULA": "gélule", "CÁPSULA DURA": "gélule", "CÁPSULA BLANDA": "capsule molle",
+    "CÁPSULA DURA GASTRORRESISTENTE": "gélule gastro-résistante", "CÁPSULA DURA DE LIBERACIÓN PROLONGADA": "gélule à libération prolongée",
+    "SOLUCIÓN INYECTABLE": "solution injectable", "SOLUCIÓN INYECTABLE EN JERINGA PRECARGADA": "solution injectable en seringue préremplie",
+    "SOLUCIÓN INYECTABLE EN PLUMA PRECARGADA": "solution injectable en stylo prérempli", "SUSPENSIÓN INYECTABLE": "suspension injectable",
+    "POLVO PARA SOLUCIÓN INYECTABLE": "poudre pour solution injectable", "SOLUCIÓN ORAL": "solution buvable", "SUSPENSIÓN ORAL": "suspension buvable",
+    "GOTAS ORALES EN SOLUCIÓN": "solution buvable en gouttes", "JARABE": "sirop", "CREMA": "crème", "POMADA": "pommade", "GEL": "gel",
+    "COLIRIO EN SOLUCIÓN": "collyre en solution", "PARCHE TRANSDÉRMICO": "dispositif transdermique (patch)", "SUPOSITORIO": "suppositoire",
+    "GRANULADO": "granulés", "GRANULADO EFERVESCENTE": "granulés effervescents", "POLVO PARA SUSPENSIÓN ORAL": "poudre pour suspension buvable",
+    "POLVO PARA SOLUCIÓN ORAL": "poudre pour solution buvable", "SOLUCIÓN PARA PERFUSIÓN": "solution pour perfusion",
+    "SUSPENSIÓN PARA PULVERIZACIÓN NASAL": "suspension pour pulvérisation nasale", "POLVO PARA INHALACIÓN": "poudre pour inhalation",
+    "SUSPENSIÓN PARA INHALACIÓN EN ENVASE A PRESIÓN": "suspension pour inhalation en flacon pressurisé", "LOCIÓN": "lotion",
+    "COMPRIMIDO DISPERSABLE": "comprimé dispersible", "CONCENTRADO PARA SOLUCIÓN PARA PERFUSIÓN": "solution à diluer pour perfusion",
+    "POLVO Y DISOLVENTE PARA SOLUCIÓN INYECTABLE": "poudre et solvant pour solution injectable",
+    "POLVO PARA SOLUCIÓN PARA PERFUSIÓN": "poudre pour solution pour perfusion", "EMULSIÓN CUTÁNEA": "émulsion cutanée",
+}
+VOIES_ES = {
+    "VÍA ORAL": "orale", "VÍA INTRAVENOSA": "intraveineuse", "VÍA INTRAMUSCULAR": "intramusculaire", "VÍA SUBCUTÁNEA": "sous-cutanée",
+    "VÍA CUTÁNEA": "cutanée", "VÍA OFTÁLMICA": "ophtalmique", "VÍA INHALATORIA": "inhalée", "VÍA NASAL": "nasale", "VÍA RECTAL": "rectale",
+    "VÍA VAGINAL": "vaginale", "VÍA TRANSDÉRMICA": "transdermique", "VÍA SUBLINGUAL": "sublinguale", "VÍA ÓTICA": "auriculaire",
+    "VÍA BUCAL": "buccale", "VÍA BUCOFARÍNGEA": "buccale", "USO CUTÁNEO": "cutanée", "USO OFTÁLMICO": "ophtalmique",
+    "USO NASAL": "nasale", "USO ÓTICO": "auriculaire", "USO BUCAL": "buccale",
+}
+
+
+def cima(dossier, quoi):
+    """Les pages de l'API REST de la CIMA (service public prévu pour l'accès automatique), une pause entre chaque."""
+    cache = os.path.join(dossier, f"es-{quoi}.json")
+    if os.path.exists(cache):
+        return json.load(open(cache, encoding="utf-8"))
+    tout, page = [], 1
+    while True:
+        with urllib.request.urlopen(f"https://cima.aemps.es/cima/rest/{quoi}?comerc=1&pagina={page}", timeout=120) as r:
+            d = json.loads(r.read().decode("utf-8"))
+        tout += d.get("resultados", [])
+        if page * d.get("tamanioPagina", 200) >= d.get("totalFilas", 0):
+            break
+        page += 1
+        time.sleep(0.5)
+    json.dump(tout, open(cache, "w", encoding="utf-8"), ensure_ascii=False)
+    return tout
+
+
+def espagne(dossier):
+    medicaments = cima(dossier, "medicamentos")
+    presentations = cima(dossier, "presentaciones")
+    p = Paquet("ES", "Espagne", "AEMPS, Centro de Información online de Medicamentos (CIMA)", "https://cima.aemps.es",
+               "Données ouvertes de l'AEMPS, réutilisables en citant la source", datetime.date.today().strftime("%d/%m/%Y"))
+    substances = {}
+    for pr in presentations:
+        if pr.get("principiosActivos") and pr["nregistro"] not in substances:
+            substances[pr["nregistro"]] = [(a.get("nombre", ""), f"{a.get('cantidad', '')} {a.get('unidad', '')}".strip())
+                                           for a in sorted(pr["principiosActivos"], key=lambda a: a.get("orden", 0))]
+    for m in sorted(medicaments, key=lambda m: m["nregistro"]):
+        if not m.get("comerc"):
+            continue
+        forme_es = (m.get("formaFarmaceutica") or {}).get("nombre", "")
+        forme = FORMES_ES.get(forme_es.upper(), forme_es.lower())
+        voies = "; ".join(VOIES_ES.get(v.get("nombre", "").upper(), v.get("nombre", "").lower()) for v in m.get("viasAdministracion", []))
+        p.s(m["nregistro"], m.get("nombre", ""), forme, voies, substances.get(m["nregistro"], []))
+    connus = {m["nregistro"] for m in medicaments if m.get("comerc")}
+    for pr in sorted(presentations, key=lambda x: (x["nregistro"], x.get("cn", ""))):
+        cn = re.sub(r"\D", "", pr.get("cn", ""))
+        if pr["nregistro"] not in connus or len(cn) != 6:
+            continue
+        # Le code-barres d'une boîte espagnole : 847000 + code national à 6 chiffres + clé.
+        douze = "847000" + cn
+        cle = str((10 - sum(int(c) * (1 if i % 2 == 0 else 3) for i, c in enumerate(douze)) % 10) % 10)
+        p.p(pr["nregistro"], douze + cle, pr.get("nombre", "").split(", ")[-1])
+    return p.ecrire()
+
+
 def main(dossier):
     os.makedirs(dossier, exist_ok=True)
-    index = [canada(dossier), etats_unis(dossier)]
+    index = [canada(dossier), etats_unis(dossier), espagne(dossier)]
     with open(os.path.join(SORTIE, "index.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump({"version": 1, "paquets": index}, f, ensure_ascii=False, indent=1)
         f.write("\n")

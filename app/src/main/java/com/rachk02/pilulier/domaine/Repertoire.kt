@@ -152,6 +152,7 @@ class Repertoire(
 fun nomDuPays(code: String): String = when (code) {
     "CA" -> "Canada"
     "US" -> "États-Unis"
+    "ES" -> "Espagne"
     else -> code
 }
 

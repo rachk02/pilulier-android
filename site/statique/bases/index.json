@@ -24,6 +24,18 @@
    "source": "FDA, répertoire NDC (openFDA)",
    "adresse": "https://open.fda.gov/data/ndc/",
    "licence": "Domaine public (CC0), openFDA"
+  },
+  {
+   "code": "ES",
+   "nom": "Espagne",
+   "fichier": "es.tsv.gz",
+   "octets": 566548,
+   "sha256": "dad32a8f2afed1d5aa2572fd9296436ab440964bca79e77b4c7035ae8baac6ba",
+   "maj": "27/10/2026",
+   "medicaments": 16103,
+   "source": "AEMPS, Centro de Información online de Medicamentos (CIMA)",
+   "adresse": "https://cima.aemps.es",
+   "licence": "Données ouvertes de l'AEMPS, réutilisables en citant la source"
   }
  ]
 }

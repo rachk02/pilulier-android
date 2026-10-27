@@ -105,8 +105,9 @@ class RepertoireTest {
         val france = lignes("app/src/main/assets/bdpm.tsv.gz")
         val us = lignes("site/statique/bases/us.tsv.gz")
         val ca = lignes("site/statique/bases/ca.tsv.gz")
+        val es = lignes("site/statique/bases/es.tsv.gz")
         val debut = System.nanoTime()
-        val r = Repertoire.lire((france + ca + us).asSequence())
+        val r = Repertoire.lire((france + ca + us + es).asSequence())
         val lecture = (System.nanoTime() - debut) / 1_000_000
         assertEquals("29/09/2026", r.miseAJour)
         val p = r.specialites.first { it.pays == "US" }.let { r.presentations(it).first() }
@@ -116,9 +117,14 @@ class RepertoireTest {
         assertEquals("FR d'abord", null, r.chercher("doliprane").first().pays)
         assertTrue(r.chercher("lipitor").any { it.pays == "US" })
         assertTrue(r.chercher("tylenol").any { it.pays == "CA" })
+        assertTrue(r.chercher("nolotil").any { it.pays == "ES" })
+        /* Une boîte espagnole : 847000 + code national + clé. */
+        val e = r.specialites.first { it.pays == "ES" && r.presentations(it).isNotEmpty() }.let { r.presentations(it).first() }
+        assertTrue(e.cip13.startsWith("847000"))
+        assertEquals(e.cis, r.parCode("0" + e.cip13)?.first?.cis)
         val t0 = System.nanoTime()
         repeat(10) { r.chercher("parac"); r.chercher("amoxiciline") }
-        println("France + Canada + États-Unis : ${r.specialites.size} médicaments, lus en $lecture ms, recherche ≈ ${(System.nanoTime() - t0) / 20 / 1_000_000} ms")
+        println("France + Canada + États-Unis + Espagne : ${r.specialites.size} médicaments, lus en $lecture ms, recherche ≈ ${(System.nanoTime() - t0) / 20 / 1_000_000} ms")
     }
 
     /* Le fichier réellement embarqué : sa structure, et le temps d'une recherche. */
