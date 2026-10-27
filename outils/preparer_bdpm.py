@@ -51,7 +51,7 @@ def propre(v):
 
 def main(dossier, date_cis, date_cip, date_compo):
     specialites = {}
-    for c in lignes(os.path.join(dossier, "CIS_bdpm.txt"), "latin-1"):
+    for c in lignes(os.path.join(dossier, "CIS_bdpm.txt"), "cp1252"):
         cis, denomination, forme, voies, statut, procedure, etat = c[:7]
         if statut.strip() != "Autorisation active" or etat.strip() != "Commercialisée":
             continue
@@ -61,7 +61,7 @@ def main(dossier, date_cis, date_cip, date_compo):
 
     # Par spécialité et numéro de liaison : la fraction thérapeutique l'emporte sur la substance active.
     compo = {}
-    for c in lignes(os.path.join(dossier, "CIS_COMPO_bdpm.txt"), "latin-1"):
+    for c in lignes(os.path.join(dossier, "CIS_COMPO_bdpm.txt"), "cp1252"):
         cis, _element, _code, substance, dosage, _reference, nature, liaison = c[:8]
         if cis not in specialites:
             continue
