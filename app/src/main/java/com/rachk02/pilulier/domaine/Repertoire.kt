@@ -96,7 +96,8 @@ class Repertoire(
      * rattrapée sur le premier mot.
      */
     fun chercher(texte: String, limite: Int = 6): List<Specialite> {
-        val q = normaliser(texte)
+        /* « 1g », « 500mg » : les bases écrivent le dosage séparé de son unité (« 1 g », « 500 mg »). */
+        val q = normaliser(texte).replace(UNITE_COLLEE, "$1 $2")
         if (q.length < 2) return emptyList()
         val tape = q.split(' ').filter { it.isNotEmpty() }
         val scores = IntArray(specialites.size)
@@ -126,7 +127,9 @@ class Repertoire(
         return specialites.indices.filter { scores[it] > 0 }
             .sortedWith(compareByDescending<Int> { scores[it] }.thenBy { rangs[it] }.thenBy { specialites[it].denomination.length }
                 .thenBy { specialites[it].denomination })
-            .take(limite).map { specialites[it] }
+            /* Une même boîte enregistrée plusieurs fois (importations parallèles en Belgique, par exemple)
+               n'est proposée qu'une fois. */
+            .map { specialites[it] }.distinctBy { it.pays to it.denomination.lowercase() }.take(limite)
     }
 
     companion object {
@@ -175,6 +178,8 @@ fun nomDuPays(code: String): String = when (code) {
     "BE" -> "Belgique"
     else -> code
 }
+
+private val UNITE_COLLEE = Regex("(\\d)(mg|g|ml|mcg|ui|ug)\\b")
 
 private fun premiereCapitale(s: String): String = s.lowercase().replaceFirstChar { it.uppercase() }
 

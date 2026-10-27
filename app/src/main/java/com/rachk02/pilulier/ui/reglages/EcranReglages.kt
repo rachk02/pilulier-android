@@ -300,7 +300,7 @@ fun EcranReglages(
                     Filet()
                 }
                 /* Les autres pays de la même base : chacun sa source, sa licence et sa date ; pour la Belgique,
-                   aussi la version, la mention « non officielle » et les logos qu'exige son contrat. */
+                   aussi la version et la mention « non officielle ». Les logos sont sur le site. */
                 sourcesPays.forEach { (code, infos) ->
                     LigneReglage(com.rachk02.pilulier.domaine.nomDuPays(code),
                         stringResource(R.string.reg_repertoire_pays, com.rachk02.pilulier.ui.traitement.sourceDe(infos),

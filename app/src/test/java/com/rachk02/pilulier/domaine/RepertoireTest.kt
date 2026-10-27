@@ -125,6 +125,10 @@ class RepertoireTest {
         assertEquals(e.cis, r.parCode("0" + e.cip13)?.first?.cis)
         /* Belgique : le GTIN-14 de la boîte, et les mentions exigées par le contrat SAM. */
         assertTrue(r.chercher("dafalgan", 60).any { it.pays == "BE" })
+        /* Une boîte enregistrée plusieurs fois n'est proposée qu'une fois ; « 1g » trouve « 1 g ». */
+        val forte = r.chercher("dafalgan forte")
+        assertEquals(forte.size, forte.map { it.pays to it.denomination.lowercase() }.distinct().size)
+        assertTrue(r.chercher("dafalgan forte 1g").any { it.pays == "BE" })
         val b = r.specialites.first { it.pays == "BE" && r.presentations(it).any { p -> p.cip13.length == 13 } }
             .let { s -> r.presentations(s).first { it.cip13.length == 13 } }
         assertEquals(b.cis, r.parCode("0" + b.cip13)?.first?.cis)

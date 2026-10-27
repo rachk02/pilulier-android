@@ -407,7 +407,8 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
                         }
                     }
                 }
-                if (dansLaBase.isNotEmpty()) Text(
+                /* La source française, seulement quand une suggestion française est montrée. */
+                if (dansLaBase.any { it.pays == null }) Text(
                     stringResource(R.string.repertoire_source, repertoire?.miseAJour.orEmpty()),
                     style = MaterialTheme.typography.bodySmall, color = LocalCouleursStatut.current.repere,
                 )
