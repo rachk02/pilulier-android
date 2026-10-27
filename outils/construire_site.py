@@ -343,6 +343,10 @@ def main(args):
     for nom, (meta, corps) in pages.items():
         corps = re.sub(r"\{\{apk\.(\w+)\}\}", lambda m: html.escape(str(valeurs[m.group(1)])), corps)
         page = gabarit(nom, meta, corps, guides, valeurs)
+        # Les liens internes vont droit à l'adresse canonique : « rappels.html » serait redirigé (308) vers
+        # « rappels » à chaque clic, et l'accueil se dit « / ».
+        page = re.sub(r'href="([a-z0-9-]+)\.html(#[^"]*)?"',
+                      lambda m: f'href="{"/" if m.group(1) == "index" else m.group(1)}{m.group(2) or ""}"', page)
         alertes += controler(nom, meta, page)
         open(os.path.join(SORTIE, nom), "w", encoding="utf-8", newline="\n").write(page)
     open(os.path.join(SORTIE, "sitemap.xml"), "w", encoding="utf-8", newline="\n").write(plan_du_site(pages))
