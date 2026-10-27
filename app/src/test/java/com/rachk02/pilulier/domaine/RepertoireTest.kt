@@ -98,15 +98,15 @@ class RepertoireTest {
         assertNull(formeDe("gaz médicinal"))
     }
 
-    /* Les paquets publiés sur le site, lus avec la France : codes-barres, pays, et temps de lecture. */
-    @Test fun `les paquets d'autres pays se lisent avec la France`() {
+    /* Les autres pays embarqués, lus avec la France en une seule base : codes-barres, pays, et temps de lecture. */
+    @Test fun `les autres pays se lisent avec la France`() {
         fun lignes(chemin: String) = listOf(chemin, "../$chemin").map(::File).first { it.isFile }
             .let { GZIPInputStream(it.inputStream()).bufferedReader(Charsets.UTF_8).readLines() }
         val france = lignes("app/src/main/assets/bdpm.tsv.gz")
-        val us = lignes("site/statique/bases/us.tsv.gz")
-        val ca = lignes("site/statique/bases/ca.tsv.gz")
-        val es = lignes("site/statique/bases/es.tsv.gz")
-        val be = lignes("site/statique/bases/be.tsv.gz")
+        val us = lignes("app/src/main/assets/pays/us.tsv.gz")
+        val ca = lignes("app/src/main/assets/pays/ca.tsv.gz")
+        val es = lignes("app/src/main/assets/pays/es.tsv.gz")
+        val be = lignes("app/src/main/assets/pays/be.tsv.gz")
         val debut = System.nanoTime()
         val r = Repertoire.lire((france + ca + us + es + be).asSequence())
         val lecture = (System.nanoTime() - debut) / 1_000_000
@@ -134,6 +134,7 @@ class RepertoireTest {
         assertTrue(mentions.getValue("source").startsWith("SAMv2"))
         assertNotNull(mentions["maj"]); assertNotNull(mentions["avertissement"])
         assertNull(r.pays.getValue("CA")["logos"])
+        assertTrue(r.pays.values.all { it["licence"].orEmpty().isNotBlank() })
         val t0 = System.nanoTime()
         repeat(10) { r.chercher("parac"); r.chercher("amoxiciline") }
         println("France, Canada, États-Unis, Espagne, Belgique : ${r.specialites.size} médicaments, lus en $lecture ms, recherche ≈ ${(System.nanoTime() - t0) / 20 / 1_000_000} ms")

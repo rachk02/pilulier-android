@@ -111,6 +111,9 @@ fun EcranReglages(
      */
     val (voix, etatVoix) = voixDeLEcran()
     val rappels = etatRappels()
+    val sourcesPays by produceState<Map<String, Map<String, String>>>(emptyMap()) {
+        value = (contexte.applicationContext as com.rachk02.pilulier.PilulierApplication).sourcesPays()
+    }
     val majRepertoire by produceState<String?>(null) {
         value = (contexte.applicationContext as com.rachk02.pilulier.PilulierApplication).majRepertoire()
     }
@@ -296,8 +299,16 @@ fun EcranReglages(
                     LigneReglage(stringResource(R.string.reg_repertoire), stringResource(R.string.reg_repertoire_detail, it), R.drawable.ic_boite)
                     Filet()
                 }
-                SectionPaquets(vm)
-                Filet()
+                /* Les autres pays de la même base : chacun sa source, sa licence et sa date ; pour la Belgique,
+                   aussi la version, la mention « non officielle » et les logos qu'exige son contrat. */
+                sourcesPays.forEach { (code, infos) ->
+                    LigneReglage(com.rachk02.pilulier.domaine.nomDuPays(code),
+                        stringResource(R.string.reg_repertoire_pays, com.rachk02.pilulier.ui.traitement.sourceDe(infos),
+                            infos["maj"].orEmpty(), infos["licence"].orEmpty()), R.drawable.ic_boite)
+                    com.rachk02.pilulier.ui.traitement.MentionsLicence(infos,
+                        androidx.compose.ui.Modifier.padding(start = Planche.marge, end = Planche.marge, bottom = 12.dp))
+                    Filet()
+                }
                 LigneReglage(stringResource(R.string.reg_version), icone = R.drawable.ic_info) { Valeur(version) }
                 Filet()
                 SectionMiseAJour(vm)

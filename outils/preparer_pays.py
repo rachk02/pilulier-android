@@ -1,6 +1,7 @@
 """
-Prépare les paquets de médicaments par pays, téléchargés à la demande par l'application (Réglages, Base des
-médicaments) : site/statique/bases/<code>.tsv.gz et leur index site/statique/bases/index.json.
+Prépare les médicaments des autres pays que la France, embarqués dans l'application avec la base française et
+cherchés avec elle, sans rien à ajouter : app/src/main/assets/pays/<code>.tsv.gz et leur index (sources,
+licences, dates, empreintes) app/src/main/assets/pays/index.json. Le site en publie une copie (construire_site.py).
 
 Usage :
     python -I outils/preparer_pays.py <dossier>
@@ -44,7 +45,7 @@ import zipfile
 US_ = "\x1f"
 RS = "\x1e"
 RACINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-SORTIE = os.path.join(RACINE, "site", "statique", "bases")
+SORTIE = os.path.join(RACINE, "app", "src", "main", "assets", "pays")
 
 
 def propre(v):

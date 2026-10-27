@@ -33,7 +33,7 @@ data class Specialite(
     val commercialisee: Boolean get() = etat.isEmpty() || (etat == "Commercialisée" && statutAmm == "Autorisation active")
     val homeopathie: Boolean get() = "homéo" in procedure ||
         (substances.isNotEmpty() && substances.all { "HOMÉOPATHIQUE" in it.nom.uppercase() })
-    /** Le pays d'un paquet téléchargé (« CA-02242963 » → « CA ») ; nul pour la base française. */
+    /** Le pays d'un médicament étranger (« CA-02242963 » → « CA ») ; nul pour la base française. */
     val pays: String? get() = cis.substringBefore('-', "").takeIf { it.length == 2 }
     /** L'ordre des suggestions à score égal : ce qui se vend en France d'abord, puis ailleurs, l'homéopathie en dernier. */
     val rang: Int get() = when { homeopathie -> 3; !commercialisee -> 2; pays != null -> 1; else -> 0 }
@@ -54,8 +54,8 @@ class Repertoire(
     /** Les dates de mise à jour, à citer avec la source : fichier → JJ/MM/AAAA. */
     val majs: Map<String, String>,
     /**
-     * Ce que l'en-tête de chaque paquet étranger demande d'afficher avec ses médicaments, par code de pays :
-     * « source », « adresse », « maj », et les mentions d'une licence (« version », « avertissement », « logos »).
+     * Ce que l'en-tête du fichier de chaque autre pays demande d'afficher avec ses médicaments, par code de pays :
+     * « source », « adresse », « licence », « maj », et les mentions d'une licence (« version », « avertissement », « logos »).
      */
     val pays: Map<String, Map<String, String>> = emptyMap(),
 ) {
@@ -143,7 +143,7 @@ class Repertoire(
                 val c = l.split('\t')
                 when (c[0]) {
                     "#maj" -> if (c.size >= 3) majs[c[1]] = c[2]
-                    /* Un paquet commence par sa source, puis donne son pays : la source lui revient. */
+                    /* Le fichier d'un pays commence par sa source, puis donne son pays : la source lui revient. */
                     "#source" -> source = c
                     "#pays" -> if (c.size >= 2) {
                         code = c[1]
@@ -151,13 +151,14 @@ class Repertoire(
                             put("source", source.getOrElse(1) { "" }); put("adresse", source.getOrElse(2) { "" })
                         }
                     }
+                    "#licence" -> if (c.size >= 2 && code.isNotEmpty()) pays.getValue(code)["licence"] = c[1]
                     "#majpays" -> if (c.size >= 3) pays.getOrPut(c[1]) { LinkedHashMap() }["maj"] = c[2]
                     "#mention" -> if (c.size >= 3 && code.isNotEmpty()) pays.getValue(code)[c[1]] = c[2]
                     "S" -> if (c.size >= 6) specialites += Specialite(c[1], c[2], c[3], c[4],
                         c[5].split(RS).filter { it.isNotEmpty() }.map {
                             Substance(it.substringBefore(US), it.substringAfter(US, ""))
                         }, c.getOrElse(6) { "" }, c.getOrElse(7) { "" }, c.getOrElse(8) { "" })
-                    /* Un paquet étranger répète les mêmes libellés des milliers de fois : une seule copie en mémoire. */
+                    /* Un fichier étranger répète les mêmes libellés des milliers de fois : une seule copie en mémoire. */
                     "P" -> if (c.size >= 4) presentations += Presentation(c[1], c[2], libelles.getOrPut(c[3]) { c[3] })
                 }
             }
@@ -166,7 +167,7 @@ class Repertoire(
     }
 }
 
-/** Le nom d'un pays de paquet, pour l'écran ; un code inconnu reste tel quel. */
+/** Le nom d'un pays, pour l'écran ; un code inconnu reste tel quel. */
 fun nomDuPays(code: String): String = when (code) {
     "CA" -> "Canada"
     "US" -> "États-Unis"

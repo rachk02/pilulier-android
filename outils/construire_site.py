@@ -164,7 +164,7 @@ def entete_guide(corps):
 
 
 ASSETS = os.path.normpath(os.path.join(RACINE, "..", "app", "src", "main", "assets"))
-BASES = os.path.join(STATIQUE, "bases")
+BASES = os.path.join(ASSETS, "pays")
 
 # Ce que les fichiers ne disent pas d'eux-mêmes : qui publie, ce qui est repris, et ce que permet le logo.
 # Les chiffres, les dates et les empreintes sont lus dans les fichiers réellement publiés.
@@ -247,7 +247,7 @@ def sources_medicaments():
     majs = [l.split("\t")[1:3] for l in recherche + fiches if l.startswith("#maj\t")]
     s = sum(1 for l in recherche if l.startswith("S\t"))
     p = sum(1 for l in recherche if l.startswith("P\t"))
-    morceaux = [bloc("France, dans l’application", "france", [
+    morceaux = [bloc("France", "france", [
         ("Source", "Base de données publique des médicaments, mise en œuvre par l’Agence nationale de sécurité du "
                    "médicament et des produits de santé (ANSM), en liaison avec la Haute Autorité de santé (HAS) et "
                    "l’Union nationale des caisses d’assurance maladie (UNCAM)."),
@@ -268,7 +268,7 @@ def sources_medicaments():
         texte = SOURCES.get(o["code"], {})
         paquet = _lignes(os.path.join(BASES, o["fichier"]))
         boites = sum(1 for l in paquet if l.startswith("P\t"))
-        morceaux.append(bloc(f"{html.escape(o['nom'])}, à ajouter", o["code"].lower(), [
+        morceaux.append(bloc(html.escape(o["nom"]), o["code"].lower(), [
             ("Source", texte.get("editeur") or html.escape(o["source"])),
             ("Adresse", f'<a href="{html.escape(o["adresse"])}">{html.escape(o["adresse"].split("//")[-1].rstrip("/"))}</a>'),
             ("Version", html.escape(o.get("version", ""))),
@@ -573,6 +573,10 @@ def main(args):
             shutil.copytree(source, cible, dirs_exist_ok=True)
         else:
             shutil.copyfile(source, cible)
+    # Une copie publique des fichiers des autres pays, ceux-là mêmes que l'application embarque.
+    os.makedirs(os.path.join(SORTIE, "bases"), exist_ok=True)
+    for f in os.listdir(BASES):
+        shutil.copyfile(os.path.join(BASES, f), os.path.join(SORTIE, "bases", f))
 
     # Ce que l'application lit pour savoir si une version plus récente existe : un fichier public, le même
     # pour tous, sans rien qui dépende de qui le demande. Le numéro de version (versionCode) est lu dans l'APK.

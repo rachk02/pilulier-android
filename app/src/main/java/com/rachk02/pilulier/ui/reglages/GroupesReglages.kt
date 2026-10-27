@@ -74,7 +74,7 @@ private val INDEX = listOf(
     Entree(R.string.reg_exemples, Groupe.DONNEES, "demonstration essai"),
     Entree(R.string.reg_effacer, Groupe.DONNEES, "supprimer remettre zero"),
     Entree(R.string.reg_confidentialite, Groupe.A_PROPOS, "donnees vie privee internet serveur"),
-    Entree(R.string.reg_repertoire, Groupe.A_PROPOS, "base medicaments bdpm pays etranger canada etats-unis"),
+    Entree(R.string.reg_repertoire, Groupe.A_PROPOS, "base medicaments bdpm pays etranger belgique canada espagne etats-unis sources licence"),
     Entree(R.string.reg_version, Groupe.A_PROPOS, "numero"),
     Entree(R.string.maj_chercher, Groupe.A_PROPOS, "mise a jour nouvelle version telecharger"),
 )

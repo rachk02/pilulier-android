@@ -428,7 +428,7 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
                         }
                     }
                 }
-                /* Un médicament d'un paquet étranger n'a pas de fiche : sa source seule. */
+                /* Un médicament étranger n'a pas de fiche : sa source seule. */
                 if (s.pays != null) SourcePays(s.pays!!, repertoire?.pays?.get(s.pays!!).orEmpty(), s.procedure)
                 else repertoire?.let { r ->
                     /* Le Data Matrix porte « 0 » + le CIP à 13 chiffres. */

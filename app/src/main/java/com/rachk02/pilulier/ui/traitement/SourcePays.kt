@@ -24,12 +24,12 @@ import com.rachk02.pilulier.domaine.nomDuPays
 import com.rachk02.pilulier.ui.theme.LocalCouleursStatut
 
 /*
- * La source d'un paquet étranger, telle que sa licence demande de l'afficher là où ses médicaments le sont :
+ * La source des médicaments d'un autre pays, telle que sa licence demande de l'afficher là où ses médicaments le sont :
  * pour la Belgique (contrat de réutilisation SAM), la source, la version de SAMv2, la date des données, la
  * mention « non officielle » et les logos des quatre gestionnaires.
  */
 
-/** Les logos connus de l'application, par le nom que leur donne l'index des paquets. */
+/** Les logos connus de l'application, par le nom que leur donne l'en-tête du fichier d'un pays. */
 private val LOGOS = mapOf(
     "afmps" to (R.drawable.logo_afmps to "AFMPS"),
     "cbip" to (R.drawable.logo_cbip to "CBIP"),
@@ -42,7 +42,7 @@ fun sourceDe(infos: Map<String, String>, defaut: String = ""): String =
     listOfNotNull(infos["source"]?.takeIf { it.isNotBlank() } ?: defaut.takeIf { it.isNotBlank() }, infos["version"])
         .joinToString(", ")
 
-/** Vrai quand la licence du paquet demande d'afficher sa source avec chaque médicament proposé. */
+/** Vrai quand la licence du pays demande d'afficher sa source avec chaque médicament proposé. */
 fun mentionExigee(infos: Map<String, String>?): Boolean = infos?.get("logos") != null
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -59,7 +59,7 @@ fun LogosSource(logos: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Avertissement et logos exigés par une licence ; rien pour un paquet qui n'en demande pas. */
+/** Avertissement et logos exigés par une licence ; rien pour un pays qui n'en demande pas. */
 @Composable
 fun MentionsLicence(infos: Map<String, String>, modifier: Modifier = Modifier) {
     if (!mentionExigee(infos)) return
