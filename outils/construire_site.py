@@ -114,6 +114,10 @@ ROBOTS = f"User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: {SITE}/sitemap.x
 _LOGO = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site", "statique", "logo.svg"),
              encoding="utf-8").read().strip().replace('role="img" aria-label="Pilulier"', 'aria-hidden="true"')
 ICONE = f'<span class="tuile">{_LOGO}</span>'
+# La feuille de style, écrite dans chaque page : 6 Ko, et un aller-retour réseau de moins avant le premier
+# affichage sur mobile (la politique de sécurité du site autorise les styles en ligne).
+STYLE = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site", "statique", "style.css"),
+             encoding="utf-8").read().strip()
 FLECHE_BAS = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
               'stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>')
 BURGER = ('<svg class="ouvrir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
@@ -230,7 +234,7 @@ def gabarit(nom, meta, corps, guides, valeurs):
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="site.webmanifest">
 <link rel="mask-icon" href="favicon.svg" color="#1e1c14">
-<link rel="stylesheet" href="style.css">
+<style>{STYLE}</style>
 </head>
 <body>
 <header class="barre"><div class="conteneur">
