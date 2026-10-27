@@ -286,3 +286,7 @@ th { font: 600 11px var(--chasse); letter-spacing: .12em; text-transform: upperc
 .doc-num { font-family: var(--chasse); font-size: 13px; letter-spacing: .12em; color: var(--encre3); }
 @media (max-width: 900px) { .doc-cartes { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .doc-cartes { grid-template-columns: 1fr; } }
+
+/* Logos des gestionnaires d'une source (Belgique : contrat SAM), sur le fond blanc pour lequel ils sont dessinés. */
+.logos { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; background: #fff; padding: 10px; border-radius: 4px; }
+.logos img { height: 36px; width: auto; }

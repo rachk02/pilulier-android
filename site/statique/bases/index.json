@@ -36,6 +36,26 @@
    "source": "AEMPS, Centro de Información online de Medicamentos (CIMA)",
    "adresse": "https://cima.aemps.es",
    "licence": "Données ouvertes de l'AEMPS, réutilisables en citant la source"
+  },
+  {
+   "code": "BE",
+   "nom": "Belgique",
+   "fichier": "be.tsv.gz",
+   "octets": 311803,
+   "sha256": "b8cd2018c4373233dcbbae1ebaa54b3a54fee3a20a016d9164edcd57d188f923",
+   "maj": "27/10/2026",
+   "medicaments": 7308,
+   "source": "SAMv2, Source authentique des médicaments (AFMPS, CBIP, INAMI, SPF Économie)",
+   "adresse": "https://www.samportal.be",
+   "licence": "Contrat de licence réutilisateur SAM",
+   "version": "SAMv2 12616 (E.20261027_030001)",
+   "avertissement": "Réutilisation non officielle, qui n'a pas été approuvée par les gestionnaires de SAM.",
+   "logos": [
+    "afmps",
+    "cbip",
+    "inami",
+    "spf_economie"
+   ]
   }
  ]
 }

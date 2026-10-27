@@ -355,7 +355,8 @@
     <string name="repertoire_boite">Contenu de la boîte</string>
     <string name="repertoire_plus_vendu">Plus commercialisé en France</string>
     <string name="repertoire_homeopathie">Homéopathie</string>
-    <string name="repertoire_source_pays">Médicament vendu dans ce pays : %1$s. Source : %2$s. Vérifier le nom et le dosage sur la boîte ; pour un équivalent en France, demander au pharmacien.</string>
+    <string name="repertoire_source_pays">Médicament vendu dans ce pays : %1$s. Source : %2$s, données du %3$s. Vérifier le nom et le dosage sur la boîte ; pour un équivalent en France, demander au pharmacien.</string>
+    <string name="repertoire_source_pays_court">Médicaments de ce pays : %1$s. Source : %2$s, données du %3$s.</string>
     <string name="paquets_titre">Médicaments d\'autres pays</string>
     <string name="paquets_ajouter">Ajouter un pays</string>
     <string name="paquets_ajouter_detail">Télécharge depuis le site du Pilulier la liste officielle des médicaments d\'un pays. Rien du carnet n\'est envoyé.</string>

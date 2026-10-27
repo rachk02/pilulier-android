@@ -10,6 +10,12 @@ paquet a la forme du fichier français (bdpm.tsv.gz, voir preparer_bdpm.py) : li
 préfixés par le code du pays (« CA-02242963 »), code-barres au format GTIN-13 quand le pays en publie un.
 
 Sources et licences, vérifiées sur les pages officielles le 27/10/2026 :
+- Belgique : SAMv2, la Source authentique des médicaments (AFMPS, CBIP, INAMI, SPF Économie), export complet
+  du portail eSanté. Contrat de licence réutilisateur SAM accepté par l'éditeur le 27/10/2026 : source,
+  logos des gestionnaires, version de SAMv2 et date affichés là où les données le sont, réutilisation
+  signalée comme non officielle, informations recopiées sans traduction. Médicaments autorisés dont au
+  moins une boîte est commercialisée ; noms, formes, voies et substances en français. Code-barres : le
+  code produit de la directive « médicaments falsifiés » (GTIN-14), quand la boîte en porte un.
 - Canada : Santé Canada, Base de données sur les produits pharmaceutiques (extrait « allfiles »),
   Licence du gouvernement ouvert - Canada. Produits à usage humain commercialisés ; noms, formes, voies et
   substances en français quand l'extrait les donne.
@@ -73,11 +79,13 @@ class Paquet:
     def __init__(self, code, nom, source, adresse, licence, maj):
         self.code, self.nom, self.source, self.adresse, self.licence, self.maj = code, nom, source, adresse, licence, maj
         self.lignes = []
+        # Mentions exigées par une licence (version de la source, avertissement, logos), recopiées dans l'index.
+        self.mentions = {}
 
-    def s(self, ident, denomination, forme, voies, substances):
+    def s(self, ident, denomination, forme, voies, substances, procedure=None):
         subst = RS.join(propre(n) + US_ + propre(d) for n, d in substances)
         self.lignes.append("\t".join(["S", f"{self.code}-{ident}", propre(denomination), propre(forme), propre(voies),
-                                      subst, "Commercialisée", "Autorisation active", propre(self.source)]))
+                                      subst, "Commercialisée", "Autorisation active", propre(procedure or self.source)]))
 
     def p(self, ident, gtin, libelle):
         self.lignes.append("\t".join(["P", f"{self.code}-{ident}", gtin, propre(libelle)]))
@@ -88,7 +96,8 @@ class Paquet:
         tampon = io.BytesIO()
         with gzip.GzipFile(fileobj=tampon, mode="wb", mtime=0) as gz:
             entete = [f"#source\t{self.source}\t{self.adresse}", f"#pays\t{self.code}\t{self.nom}",
-                      f"#licence\t{self.licence}", f"#majpays\t{self.code}\t{self.maj}"]
+                      f"#licence\t{self.licence}", f"#majpays\t{self.code}\t{self.maj}"] + \
+                     [f"#mention\t{k}\t{v if isinstance(v, str) else ' '.join(v)}" for k, v in self.mentions.items()]
             gz.write(("\n".join(entete + self.lignes) + "\n").encode("utf-8"))
         donnees = tampon.getvalue()
         with open(os.path.join(SORTIE, nom), "wb") as f:
@@ -98,7 +107,7 @@ class Paquet:
         print(f"{self.nom} : {s} médicaments, {p} boîtes, {len(donnees) // 1024} Ko")
         return {"code": self.code, "nom": self.nom, "fichier": nom, "octets": len(donnees),
                 "sha256": hashlib.sha256(donnees).hexdigest(), "maj": self.maj, "medicaments": s,
-                "source": self.source, "adresse": self.adresse, "licence": self.licence}
+                "source": self.source, "adresse": self.adresse, "licence": self.licence, **self.mentions}
 
 
 # ------------------------------------------------------------------ CANADA
@@ -306,9 +315,98 @@ def espagne(dossier):
     return p.ecrire()
 
 
+# ------------------------------------------------------------------ BELGIQUE
+
+SAM = "https://www.vas.ehealth.fgov.be/websamcivics/samcivics/download/"
+NS_E = "{urn:be:fgov:ehealth:samws:v2:export}"
+NS_C = "{urn:be:fgov:ehealth:samws:v2:actual:common}"
+NS_R = "{urn:be:fgov:ehealth:samws:v2:refdata}"
+NS_FR = "{urn:be:fgov:ehealth:samws:v2:core}Fr"
+
+
+def en_vigueur(element, jour):
+    """La période (« Data from=... to=... ») valable ce jour-là, ou rien."""
+    for d in element.findall(NS_E + "Data"):
+        if d.get("from", "") <= jour and (not d.get("to") or d.get("to") >= jour):
+            return d
+    return None
+
+
+def fr(element, chemin):
+    e = element.find(chemin) if element is not None else None
+    return (e.findtext(NS_FR) or "").strip() if e is not None else ""
+
+
+def nombre(v):
+    return v.rstrip("0").rstrip(".") if "." in v else v
+
+
+def belgique(dossier):
+    import xml.etree.ElementTree as ET
+    with urllib.request.urlopen(SAM + "samv2-full-getLastVersion?xsd=6", timeout=120) as r:
+        version = r.read().decode("ascii").strip()
+    z = zipfile.ZipFile(telecharger(f"{SAM}samv2-download?type=FULL&xsd=6&version={version}",
+                                    os.path.join(dossier, f"be-sam-{version}.zip")))
+    nom = next(n for n in z.namelist() if n.startswith("AMP-"))
+    jour = datetime.date.today().isoformat()
+    meds, export = [], ""
+    # 1,6 Go de XML : lu au fil de l'eau, chaque médicament effacé une fois lu.
+    for evenement, e in ET.iterparse(z.open(nom), events=("start", "end")):
+        if evenement == "start":
+            if not export:
+                export = e.get("SamId", "")
+            continue
+        if e.tag != NS_E + "Amp":
+            continue
+        d = en_vigueur(e, jour)
+        if d is not None and d.findtext(NS_C + "Status") == "AUTHORIZED":
+            formes, voies, substances = [], [], []
+            for comp in e.findall(NS_E + "AmpComponent"):
+                cd = en_vigueur(comp, jour)
+                if cd is None:
+                    continue
+                formes += [fr(f, NS_R + "Name") for f in cd.findall(NS_E + "PharmaceuticalForm")]
+                voies += [fr(v, NS_R + "Name") for v in cd.findall(NS_E + "RouteOfAdministration")]
+                for ing in comp.findall(NS_E + "RealActualIngredient"):
+                    idd = en_vigueur(ing, jour)
+                    if idd is None or idd.findtext(NS_C + "Type") != "ACTIVE_SUBSTANCE":
+                        continue
+                    q = idd.find(NS_C + "Strength/" + NS_C + "Quantity")
+                    dose = f"{nombre(q.text.strip())} {q.get('unit', '')}".strip() if q is not None and q.text else ""
+                    substances.append((fr(idd.find(NS_E + "Substance"), NS_R + "Name"), dose))
+            boites = []
+            for ampp in e.findall(NS_E + "Ampp"):
+                ad = en_vigueur(ampp, jour)
+                com = ampp.find(NS_E + "Commercialization")
+                if ad is None or ad.findtext(NS_C + "Status") != "AUTHORIZED" or com is None or en_vigueur(com, jour) is None:
+                    continue
+                gtin = re.sub(r"\D", "", ad.findtext(NS_C + "FMDProductCode") or "")
+                cnk = next((x.get("code") for x in ampp.findall(NS_E + "Dmpp") if x.get("codeType") == "CNK"), "")
+                boites.append((gtin, cnk or ampp.get("ctiExtended", ""), fr(ad, NS_C + "PackDisplayValue")))
+            if boites:
+                meds.append((e.get("code"), fr(d, NS_C + "Name"), formes, voies, substances,
+                             d.findtext(NS_C + "MedicineType") or "", boites))
+        e.clear()
+    date = export[2:10]
+    p = Paquet("BE", "Belgique", "SAMv2, Source authentique des médicaments (AFMPS, CBIP, INAMI, SPF Économie)",
+               "https://www.samportal.be", "Contrat de licence réutilisateur SAM", f"{date[6:8]}/{date[4:6]}/{date[0:4]}")
+    p.mentions = {"version": f"SAMv2 {version} ({export})",
+                  "avertissement": "Réutilisation non officielle, qui n'a pas été approuvée par les gestionnaires de SAM.",
+                  "logos": ["afmps", "cbip", "inami", "spf_economie"]}
+    for code, nom_fr, formes, voies, substances, genre, boites in sorted(meds, key=lambda m: m[0]):
+        forme = ", ".join(dict.fromkeys(f for f in formes if f))
+        p.s(code, nom_fr + (f", {forme}" if forme else ""), forme, "; ".join(dict.fromkeys(v for v in voies if v)),
+            substances, "homéopathie" if genre == "HOMEOPATHIC" else None)
+        for gtin, cnk, libelle in boites:
+            # Le GTIN-14 de la boîte ; l'application le cherche sans son zéro de tête, comme un GTIN-13.
+            cle = gtin[1:] if len(gtin) == 14 and gtin.startswith("0") else (gtin or f"CNK{cnk}")
+            p.p(code, cle, libelle)
+    return p.ecrire()
+
+
 def main(dossier):
     os.makedirs(dossier, exist_ok=True)
-    index = [canada(dossier), etats_unis(dossier), espagne(dossier)]
+    index = [canada(dossier), etats_unis(dossier), espagne(dossier), belgique(dossier)]
     with open(os.path.join(SORTIE, "index.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump({"version": 1, "paquets": index}, f, ensure_ascii=False, indent=1)
         f.write("\n")

@@ -21,5 +21,11 @@ class PaquetsTest {
         val l = Paquets.lireIndex(File(dossier, "index.json").readText())
         assertTrue(l.size >= 2)
         for (o in l) assertEquals(o.octets, File(dossier, o.fichier).length())
+        /* La Belgique porte les mentions du contrat SAM ; les autres pays n'en ont pas. */
+        val be = l.first { it.code == "BE" }
+        assertEquals("afmps cbip inami spf_economie", be.mentions["logos"])
+        assertTrue(be.mentions.getValue("version").startsWith("SAMv2 "))
+        assertTrue(be.mentions.containsKey("avertissement"))
+        assertTrue(l.first { it.code == "CA" }.mentions.isEmpty())
     }
 }

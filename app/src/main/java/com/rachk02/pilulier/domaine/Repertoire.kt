@@ -53,6 +53,11 @@ class Repertoire(
     presentations: List<Presentation>,
     /** Les dates de mise à jour, à citer avec la source : fichier → JJ/MM/AAAA. */
     val majs: Map<String, String>,
+    /**
+     * Ce que l'en-tête de chaque paquet étranger demande d'afficher avec ses médicaments, par code de pays :
+     * « source », « adresse », « maj », et les mentions d'une licence (« version », « avertissement », « logos »).
+     */
+    val pays: Map<String, Map<String, String>> = emptyMap(),
 ) {
     private val parCip = presentations.associateBy { it.cip13 }
     private val parCis = presentations.groupBy { it.cis }
@@ -131,10 +136,23 @@ class Repertoire(
             val presentations = ArrayList<Presentation>(18000)
             val majs = LinkedHashMap<String, String>()
             val libelles = HashMap<String, String>()
+            val pays = LinkedHashMap<String, MutableMap<String, String>>()
+            var source = emptyList<String>()
+            var code = ""
             for (l in lignes) {
                 val c = l.split('\t')
                 when (c[0]) {
                     "#maj" -> if (c.size >= 3) majs[c[1]] = c[2]
+                    /* Un paquet commence par sa source, puis donne son pays : la source lui revient. */
+                    "#source" -> source = c
+                    "#pays" -> if (c.size >= 2) {
+                        code = c[1]
+                        pays.getOrPut(code) { LinkedHashMap() }.apply {
+                            put("source", source.getOrElse(1) { "" }); put("adresse", source.getOrElse(2) { "" })
+                        }
+                    }
+                    "#majpays" -> if (c.size >= 3) pays.getOrPut(c[1]) { LinkedHashMap() }["maj"] = c[2]
+                    "#mention" -> if (c.size >= 3 && code.isNotEmpty()) pays.getValue(code)[c[1]] = c[2]
                     "S" -> if (c.size >= 6) specialites += Specialite(c[1], c[2], c[3], c[4],
                         c[5].split(RS).filter { it.isNotEmpty() }.map {
                             Substance(it.substringBefore(US), it.substringAfter(US, ""))
@@ -143,7 +161,7 @@ class Repertoire(
                     "P" -> if (c.size >= 4) presentations += Presentation(c[1], c[2], libelles.getOrPut(c[3]) { c[3] })
                 }
             }
-            return Repertoire(specialites, presentations, majs)
+            return Repertoire(specialites, presentations, majs, pays)
         }
     }
 }
@@ -153,6 +171,7 @@ fun nomDuPays(code: String): String = when (code) {
     "CA" -> "Canada"
     "US" -> "États-Unis"
     "ES" -> "Espagne"
+    "BE" -> "Belgique"
     else -> code
 }
 

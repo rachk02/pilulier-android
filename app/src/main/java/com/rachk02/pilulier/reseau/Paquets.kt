@@ -4,6 +4,7 @@ import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -26,10 +27,15 @@ object Paquets {
     data class Offre(
         val code: String, val nom: String, val fichier: String, val octets: Long, val sha256: String,
         val maj: String, val medicaments: Int, val source: String, val licence: String,
+        /** Ce que la licence demande d'afficher : « version », « avertissement », « logos » (noms séparés d'espaces). */
+        val mentions: Map<String, String> = emptyMap(),
     )
 
     /** Ce que dit l'en-tête d'un paquet installé. */
-    data class Installe(val code: String, val nom: String, val maj: String, val source: String, val licence: String, val fichier: File)
+    data class Installe(
+        val code: String, val nom: String, val maj: String, val source: String, val licence: String, val fichier: File,
+        val mentions: Map<String, String> = emptyMap(),
+    )
 
     fun dossier(c: Context) = File(c.filesDir, "bases")
 
@@ -41,7 +47,13 @@ object Paquets {
             val fichier = t("fichier")
             if (!Regex("^[a-z]{2}\\.tsv\\.gz$").matches(fichier)) return@mapNotNull null
             Offre(t("code"), t("nom"), fichier, o["octets"]?.jsonPrimitive?.long ?: 0, t("sha256"), t("maj"),
-                o["medicaments"]?.jsonPrimitive?.int ?: 0, t("source"), t("licence"))
+                o["medicaments"]?.jsonPrimitive?.int ?: 0, t("source"), t("licence"),
+                buildMap {
+                    t("version").takeIf { it.isNotEmpty() }?.let { put("version", it) }
+                    t("avertissement").takeIf { it.isNotEmpty() }?.let { put("avertissement", it) }
+                    (o["logos"] as? JsonArray)?.joinToString(" ") { it.jsonPrimitive.content }?.takeIf { it.isNotEmpty() }
+                        ?.let { put("logos", it) }
+                })
         }
     }.getOrDefault(emptyList())
 
@@ -89,7 +101,8 @@ object Paquets {
                 l.takeWhile { it.startsWith("#") }.map { it.split('\t') }.toList()
             }
             fun champ(tag: String, i: Int) = entete.firstOrNull { it[0] == tag }?.getOrNull(i).orEmpty()
-            Installe(champ("#pays", 1), champ("#pays", 2), champ("#majpays", 2), champ("#source", 1), champ("#licence", 1), f)
+            Installe(champ("#pays", 1), champ("#pays", 2), champ("#majpays", 2), champ("#source", 1), champ("#licence", 1), f,
+                entete.filter { it[0] == "#mention" && it.size >= 3 }.associate { it[1] to it[2] })
         }.getOrNull()
     }
 }

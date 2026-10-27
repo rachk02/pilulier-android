@@ -411,6 +411,10 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
                     stringResource(R.string.repertoire_source, repertoire?.miseAJour.orEmpty()),
                     style = MaterialTheme.typography.bodySmall, color = LocalCouleursStatut.current.repere,
                 )
+                /* Un pays dont la licence l'exige (la Belgique) a sa source sous chaque liste où il figure. */
+                dansLaBase.mapNotNull { it.pays }.distinct().forEach { code ->
+                    repertoire?.pays?.get(code)?.takeIf { mentionExigee(it) }?.let { SourcePays(code, it, conseil = false) }
+                }
             }
             specialite?.let { s ->
                 val tailles = remember(s, repertoire) {
@@ -425,10 +429,7 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
                     }
                 }
                 /* Un médicament d'un paquet étranger n'a pas de fiche : sa source seule. */
-                if (s.pays != null) Text(
-                    stringResource(R.string.repertoire_source_pays, com.rachk02.pilulier.domaine.nomDuPays(s.pays!!), s.procedure),
-                    style = MaterialTheme.typography.bodySmall, color = LocalCouleursStatut.current.repere,
-                )
+                if (s.pays != null) SourcePays(s.pays!!, repertoire?.pays?.get(s.pays!!).orEmpty(), s.procedure)
                 else repertoire?.let { r ->
                     /* Le Data Matrix porte « 0 » + le CIP à 13 chiffres. */
                     FicheBase(s, r, gtin.filter { it.isDigit() }.let { if (it.length == 14) it.removePrefix("0") else it }

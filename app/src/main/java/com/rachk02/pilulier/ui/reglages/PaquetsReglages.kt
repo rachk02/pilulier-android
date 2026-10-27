@@ -7,7 +7,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.rachk02.pilulier.PilulierApplication
 import com.rachk02.pilulier.R
@@ -17,6 +20,9 @@ import com.rachk02.pilulier.ui.Filet
 import com.rachk02.pilulier.ui.LigneReglage
 import com.rachk02.pilulier.ui.Message
 import com.rachk02.pilulier.ui.PilulierViewModel
+import com.rachk02.pilulier.ui.theme.Planche
+import com.rachk02.pilulier.ui.traitement.MentionsLicence
+import com.rachk02.pilulier.ui.traitement.sourceDe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -39,8 +45,10 @@ fun SectionPaquets(vm: PilulierViewModel) {
     fun relire() { installes = Paquets.installes(c); application.oublierRepertoire() }
 
     installes.forEach { p ->
-        LigneReglage(p.nom.ifBlank { p.code }, stringResource(R.string.paquets_installe_detail, p.source, p.maj, p.licence),
+        LigneReglage(p.nom.ifBlank { p.code },
+            stringResource(R.string.paquets_installe_detail, sourceDe(p.mentions, p.source), p.maj, p.licence),
             R.drawable.ic_boite, { aRetirer = p })
+        MentionsLicence(p.mentions, Modifier.padding(start = Planche.marge, end = Planche.marge, bottom = 12.dp))
         Filet()
     }
     val proposees = offres?.filter { o -> installes.none { it.code == o.code } }
@@ -63,7 +71,7 @@ fun SectionPaquets(vm: PilulierViewModel) {
         if (i > 0) Filet()
         LigneReglage(
             if (enCours == o.code) stringResource(R.string.paquets_installation) else o.nom,
-            stringResource(R.string.paquets_offre, o.source, o.medicaments, Formatter.formatShortFileSize(c, o.octets)) +
+            stringResource(R.string.paquets_offre, sourceDe(o.mentions, o.source), o.medicaments, Formatter.formatShortFileSize(c, o.octets)) +
                 "\n" + o.licence + ", " + o.maj,
             R.drawable.ic_telecharger, surClic = {
                 if (enCours != null) return@LigneReglage
@@ -76,6 +84,7 @@ fun SectionPaquets(vm: PilulierViewModel) {
                     enCours = null
                 }
             })
+        MentionsLicence(o.mentions, Modifier.padding(start = Planche.marge, end = Planche.marge, bottom = 12.dp))
     }
 
     aRetirer?.let { p ->

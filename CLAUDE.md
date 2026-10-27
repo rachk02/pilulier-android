@@ -88,7 +88,7 @@ python -I outils/telecharger_bdpm.py <dossier>
 python -I outils/preparer_bdpm.py <dossier>
 ```
 
-Médicaments d'autres pays (Canada, États-Unis), en paquets publiés avec le site (`site/statique/bases/`) et
+Médicaments d'autres pays (Belgique, Canada, Espagne, États-Unis), en paquets publiés avec le site (`site/statique/bases/`) et
 téléchargés d'un geste dans l'application (Réglages, À propos, Ajouter un pays) ; sources, licences et filtres
 en tête du script, à refaire avec le site :
 

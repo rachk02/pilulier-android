@@ -106,8 +106,9 @@ class RepertoireTest {
         val us = lignes("site/statique/bases/us.tsv.gz")
         val ca = lignes("site/statique/bases/ca.tsv.gz")
         val es = lignes("site/statique/bases/es.tsv.gz")
+        val be = lignes("site/statique/bases/be.tsv.gz")
         val debut = System.nanoTime()
-        val r = Repertoire.lire((france + ca + us + es).asSequence())
+        val r = Repertoire.lire((france + ca + us + es + be).asSequence())
         val lecture = (System.nanoTime() - debut) / 1_000_000
         assertEquals("29/09/2026", r.miseAJour)
         val p = r.specialites.first { it.pays == "US" }.let { r.presentations(it).first() }
@@ -115,16 +116,27 @@ class RepertoireTest {
         assertEquals(p.cis, r.parCode(p.cip13.removePrefix("0"))?.first?.cis)
         assertEquals(p.cis, r.parCode(p.cip13)?.first?.cis)
         assertEquals("FR d'abord", null, r.chercher("doliprane").first().pays)
-        assertTrue(r.chercher("lipitor").any { it.pays == "US" })
-        assertTrue(r.chercher("tylenol").any { it.pays == "CA" })
+        assertTrue(r.chercher("lipitor", 30).any { it.pays == "US" })
+        assertTrue(r.chercher("tylenol", 30).any { it.pays == "CA" })
         assertTrue(r.chercher("nolotil").any { it.pays == "ES" })
         /* Une boîte espagnole : 847000 + code national + clé. */
         val e = r.specialites.first { it.pays == "ES" && r.presentations(it).isNotEmpty() }.let { r.presentations(it).first() }
         assertTrue(e.cip13.startsWith("847000"))
         assertEquals(e.cis, r.parCode("0" + e.cip13)?.first?.cis)
+        /* Belgique : le GTIN-14 de la boîte, et les mentions exigées par le contrat SAM. */
+        assertTrue(r.chercher("dafalgan", 60).any { it.pays == "BE" })
+        val b = r.specialites.first { it.pays == "BE" && r.presentations(it).any { p -> p.cip13.length == 13 } }
+            .let { s -> r.presentations(s).first { it.cip13.length == 13 } }
+        assertEquals(b.cis, r.parCode("0" + b.cip13)?.first?.cis)
+        val mentions = r.pays.getValue("BE")
+        assertEquals("afmps cbip inami spf_economie", mentions["logos"])
+        assertTrue(mentions.getValue("version").startsWith("SAMv2 "))
+        assertTrue(mentions.getValue("source").startsWith("SAMv2"))
+        assertNotNull(mentions["maj"]); assertNotNull(mentions["avertissement"])
+        assertNull(r.pays.getValue("CA")["logos"])
         val t0 = System.nanoTime()
         repeat(10) { r.chercher("parac"); r.chercher("amoxiciline") }
-        println("France + Canada + États-Unis + Espagne : ${r.specialites.size} médicaments, lus en $lecture ms, recherche ≈ ${(System.nanoTime() - t0) / 20 / 1_000_000} ms")
+        println("France, Canada, États-Unis, Espagne, Belgique : ${r.specialites.size} médicaments, lus en $lecture ms, recherche ≈ ${(System.nanoTime() - t0) / 20 / 1_000_000} ms")
     }
 
     /* Le fichier réellement embarqué : sa structure, et le temps d'une recherche. */
