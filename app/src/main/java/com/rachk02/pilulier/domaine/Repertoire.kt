@@ -6,8 +6,8 @@ package com.rachk02.pilulier.domaine
  * quelles ; ce fichier-ci n'en fait que des lectures (nom, dosage, forme, quantité par boîte) pour
  * pré-remplir la fiche. Rien n'est enregistré sans l'appui de l'utilisateur.
  *
- * Elle ne connaît que ce qui est vendu en France : une boîte achetée ailleurs, un générique local, n'y
- * sont pas. Elle ne dit rien de la façon de prendre un médicament : les schémas restent ceux du carnet,
+ * Elle ne connaît que ce qui est autorisé en France, vendu ou dont la vente s'est arrêtée depuis moins
+ * de deux ans : une boîte achetée ailleurs, un générique local, n'y sont pas. Elle ne dit rien de la façon de prendre un médicament : les schémas restent ceux du carnet,
  * proposés comme usages courants.
  */
 
@@ -23,7 +23,18 @@ data class Specialite(
     val formeBase: String,
     val voies: String,
     val substances: List<Substance>,
+    /** « Commercialisée » ou « Non commercialisée » ; vide dans un fichier d'avant ces colonnes. */
+    val etat: String = "",
+    /** Statut de l'autorisation : « Autorisation active », « Autorisation abrogée »... */
+    val statutAmm: String = "",
+    val procedure: String = "",
 ) {
+    /** Vendue en France aujourd'hui, selon la base ; un fichier ancien, sans la colonne, est présumé l'être. */
+    val commercialisee: Boolean get() = etat.isEmpty() || (etat == "Commercialisée" && statutAmm == "Autorisation active")
+    val homeopathie: Boolean get() = "homéo" in procedure ||
+        (substances.isNotEmpty() && substances.all { "HOMÉOPATHIQUE" in it.nom.uppercase() })
+    /** L'ordre des suggestions à score égal : ce qui se vend d'abord, l'homéopathie en dernier. */
+    val rang: Int get() = when { homeopathie -> 2; !commercialisee -> 1; else -> 0 }
     /** « DOLIPRANE 500 mg, comprimé » → « Doliprane ». */
     val nom: String get() = nomDe(denomination)
     /** « DOLIPRANE 500 mg, comprimé » → « 500 mg » ; à défaut, le dosage de la substance unique. */
@@ -51,6 +62,9 @@ class Repertoire(
         (normaliser(s.denomination).split(' ') + s.substances.flatMap { normaliser(it.nom).split(' ') })
             .filter { it.isNotEmpty() }.distinct()
     }
+    private val rangs = IntArray(specialites.size) { specialites[it].rang }
+
+    fun specialite(cis: String): Specialite? = parNumero[cis]
 
     /** La date la plus ancienne : celle qu'on peut garantir pour l'ensemble. */
     val miseAJour: String? get() = majs.values.minByOrNull { it.split('/').reversed().joinToString("") }
@@ -102,7 +116,7 @@ class Repertoire(
             }
         }
         return specialites.indices.filter { scores[it] > 0 }
-            .sortedWith(compareByDescending<Int> { scores[it] }.thenBy { specialites[it].denomination.length }
+            .sortedWith(compareByDescending<Int> { scores[it] }.thenBy { rangs[it] }.thenBy { specialites[it].denomination.length }
                 .thenBy { specialites[it].denomination })
             .take(limite).map { specialites[it] }
     }
@@ -120,7 +134,7 @@ class Repertoire(
                     "S" -> if (c.size >= 6) specialites += Specialite(c[1], c[2], c[3], c[4],
                         c[5].split(RS).filter { it.isNotEmpty() }.map {
                             Substance(it.substringBefore(US), it.substringAfter(US, ""))
-                        })
+                        }, c.getOrElse(6) { "" }, c.getOrElse(7) { "" }, c.getOrElse(8) { "" })
                     "P" -> if (c.size >= 4) presentations += Presentation(c[1], c[2], c[3])
                 }
             }

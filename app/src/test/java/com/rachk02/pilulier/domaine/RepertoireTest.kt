@@ -57,6 +57,20 @@ class RepertoireTest {
         assertTrue(r.chercher("e").isEmpty())
     }
 
+    @Test fun `ce qui se vend passe avant ce qui ne se vend plus, l'homeopathie en dernier`() {
+        val t = '\t'
+        val r = Repertoire.lire(sequenceOf(
+            "S${t}20000001${t}FICTIRA 5 CH, granules${t}granules${t}orale${t}FICTIRA POUR PRÉPARATIONS HOMÉOPATHIQUES${'\u001F'}5 CH${t}Commercialisée${t}Autorisation active${t}Enreg homéo (Proc. Nat.)",
+            "S${t}20000002${t}FICTIRA 10 mg, comprimé${t}comprimé${t}orale${t}FICTIRA${'\u001F'}10 mg${t}Non commercialisée${t}Autorisation active${t}Procédure nationale",
+            "S${t}20000003${t}FICTIRA 20 mg, comprimé${t}comprimé${t}orale${t}FICTIRA${'\u001F'}20 mg${t}Commercialisée${t}Autorisation active${t}Procédure nationale",
+        ))
+        assertEquals(listOf("20000003", "20000002", "20000001"), r.chercher("fictira").map { it.cis })
+        assertTrue(r.specialite("20000001")!!.homeopathie)
+        assertTrue(!r.specialite("20000002")!!.commercialisee)
+        /* Un fichier d'avant ces colonnes : tout est présumé vendu. */
+        assertTrue(this.r.specialites.all { it.commercialisee && !it.homeopathie })
+    }
+
     @Test fun `le code-barres d'une boite donne la presentation`() {
         /* Data Matrix : « 0 » + CIP13 ; ancien EAN-13 : le CIP13 seul. */
         assertEquals("10000001", r.parCode("03400999999012")?.first?.cis)

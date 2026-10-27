@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
  * nom sans .gz (l'APK les recompresse à sa façon). D'où ce nom-ci.
  */
 private const val REPERTOIRE = "bdpm.tsv"
+private const val FICHES = "bdpm_fiches.tsv"
 
 class PilulierApplication : Application() {
     val depot: Depot by lazy { Depot(BaseDePilulier.ouvrir(this), Photos(java.io.File(filesDir, "boites"))) }
@@ -40,6 +41,17 @@ class PilulierApplication : Application() {
             runCatching {
                 assets.open(REPERTOIRE).bufferedReader(Charsets.UTF_8).useLines { Repertoire.lire(it) }
             }.onSuccess { android.util.Log.i("Pilulier", "répertoire lu en ${System.currentTimeMillis() - debut} ms") }.onFailure { android.util.Log.e("Pilulier", "répertoire illisible", it) }.getOrNull()
+        }
+    }
+
+    /** Les fiches de la base (laboratoire, délivrance, ruptures...), lues à la première fiche montrée. */
+    val fiches: Deferred<com.rachk02.pilulier.domaine.Fiches?> by lazy {
+        portee.async(Dispatchers.Default) {
+            val debut = System.currentTimeMillis()
+            runCatching {
+                assets.open(FICHES).bufferedReader(Charsets.UTF_8).useLines { com.rachk02.pilulier.domaine.Fiches.lire(it) }
+            }.onSuccess { android.util.Log.i("Pilulier", "fiches lues en ${System.currentTimeMillis() - debut} ms") }
+                .onFailure { android.util.Log.e("Pilulier", "fiches illisibles", it) }.getOrNull()
         }
     }
 

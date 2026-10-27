@@ -217,13 +217,19 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
     val application = context.applicationContext as PilulierApplication
     var repertoire by remember { mutableStateOf<Repertoire?>(null) }
     var saisis by remember { mutableStateOf<List<Medicament>>(emptyList()) }
+    var nomPropose by remember { mutableStateOf<String?>(null) }
+    var specialite by remember { mutableStateOf<Specialite?>(null) }
     LaunchedEffect(Unit) {
-        if (existant != null) return@LaunchedEffect
+        if (existant != null) {
+            /* Un médicament déjà suivi dont on a lu la boîte : sa fiche de la base se retrouve par le code. */
+            if (base.gtin.isBlank()) return@LaunchedEffect
+            repertoire = application.repertoire.await()
+            specialite = repertoire?.parCode(base.gtin)?.first
+            return@LaunchedEffect
+        }
         saisis = vm.medicamentsSaisis()
         repertoire = application.repertoire.await()
     }
-    var nomPropose by remember { mutableStateOf<String?>(null) }
-    var specialite by remember { mutableStateOf<Specialite?>(null) }
     var dansLaBase by remember { mutableStateOf<List<Specialite>>(emptyList()) }
     LaunchedEffect(nom, repertoire) {
         if (existant != null || nom == nomPropose) { dansLaBase = emptyList(); return@LaunchedEffect }
@@ -390,7 +396,12 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
                     }
                     dansLaBase.forEachIndexed { i, s ->
                         if (i > 0 || dejaSaisis.isNotEmpty()) Filet()
-                        LigneSuggestion(s.denomination, s.dci.takeIf { it.isNotBlank() && !s.denomination.contains(it, ignoreCase = true) }) {
+                        val precision = listOfNotNull(
+                            s.dci.takeIf { it.isNotBlank() && !s.denomination.contains(it, ignoreCase = true) },
+                            if (s.homeopathie) stringResource(R.string.repertoire_homeopathie) else null,
+                            if (!s.commercialisee) stringResource(R.string.repertoire_plus_vendu) else null,
+                        ).joinToString(" · ").ifEmpty { null }
+                        LigneSuggestion(s.denomination, precision) {
                             choisirSpecialite(s)
                         }
                     }
@@ -411,6 +422,11 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
                             Choix(boite == nombre(q), "${nombre(q)} ${stringResource(forme.unite)}") { boite = nombre(q) }
                         }
                     }
+                }
+                repertoire?.let { r ->
+                    /* Le Data Matrix porte « 0 » + le CIP à 13 chiffres. */
+                    FicheBase(s, r, gtin.filter { it.isDigit() }.let { if (it.length == 14) it.removePrefix("0") else it }
+                        .takeIf { c -> r.presentations(s).any { it.cip13 == c } })
                 }
             }
             if (trouvailles.isNotEmpty()) {
