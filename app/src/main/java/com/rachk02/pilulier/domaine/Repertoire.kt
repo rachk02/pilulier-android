@@ -176,6 +176,7 @@ fun nomDuPays(code: String): String = when (code) {
     "US" -> "États-Unis"
     "ES" -> "Espagne"
     "BE" -> "Belgique"
+    "CH" -> "Suisse"
     else -> code
 }
 

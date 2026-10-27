@@ -107,8 +107,9 @@ class RepertoireTest {
         val ca = lignes("app/src/main/assets/pays/ca.tsv.gz")
         val es = lignes("app/src/main/assets/pays/es.tsv.gz")
         val be = lignes("app/src/main/assets/pays/be.tsv.gz")
+        val ch = lignes("app/src/main/assets/pays/ch.tsv.gz")
         val debut = System.nanoTime()
-        val r = Repertoire.lire((france + ca + us + es + be).asSequence())
+        val r = Repertoire.lire((france + ca + us + es + be + ch).asSequence())
         val lecture = (System.nanoTime() - debut) / 1_000_000
         assertEquals("29/09/2026", r.miseAJour)
         val p = r.specialites.first { it.pays == "US" }.let { r.presentations(it).first() }
@@ -138,10 +139,16 @@ class RepertoireTest {
         assertTrue(mentions.getValue("source").startsWith("SAMv2"))
         assertNotNull(mentions["maj"]); assertNotNull(mentions["avertissement"])
         assertNull(r.pays.getValue("CA")["logos"])
+        /* Suisse : 7680 + numéro Swissmedic + code de la boîte + clé, et la substance sous son nom latin. */
+        val c = r.chercher("dafalgan", 60).first { it.pays == "CH" && r.presentations(it).isNotEmpty() }
+        val boite = r.presentations(c).first()
+        assertTrue(boite.cip13.startsWith("7680") && boite.cip13.length == 13)
+        assertEquals(c.cis, r.parCode(boite.cip13)?.first?.cis)
+        assertTrue(r.chercher("paracetamolum", 60).any { it.pays == "CH" })
         assertTrue(r.pays.values.all { it["licence"].orEmpty().isNotBlank() })
         val t0 = System.nanoTime()
         repeat(10) { r.chercher("parac"); r.chercher("amoxiciline") }
-        println("France, Canada, États-Unis, Espagne, Belgique : ${r.specialites.size} médicaments, lus en $lecture ms, recherche ≈ ${(System.nanoTime() - t0) / 20 / 1_000_000} ms")
+        println("France, Canada, États-Unis, Espagne, Belgique, Suisse : ${r.specialites.size} médicaments, lus en $lecture ms, recherche ≈ ${(System.nanoTime() - t0) / 20 / 1_000_000} ms")
     }
 
     /* Le fichier réellement embarqué : sa structure, et le temps d'une recherche. */

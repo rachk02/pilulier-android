@@ -4,7 +4,7 @@ cherchés avec elle, sans rien à ajouter : app/src/main/assets/pays/<code>.tsv.
 licences, dates, empreintes) app/src/main/assets/pays/index.json. Le site en publie une copie (construire_site.py).
 
 Usage :
-    python -I outils/preparer_pays.py <dossier>
+    python -I outils/preparer_pays.py <dossier> [codes]    # par exemple CH ; tous les pays sans code
 
 Le dossier, hors du dépôt, reçoit les fichiers officiels téléchargés par ce script, puis lus. Chaque
 paquet a la forme du fichier français (bdpm.tsv.gz, voir preparer_bdpm.py) : lignes S et P, identifiants
@@ -17,6 +17,14 @@ Sources et licences, vérifiées sur les pages officielles le 27/10/2026 :
   signalée comme non officielle, informations recopiées sans traduction. Médicaments autorisés dont au
   moins une boîte est commercialisée ; noms, formes, voies et substances en français. Code-barres : le
   code produit de la directive « médicaments falsifiés » (GTIN-14), quand la boîte en porte un.
+- Suisse : Swissmedic, « Daten von Human- und Tierarzneimitteln » (OGD.zip), publié sur opendata.swiss et
+  au catalogue fédéral I14Y sous « Opendata OPEN : utilisation libre » (usage commercial compris, citation de
+  la source recommandée), vérifié le 27/10/2026. Médicaments à usage humain autorisés, sans les tests
+  d'allergie ni les produits radiopharmaceutiques ; Swissmedic ne publie pas la commercialisation. Noms tels
+  qu'autorisés (souvent en allemand), formes et voies en français (tables de Swissmedic), substances sous
+  leur nom latin de la pharmacopée. Code-barres : 7680 + numéro d'autorisation + code de la boîte + clé.
+  Le serveur de Swissmedic refuse le client Python : télécharger d'abord OGD.zip (navigateur ou curl,
+  adresse dans SWISSMEDIC) sous le nom <dossier>/ch-ogd.zip.
 - Canada : Santé Canada, Base de données sur les produits pharmaceutiques (extrait « allfiles »),
   Licence du gouvernement ouvert - Canada. Produits à usage humain commercialisés ; noms, formes, voies et
   substances en français quand l'extrait les donne.
@@ -83,10 +91,10 @@ class Paquet:
         # Mentions exigées par une licence (version de la source, avertissement, logos), recopiées dans l'index.
         self.mentions = {}
 
-    def s(self, ident, denomination, forme, voies, substances, procedure=None):
+    def s(self, ident, denomination, forme, voies, substances, procedure=None, etat="Commercialisée"):
         subst = RS.join(propre(n) + US_ + propre(d) for n, d in substances)
         self.lignes.append("\t".join(["S", f"{self.code}-{ident}", propre(denomination), propre(forme), propre(voies),
-                                      subst, "Commercialisée", "Autorisation active", propre(procedure or self.source)]))
+                                      subst, etat, "Autorisation active", propre(procedure or self.source)]))
 
     def p(self, ident, gtin, libelle):
         self.lignes.append("\t".join(["P", f"{self.code}-{ident}", gtin, propre(libelle)]))
@@ -405,15 +413,100 @@ def belgique(dossier):
     return p.ecrire()
 
 
-def main(dossier):
+# ------------------------------------------------------------------ SUISSE
+
+SWISSMEDIC = "https://ogd.swissmedic.cloud/ogd-arzneimittel/Daten/OGD.zip"
+# Hors traitement à domicile : tests d'allergie pour le diagnostic et produits radiopharmaceutiques.
+EXCLUS_CH = {"ALD", "R"}
+UNITES_CH = {"MG": "mg", "G": "g", "UG": "µg", "ML": "ml", "UI": "UI", "U": "U", "MMOL": "mmol"}
+
+
+def gtin_ch(numero, boite):
+    """7680, le numéro d'autorisation Swissmedic (5 chiffres), le code de la boîte (3 chiffres), la clé EAN-13."""
+    douze = "7680" + numero.zfill(5) + boite.zfill(3)
+    s = sum(int(c) * (1 if i % 2 == 0 else 3) for i, c in enumerate(douze))
+    return douze + str((10 - s % 10) % 10)
+
+
+def suisse(dossier):
+    import xml.etree.ElementTree as ET
+    z = zipfile.ZipFile(telecharger(SWISSMEDIC, os.path.join(dossier, "ch-ogd.zip")))
+
+    def lignes(nom, balise):
+        for _, e in ET.iterparse(z.open(nom)):
+            if e.tag.split("}")[-1] == balise:
+                yield {c.tag: (c.text or "").strip() for c in e}
+                e.clear()
+
+    export = next(lignes("OGD-Export-Datum.XML", "DATUM"))["EXPORT_DATUM"]
+    codes = {}
+    for r in lignes("OGD-User-Defined-Codes.XML", "UDC"):
+        if r["SPRACH_CODE"] == "F":
+            codes[(r["USER_DEFINED_CODE"], r["CODE_VALUE"])] = r["BESCHREIBUNG_2"] or r["BESCHREIBUNG_1"]
+    noms = {}
+    for r in lignes("OGD-Stoff-Synonyme.XML", "SYNONYME"):
+        if r["SYNONYM_CODE"] == "LN" and r["STOFF_ID"] not in noms:
+            noms[r["STOFF_ID"]] = r["STOFFSYNONYM"]
+    preparations = {r["ZULASSUNGSNUMMER"]: r for r in lignes("OGD-Praeparate.XML", "PRAEPARAT")
+                    if r["VERWENDUNG"] == "HAM" and r["ZULASSUNGSSTATUS"] == "Z" and r["HEILMITTEL_CODE"] not in EXCLUS_CH}
+    sequences = {(r["ZULASSUNGSNUMMER"], r["SEQUENZNUMMER"]): r for r in lignes("OGD-Sequenzen.XML", "SEQUENZ")
+                 if r["ZULASSUNGSSTATUS"] == "Z" and r["ZULASSUNGSNUMMER"] in preparations}
+    voies = {}
+    for r in lignes("OGD-Applikationsarten pro Sequenz.XML", "APPLIKATIONSART"):
+        v = codes.get(("ROUTE_ADMIN", r["APPLIKATIONSART_CODE"]))
+        if v:
+            voies.setdefault((r["ZULASSUNGSNUMMER"], r["SEQUENZNUMMER"]), []).append(v[:1].lower() + v[1:])
+    substances = {}
+    for r in lignes("OGD-Deklarationen.XML", "DEKLARATION"):
+        cle = (r["ZULASSUNGSNUMMER"], r["SEQUENZNUMMER"])
+        if cle not in sequences or r["STOFFKATEGORIE"] != "WIRKS" or r["STOFF_ID"] not in noms:
+            continue
+        deja = substances.setdefault(cle, {})
+        if r["STOFF_ID"] in deja:
+            continue
+        unite = UNITES_CH.get(r["MENGEN_EINHEIT"]) or codes.get(("UNIT", r["MENGEN_EINHEIT"]), "")
+        quantite = f"{r['MENGE'].replace('.', ',')} {unite}".strip() if r["MENGE"] else ""
+        nom = noms[r["STOFF_ID"]]
+        deja[r["STOFF_ID"]] = (nom[:1].upper() + nom[1:], quantite)
+    boites = {}
+    for r in lignes("OGD-Packungen.XML", "PACKUNG"):
+        cle = (r["ZULASSUNGSNUMMER"], r["SEQUENZNUMMER"])
+        if r["ZULASSUNGSSTATUS"] == "Z" and cle in sequences and r["PACKUNGSCODE"].isdigit():
+            unite = codes.get(("PACKAGE_UNIT", r["PACKUNGSEINHEIT"]), r["PACKUNGSEINHEIT"].lower())
+            boites.setdefault(cle, []).append((r["PACKUNGSCODE"], f"{r['PACKUNGSGROESSE'].replace('.', ',')} {unite}".strip()))
+
+    j, m, a = export[8:10], export[5:7], export[:4]
+    p = Paquet("CH", "Suisse", "Swissmedic, données des médicaments à usage humain et vétérinaire",
+               "https://opendata.swiss/de/dataset/daten-von-human-und-tierarzneimitteln",
+               "Opendata OPEN : utilisation libre (opendata.swiss)", f"{j}/{m}/{a}")
+    for (numero, sequence), s in sequences.items():
+        pr = preparations[numero]
+        forme = codes.get(("DF", pr["ARZNEIFORM"]), "")
+        # Swissmedic ne publie que l'autorisation, pas la commercialisation : l'état reste vide.
+        p.s(f"{numero}-{sequence}", s["SEQUENZNAME"] or pr["PRAEPARATENAME"], forme[:1].lower() + forme[1:],
+            "; ".join(voies.get((numero, sequence), [])), list(substances.get((numero, sequence), {}).values()),
+            "homéopathie" if pr["HEILMITTEL_CODE"] == "H" else None, etat="")
+        for code, libelle in boites.get((numero, sequence), []):
+            if len(numero) <= 5 and len(code) <= 3:
+                p.p(f"{numero}-{sequence}", gtin_ch(numero, code), libelle)
+    return p.ecrire()
+
+
+PAYS = {"CA": canada, "US": etats_unis, "ES": espagne, "BE": belgique, "CH": suisse}
+
+
+def main(dossier, codes):
+    """Refait les pays demandés (tous par défaut) ; les autres gardent leur entrée de l'index."""
     os.makedirs(dossier, exist_ok=True)
-    index = [canada(dossier), etats_unis(dossier), espagne(dossier), belgique(dossier)]
-    with open(os.path.join(SORTIE, "index.json"), "w", encoding="utf-8", newline="\n") as f:
+    chemin = os.path.join(SORTIE, "index.json")
+    anciens = {o["code"]: o for o in json.load(open(chemin, encoding="utf-8"))["paquets"]} if os.path.exists(chemin) else {}
+    index = [PAYS[c](dossier) if c in codes else anciens[c] for c in PAYS if c in codes or c in anciens]
+    with open(chemin, "w", encoding="utf-8", newline="\n") as f:
         json.dump({"version": 1, "paquets": index}, f, ensure_ascii=False, indent=1)
         f.write("\n")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) < 2 or any(c not in PAYS for c in sys.argv[2:]):
         sys.exit(__doc__)
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2:] or list(PAYS))

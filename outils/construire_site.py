@@ -214,6 +214,20 @@ SOURCES = {
         "logo": '<p class="discret">Pas de logo : nous n’avons trouvé aucune condition publiée par l’AEMPS qui en autorise l’usage par un '
                 'tiers.</p>',
     },
+    "CH": {
+        "editeur": "Swissmedic, Institut suisse des produits thérapeutiques, données des médicaments à usage humain et "
+                   "vétérinaire (fichier mensuel OGD.zip).",
+        "licence": '<a href="https://opendata.swiss/de/dataset/daten-von-human-und-tierarzneimitteln">Opendata OPEN : '
+                   'utilisation libre</a> (opendata.swiss et catalogue fédéral I14Y), usage commercial compris ; la '
+                   'citation de la source est recommandée.',
+        "repris": "Les médicaments à usage humain autorisés, sans les tests d’allergie ni les produits "
+                  "radiopharmaceutiques : nom tel qu’autorisé (souvent en allemand), forme et voie en français (tables de "
+                  "Swissmedic), substances actives sous leur nom latin de la pharmacopée avec leur quantité, contenu des "
+                  "boîtes. Swissmedic ne publie pas si un médicament est commercialisé, seulement s’il est autorisé. Le "
+                  "code-barres d’une boîte est 7680 suivi du numéro d’autorisation, du code de la boîte et d’une clé.",
+        "logo": '<p class="discret">Pas de logo : les <a href="https://www.swissmedic.ch/swissmedic/fr/home/conditions.html">'
+                'conditions d’utilisation de Swissmedic</a> réservent son nom, son logo et son identité visuelle.</p>',
+    },
     "US": {
         "editeur": "Food and Drug Administration (FDA), répertoire national des codes de médicaments (NDC), par openFDA.",
         "licence": '<a href="https://open.fda.gov/license/">Domaine public (CC0)</a>.',
@@ -327,7 +341,8 @@ def base_complete():
         "Les médicaments que l'application Pilulier propose à la saisie, toutes sources réunies. Les valeurs sont",
         "celles des sources, avec ces seules exceptions : la forme et la voie traduites en français quand la",
         "traduction est sûre (Espagne, États-Unis) ; la dénomination composée du nom, du dosage et de la forme",
-        "(Belgique, Canada) ; les dosages belges écrits sans zéros inutiles (5.0000 devient 5). Des médicaments ont",
+        "(Belgique, Canada) ; les dosages belges écrits sans zéros inutiles (5.0000 devient 5) ; le nom latin des",
+        "substances suisses avec une majuscule initiale. Des médicaments ont",
         "été écartés selon les filtres décrits sur https://pilulier-inky.vercel.app/sources.",
         "Aucun des organismes cités n'a approuvé le Pilulier",
         "ni cette copie. Les informations sont générales : à vérifier sur la boîte, avec l'ordonnance, le médecin ou",

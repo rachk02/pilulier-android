@@ -56,6 +56,18 @@
     "inami",
     "spf_economie"
    ]
+  },
+  {
+   "code": "CH",
+   "nom": "Suisse",
+   "fichier": "ch.tsv.gz",
+   "octets": 486792,
+   "sha256": "9435b14fd42229e8490ebe36bf515dfa27930852ceeb6ecb58147047772ce6c6",
+   "maj": "30/09/2026",
+   "medicaments": 11304,
+   "source": "Swissmedic, données des médicaments à usage humain et vétérinaire",
+   "adresse": "https://opendata.swiss/de/dataset/daten-von-human-und-tierarzneimitteln",
+   "licence": "Opendata OPEN : utilisation libre (opendata.swiss)"
   }
  ]
 }
