@@ -5,7 +5,7 @@
  */
 :root {
   --fond: #f4f0e2; --fond2: #ebe5cf; --carte: #fbf8ee; --kaki: #cdc499; --kaki2: #d9d2ad;
-  --encre: #1e1c14; --encre2: #4a4532; --encre3: #6d6750;
+  --encre: #1e1c14; --encre2: #4a4532; --encre3: #68624b;
   --accent: #8f3122; --accent2: #a8412f; --ok: #3d6630;
   --filet: rgba(30, 28, 20, .14); --filet2: rgba(30, 28, 20, .28);
   --sombre: #16150e; --sombre2: #1e1c13; --sur-sombre: #e4dcb8; --sur-sombre2: #a79f7e;
@@ -262,7 +262,7 @@ th { font: 600 11px var(--chasse); letter-spacing: .12em; text-transform: upperc
 /* ================================================================ PIED DE PAGE */
 .pied { background: var(--fond2); border-top: 1px solid var(--filet); padding: 72px 0 36px; font-size: 15px; }
 .pied .colonnes { display: grid; grid-template-columns: 1.4fr repeat(4, 1fr); gap: 32px; }
-.pied h4 { font: 600 12px var(--chasse); letter-spacing: .16em; text-transform: uppercase; color: var(--encre3); margin: 4px 0 16px; }
+.pied h2 { font: 600 12px var(--chasse); letter-spacing: .16em; text-transform: uppercase; color: var(--encre3); margin: 4px 0 16px; }
 .pied ul { list-style: none; margin: 0; padding: 0; }
 .pied li { margin: 0 0 10px; }
 .pied li a { text-decoration: none; color: var(--encre2); }

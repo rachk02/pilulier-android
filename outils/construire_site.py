@@ -199,7 +199,7 @@ def gabarit(nom, meta, corps, guides, valeurs):
                  f'<summary>{"Tous les guides" if rubrique == "guides" else "Toute la documentation"}</summary><ul>{sommaire}</ul></details></nav>'
                  f'<article class="article">{reste}<nav class="suite" aria-label="Guides voisins">{avant}{apres}</nav></article></div>')
     pied = "".join(
-        f'<div><h4>{t}</h4><ul>{"".join(f"<li><a href=\"{l}\">{x}</a></li>" for l, x in ls)}</ul></div>' for t, ls in PIED)
+        f'<div><h2>{t}</h2><ul>{"".join(f"<li><a href=\"{l}\">{x}</a></li>" for l, x in ls)}</ul></div>' for t, ls in PIED)
     return f"""<!doctype html>
 <html lang="fr">
 <head>
