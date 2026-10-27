@@ -185,3 +185,4 @@ est consignée ici, datée et horodatée (à la seconde).
 [2026-10-27 14:02:51] Suivi - Logos des sources retires de l application (texte seul : source, version, date, mention non officielle) ; ils restent sur la page Sources du site.
 [2026-10-27 14:02:51] Suggestion - Guide pas a pas en images (site/pages/pas-a-pas.html, Guide 1, autres guides decales d un rang) : premiere ouverture puis enregistrement d un Doliprane 1000 mg jusqu a l ecran Jour et l onglet Medic., 12 captures de l emulateur avec une personne fictive ; texte verifie contre les captures et le code.
 [2026-10-27 14:03:50] Suivi - Page de telechargement passee a la 1.4.0 (APK de publication reconstruite, tests passes, certificat bd9c23ee... verifie).
+[2026-10-27 14:04:31] Suivi - 1.4.0 a jour (recherche corrigee, sans logos) installee sur le telephone par-dessus la precedente, donnees gardees ; lancement sans plantage.
