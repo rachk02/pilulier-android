@@ -88,12 +88,12 @@ python -I outils/telecharger_bdpm.py <dossier>
 python -I outils/preparer_bdpm.py <dossier>
 ```
 
-Médicaments d'autres pays (Belgique, Canada, Espagne, États-Unis), embarqués eux aussi (`app/src/main/assets/pays/`)
+Médicaments d'autres pays (Belgique, Canada, Espagne, États-Unis, Suisse), embarqués eux aussi (`app/src/main/assets/pays/`)
 et cherchés avec la France en une seule base : l'utilisateur n'a rien à ajouter (décision du 2026-10-27). Le site en
 publie une copie et la base complète à télécharger. Sources, licences et filtres en tête du script :
 
 ```bash
-python -I outils/preparer_pays.py <dossier hors du dépôt>
+python -I outils/preparer_pays.py <dossier hors du dépôt> [codes]   # un ou plusieurs pays, par exemple CH ; tous sans code
 ```
 
 Le site (page d'accueil, guides, téléchargement de l'APK) : les pages sont dans `site/pages/`, les fichiers fixes
