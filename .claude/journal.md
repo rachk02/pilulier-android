@@ -187,3 +187,4 @@ est consignée ici, datée et horodatée (à la seconde).
 [2026-10-27 14:03:50] Suivi - Page de telechargement passee a la 1.4.0 (APK de publication reconstruite, tests passes, certificat bd9c23ee... verifie).
 [2026-10-27 14:04:31] Suivi - 1.4.0 a jour (recherche corrigee, sans logos) installee sur le telephone par-dessus la precedente, donnees gardees ; lancement sans plantage.
 [2026-10-27 14:09:14] Suivi - Site publie par l utilisateur : guide pas a pas en ligne, APK 1.4.0 telechargeable, empreinte SHA-256 identique a la page.
+[2026-10-27 14:12:12] Remarque - Question sur l Allemagne : AMIce (BfArM) consultable gratuitement depuis 02/2025 mais sans export ni licence ouverte, mentions legales BfArM : reproduction interdite sans accord ; codes PZN sous licence payante IFA. Allemagne non ajoutee, en attente d un accord ecrit du BfArM. Copie de la base publiee verifiee en production.
