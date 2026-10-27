@@ -163,6 +163,125 @@ def entete_guide(corps):
     return m.group(1) or "", m.group(2), m.group(3) or "", corps[m.end():]
 
 
+ASSETS = os.path.normpath(os.path.join(RACINE, "..", "app", "src", "main", "assets"))
+BASES = os.path.join(STATIQUE, "bases")
+
+# Ce que les fichiers ne disent pas d'eux-mêmes : qui publie, ce qui est repris, et ce que permet le logo.
+# Les chiffres, les dates et les empreintes sont lus dans les fichiers réellement publiés.
+_ANSM = '<a href="https://ansm.sante.fr/"><img src="logos/ansm.jpg" width="301" height="79" loading="lazy" alt="ANSM, page d’accueil"></a>'
+_LOGOS_SAM = ('<img src="logos/afmps.png" width="245" height="144" loading="lazy" alt="AFMPS"> '
+              '<img src="logos/cbip.png" width="398" height="140" loading="lazy" alt="CBIP"> '
+              '<img src="logos/inami.png" width="102" height="81" loading="lazy" alt="INAMI"> '
+              '<img src="logos/spf_economie.png" width="500" height="99" loading="lazy" alt="SPF Économie">')
+SOURCES = {
+    "BE": {
+        "editeur": "SAMv2, la Source authentique des médicaments, gérée par l’Agence fédérale des médicaments et des "
+                   "produits de santé (AFMPS), le Centre belge d’information pharmacothérapeutique (CBIP), l’Institut "
+                   "national d’assurance maladie-invalidité (INAMI) et le SPF Économie.",
+        "licence": 'Contrat de <a href="https://www.inami.fgov.be/SiteCollectionDocuments/accord_licence_reutilisation_software_20230608.docx">'
+                   'licence réutilisateur de la base de données SAM</a>, accepté par l’éditeur du Pilulier : réutilisation '
+                   'gratuite, en citant la source, les logos des gestionnaires, la version de SAMv2 et la date des données, '
+                   'sans modifier les informations.',
+        "repris": "Les médicaments autorisés dont au moins une boîte est commercialisée : nom, forme, voie "
+                  "d’administration, substances actives et dosage, contenu de chaque boîte, en français, sans traduction "
+                  "ni modification. Le code-barres d’une boîte est son code produit (directive européenne sur les "
+                  "médicaments falsifiés), quand elle en porte un.",
+        "logo": f'<p class="logos">{_LOGOS_SAM}</p><p class="discret">Logos affichés comme l’exige le contrat. Ceux du '
+                f'CBIP et de l’INAMI viennent de leurs sites, celui de l’AFMPS du portail SAM, celui du SPF Économie de '
+                f'Wikimedia Commons, où il est versé au domaine public.</p>',
+    },
+    "CA": {
+        "editeur": "Santé Canada, Base de données sur les produits pharmaceutiques (extrait complet « allfiles »).",
+        "licence": '<a href="https://ouvert.canada.ca/fr/licence-du-gouvernement-ouvert-canada">Licence du gouvernement '
+                   'ouvert - Canada</a> : réutilisation libre, en citant la source.',
+        "repris": "Les produits à usage humain commercialisés : nom, forme, voie, substances et dosage, en français quand "
+                  "l’extrait les donne, sinon en anglais. L’extrait ne donne presque aucun code-barres : un médicament "
+                  "canadien se retrouve par son nom.",
+        "logo": '<p class="discret">Pas de logo : le mot-symbole « Canada » et les symboles du gouvernement du Canada sont '
+                'protégés et ne s’emploient qu’avec sa permission (<a href="https://www.canada.ca/en/government/system/'
+                'government-communications/federal-identity-requirements/legal-protection-official-symbols-government-canada.html">'
+                'protection juridique des symboles officiels</a>).</p>',
+    },
+    "ES": {
+        "editeur": "Agence espagnole des médicaments et des produits de santé (AEMPS), Centro de Información online de "
+                   "Medicamentos (CIMA), par son interface publique.",
+        "licence": '<a href="https://sede.aemps.gob.es/datos-abiertos/">Données ouvertes de l’AEMPS</a> : libres '
+                   'd’utilisation, de réutilisation et de redistribution, en citant la source.',
+        "repris": "Les médicaments commercialisés : nom (en espagnol), substances et dosage, contenu des boîtes ; la forme et "
+                  "la voie sont traduites en français quand la traduction est sûre, sinon laissées en espagnol. Le "
+                  "code-barres d’une boîte est 847000 suivi de son code national et d’une clé.",
+        "logo": '<p class="discret">Pas de logo : nous n’avons trouvé aucune condition publiée par l’AEMPS qui en autorise l’usage par un '
+                'tiers.</p>',
+    },
+    "US": {
+        "editeur": "Food and Drug Administration (FDA), répertoire national des codes de médicaments (NDC), par openFDA.",
+        "licence": '<a href="https://open.fda.gov/license/">Domaine public (CC0)</a>.',
+        "repris": "Les médicaments finis à usage humain (sur ordonnance, sans ordonnance, vaccins, dérivés du sang), sans "
+                  "l’homéopathie non approuvée ni les produits d’hygiène. Les produits identiques de plusieurs "
+                  "reconditionneurs sont regroupés ; chaque boîte garde son code. La forme et la voie sont traduites en "
+                  "français quand la traduction est sûre, sinon laissées en anglais.",
+        "logo": '<p class="discret">Pas de logo : le nom et les logos de la FDA sont réservés à son usage officiel '
+                '(<a href="https://www.fda.gov/about-fda/website-policies/fda-name-and-logo-policy">politique de la FDA</a>).</p>',
+    },
+}
+
+
+def _lignes(chemin):
+    import gzip
+    with gzip.open(chemin, "rt", encoding="utf-8") as f:
+        return f.read().splitlines()
+
+
+def sources_medicaments():
+    """Les sources des médicaments, chiffres, dates et empreintes lus dans les fichiers embarqués et publiés."""
+    def nombre(n):
+        return f"{n:,}".replace(",", " ")
+
+    def bloc(titre, ident, lignes_def):
+        lignes = "".join(f"<tr><th scope=\"row\">{k}</th><td>{v}</td></tr>" for k, v in lignes_def if v)
+        return f'<h2 id="{ident}">{titre}</h2>\n<div class="tableau"><table>{lignes}</table></div>\n'
+
+    recherche = _lignes(os.path.join(ASSETS, "bdpm.tsv.gz"))
+    fiches = _lignes(os.path.join(ASSETS, "bdpm_fiches.tsv.gz"))
+    majs = [l.split("\t")[1:3] for l in recherche + fiches if l.startswith("#maj\t")]
+    s = sum(1 for l in recherche if l.startswith("S\t"))
+    p = sum(1 for l in recherche if l.startswith("P\t"))
+    morceaux = [bloc("France, dans l’application", "france", [
+        ("Source", "Base de données publique des médicaments, mise en œuvre par l’Agence nationale de sécurité du "
+                   "médicament et des produits de santé (ANSM), en liaison avec la Haute Autorité de santé (HAS) et "
+                   "l’Union nationale des caisses d’assurance maladie (UNCAM)."),
+        ("Adresse", '<a href="https://base-donnees-publique.medicaments.gouv.fr">base-donnees-publique.medicaments.gouv.fr</a>'),
+        ("Licence", '<a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/">Licence ouverte Etalab 2.0</a> ; '
+                    'les informations ne sont pas altérées, et leur source et leur date sont citées.'),
+        ("Contenu", f"{nombre(s)} médicaments et {nombre(p)} boîtes : tous ceux de la base, y compris ceux dont la vente "
+                    "s’est arrêtée depuis moins de deux ans et l’homéopathie, classés après les médicaments vendus. Pour "
+                    "la fiche d’un médicament : laboratoire, conditions de délivrance, remboursement et prix, génériques, "
+                    "ruptures et disponibilité, informations de sécurité, avis de la HAS sur le service médical rendu. "
+                    "Chaque valeur est recopiée telle quelle."),
+        ("Fichiers et dates", "<br>".join(f"{html.escape(f)} : {html.escape(d)}" for f, d in majs)),
+        ("Logo", f'<p class="logos">{_ANSM}</p><p class="discret">Le logo de l’ANSM ne sert ici que de lien vers sa page '
+                 f'd’accueil, seul usage que ses mentions légales autorisent sans demande.</p>'),
+    ])]
+    index = json.load(open(os.path.join(BASES, "index.json"), encoding="utf-8"))["paquets"]
+    for o in sorted(index, key=lambda o: o["nom"]):
+        texte = SOURCES.get(o["code"], {})
+        paquet = _lignes(os.path.join(BASES, o["fichier"]))
+        boites = sum(1 for l in paquet if l.startswith("P\t"))
+        morceaux.append(bloc(f"{html.escape(o['nom'])}, à ajouter", o["code"].lower(), [
+            ("Source", texte.get("editeur") or html.escape(o["source"])),
+            ("Adresse", f'<a href="{html.escape(o["adresse"])}">{html.escape(o["adresse"].split("//")[-1].rstrip("/"))}</a>'),
+            ("Version", html.escape(o.get("version", ""))),
+            ("Licence", texte.get("licence") or html.escape(o["licence"])),
+            ("Contenu", f"{nombre(o['medicaments'])} médicaments et {nombre(boites)} boîtes. " + texte.get("repris", "")),
+            ("Date des données", html.escape(o["maj"])),
+            ("Fichier", f'<a href="bases/{html.escape(o["fichier"])}">{html.escape(o["fichier"])}</a>, '
+                        f'{nombre(o["octets"])} octets, SHA-256 <code>{html.escape(o["sha256"])}</code>'),
+            ("Avertissement", html.escape(o.get("avertissement", ""))),
+            ("Logo", texte.get("logo", "")),
+        ]))
+    return "\n".join(morceaux)
+
+
 def index_documentation(guides):
     """La page de toute la documentation : chaque guide et chaque document, avec sa description, tirés des
     en-têtes des pages. Une page ajoutée y apparaît d'elle-même."""
@@ -180,6 +299,8 @@ def index_documentation(guides):
 
 def gabarit(nom, meta, corps, guides, valeurs):
     corps = corps.replace("{{logo}}", ICONE).replace("{{logo_brut}}", _LOGO)
+    if "{{sources_medicaments}}" in corps:
+        corps = corps.replace("{{sources_medicaments}}", sources_medicaments())
     if "{{index_documentation}}" in corps:
         corps = corps.replace("{{index_documentation}}", index_documentation(guides))
     rubrique = meta["rubrique"]
