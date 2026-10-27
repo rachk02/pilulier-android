@@ -36,6 +36,9 @@ APK_JSON = os.path.join(RACINE, "apk.json")
 SITE = "https://pilulier-inky.vercel.app"
 # L'image de partage : un PNG à adresse absolue, que les réseaux savent afficher (le SVG, non).
 IMAGE_PARTAGE = f"{SITE}/icone-512.png"
+# La preuve de propriété pour Google Search Console (propriété « préfixe d'URL »), lue sur l'accueil. Pas un
+# secret : elle ne fait que prouver que le site est à son propriétaire. La retirer fait perdre la vérification.
+VERIFICATION_GOOGLE = "1iVmXWw3KS50bfub0qPZWtB2NxlEcb4MaZXRLwmedPg"
 
 
 def adresse(nom):
@@ -219,7 +222,7 @@ def gabarit(nom, meta, corps, guides, valeurs):
 <meta name="twitter:title" content="{html.escape(meta["titre"])}">
 <meta name="twitter:description" content="{html.escape(meta["description"])}">
 <meta name="twitter:image" content="{IMAGE_PARTAGE}">
-{donnees_structurees(nom, meta, valeurs)}
+{donnees_structurees(nom, meta, valeurs)}{f'<meta name="google-site-verification" content="{VERIFICATION_GOOGLE}">{chr(10)}' if nom == "index.html" else ""}
 <meta name="theme-color" content="#f4f0e2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12110b" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="favicon.ico?v=4" sizes="32x32">
