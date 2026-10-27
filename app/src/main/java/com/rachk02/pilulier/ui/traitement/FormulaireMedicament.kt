@@ -398,6 +398,7 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
                         if (i > 0 || dejaSaisis.isNotEmpty()) Filet()
                         val precision = listOfNotNull(
                             s.dci.takeIf { it.isNotBlank() && !s.denomination.contains(it, ignoreCase = true) },
+                            s.pays?.let { com.rachk02.pilulier.domaine.nomDuPays(it) },
                             if (s.homeopathie) stringResource(R.string.repertoire_homeopathie) else null,
                             if (!s.commercialisee) stringResource(R.string.repertoire_plus_vendu) else null,
                         ).joinToString(" · ").ifEmpty { null }
@@ -423,7 +424,12 @@ fun FormulaireMedicament(etat: EtatApp, medId: Long?, vm: PilulierViewModel, fer
                         }
                     }
                 }
-                repertoire?.let { r ->
+                /* Un médicament d'un paquet étranger n'a pas de fiche : sa source seule. */
+                if (s.pays != null) Text(
+                    stringResource(R.string.repertoire_source_pays, com.rachk02.pilulier.domaine.nomDuPays(s.pays!!), s.procedure),
+                    style = MaterialTheme.typography.bodySmall, color = LocalCouleursStatut.current.repere,
+                )
+                else repertoire?.let { r ->
                     /* Le Data Matrix porte « 0 » + le CIP à 13 chiffres. */
                     FicheBase(s, r, gtin.filter { it.isDigit() }.let { if (it.length == 14) it.removePrefix("0") else it }
                         .takeIf { c -> r.presentations(s).any { it.cip13 == c } })

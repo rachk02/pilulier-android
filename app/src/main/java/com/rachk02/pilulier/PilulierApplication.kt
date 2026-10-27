@@ -35,14 +35,33 @@ class PilulierApplication : Application() {
      * démarrage est déjà lent sur un téléphone modeste. Nul si le fichier embarqué est illisible ; la
      * saisie reste alors possible, sans suggestions de la base.
      */
-    val repertoire: Deferred<Repertoire?> by lazy {
-        portee.async(Dispatchers.Default) {
-            val debut = System.currentTimeMillis()
-            runCatching {
-                assets.open(REPERTOIRE).bufferedReader(Charsets.UTF_8).useLines { Repertoire.lire(it) }
-            }.onSuccess { android.util.Log.i("Pilulier", "répertoire lu en ${System.currentTimeMillis() - debut} ms") }.onFailure { android.util.Log.e("Pilulier", "répertoire illisible", it) }.getOrNull()
+    @Volatile private var repertoireEnCours: Deferred<Repertoire?>? = null
+
+    /* La base française, puis les paquets d'autres pays installés (Réglages, Base des médicaments), dont
+       l'empreinte a été vérifiée à l'installation. */
+    val repertoire: Deferred<Repertoire?>
+        get() = repertoireEnCours ?: synchronized(this) {
+            repertoireEnCours ?: portee.async(Dispatchers.Default) {
+                val debut = System.currentTimeMillis()
+                runCatching {
+                    val paquets = com.rachk02.pilulier.reseau.Paquets.fichiers(this@PilulierApplication)
+                    assets.open(REPERTOIRE).bufferedReader(Charsets.UTF_8).use { france ->
+                        var lignes = france.lineSequence()
+                        val lecteurs = paquets.mapNotNull { f ->
+                            runCatching { java.util.zip.GZIPInputStream(f.inputStream()).bufferedReader(Charsets.UTF_8) }.getOrNull()
+                        }
+                        try {
+                            for (l in lecteurs) lignes += l.lineSequence()
+                            Repertoire.lire(lignes)
+                        } finally { lecteurs.forEach { runCatching { it.close() } } }
+                    }
+                }.onSuccess { android.util.Log.i("Pilulier", "répertoire lu en ${System.currentTimeMillis() - debut} ms") }
+                    .onFailure { android.util.Log.e("Pilulier", "répertoire illisible", it) }.getOrNull()
+            }.also { repertoireEnCours = it }
         }
-    }
+
+    /** Un paquet ajouté ou retiré : le répertoire sera relu à la prochaine recherche. */
+    fun oublierRepertoire() { synchronized(this) { repertoireEnCours = null } }
 
     /** Les fiches de la base (laboratoire, délivrance, ruptures...), lues à la première fiche montrée. */
     val fiches: Deferred<com.rachk02.pilulier.domaine.Fiches?> by lazy {

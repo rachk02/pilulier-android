@@ -98,6 +98,29 @@ class RepertoireTest {
         assertNull(formeDe("gaz médicinal"))
     }
 
+    /* Les paquets publiés sur le site, lus avec la France : codes-barres, pays, et temps de lecture. */
+    @Test fun `les paquets d'autres pays se lisent avec la France`() {
+        fun lignes(chemin: String) = listOf(chemin, "../$chemin").map(::File).first { it.isFile }
+            .let { GZIPInputStream(it.inputStream()).bufferedReader(Charsets.UTF_8).readLines() }
+        val france = lignes("app/src/main/assets/bdpm.tsv.gz")
+        val us = lignes("site/statique/bases/us.tsv.gz")
+        val ca = lignes("site/statique/bases/ca.tsv.gz")
+        val debut = System.nanoTime()
+        val r = Repertoire.lire((france + ca + us).asSequence())
+        val lecture = (System.nanoTime() - debut) / 1_000_000
+        assertEquals("29/09/2026", r.miseAJour)
+        val p = r.specialites.first { it.pays == "US" }.let { r.presentations(it).first() }
+        /* Un lecteur d'UPC-A rend 12 chiffres, un lecteur EAN 13 : les deux retrouvent la boîte. */
+        assertEquals(p.cis, r.parCode(p.cip13.removePrefix("0"))?.first?.cis)
+        assertEquals(p.cis, r.parCode(p.cip13)?.first?.cis)
+        assertEquals("FR d'abord", null, r.chercher("doliprane").first().pays)
+        assertTrue(r.chercher("lipitor").any { it.pays == "US" })
+        assertTrue(r.chercher("tylenol").any { it.pays == "CA" })
+        val t0 = System.nanoTime()
+        repeat(10) { r.chercher("parac"); r.chercher("amoxiciline") }
+        println("France + Canada + États-Unis : ${r.specialites.size} médicaments, lus en $lecture ms, recherche ≈ ${(System.nanoTime() - t0) / 20 / 1_000_000} ms")
+    }
+
     /* Le fichier réellement embarqué : sa structure, et le temps d'une recherche. */
     @Test fun `le fichier embarque se lit et se cherche vite`() {
         val f = listOf("src/main/assets/bdpm.tsv.gz", "app/src/main/assets/bdpm.tsv.gz").map(::File).first { it.isFile }

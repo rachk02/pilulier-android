@@ -1,0 +1,29 @@
+{
+ "version": 1,
+ "paquets": [
+  {
+   "code": "CA",
+   "nom": "Canada",
+   "fichier": "ca.tsv.gz",
+   "octets": 376846,
+   "sha256": "219b42a58f715b30be0d96ce25dc0441e45bdf23faecb6876cfa6997ca065b9f",
+   "maj": "27/10/2026",
+   "medicaments": 11463,
+   "source": "Santé Canada, Base de données sur les produits pharmaceutiques",
+   "adresse": "https://www.canada.ca/fr/sante-canada/services/medicaments-produits-sante/medicaments/base-donnees-produits-pharmaceutiques.html",
+   "licence": "Licence du gouvernement ouvert - Canada"
+  },
+  {
+   "code": "US",
+   "nom": "États-Unis",
+   "fichier": "us.tsv.gz",
+   "octets": 2541664,
+   "sha256": "1aee2a61fcdc6f59d7917ab1271b44653489eee0615e68bc57fae75c2055f523",
+   "maj": "27/10/2026",
+   "medicaments": 40363,
+   "source": "FDA, répertoire NDC (openFDA)",
+   "adresse": "https://open.fda.gov/data/ndc/",
+   "licence": "Domaine public (CC0), openFDA"
+  }
+ ]
+}

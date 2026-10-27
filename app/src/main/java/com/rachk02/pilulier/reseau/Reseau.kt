@@ -18,6 +18,34 @@ object Reseau {
 
     class Reponse(val code: Int, val corps: String)
 
+    /**
+     * Un fichier du site, en octets, [maxOctets] au plus ; nul si la réponse n'est pas 200 ou dépasse.
+     * [IOException] si le serveur ne répond pas.
+     */
+    suspend fun telecharger(adresse: String, maxOctets: Long): ByteArray? = withContext(Dispatchers.IO) {
+        val c = URL(adresse).openConnection() as HttpURLConnection
+        try {
+            c.connectTimeout = DELAI_MS; c.readTimeout = 30_000
+            c.useCaches = false
+            c.instanceFollowRedirects = false
+            c.setRequestProperty("User-Agent", AGENT)
+            if (c.responseCode != 200) return@withContext null
+            c.inputStream.use { f ->
+                val sortie = java.io.ByteArrayOutputStream()
+                val tampon = ByteArray(65536)
+                while (true) {
+                    val n = f.read(tampon)
+                    if (n < 0) break
+                    sortie.write(tampon, 0, n)
+                    if (sortie.size() > maxOctets) return@withContext null
+                }
+                sortie.toByteArray()
+            }
+        } finally {
+            c.disconnect()
+        }
+    }
+
     /** Une requête HTTPS ; [IOException] si le serveur ne répond pas. */
     suspend fun appeler(adresse: String, methode: String = "GET", corps: String? = null): Reponse = withContext(Dispatchers.IO) {
         val c = URL(adresse).openConnection() as HttpURLConnection

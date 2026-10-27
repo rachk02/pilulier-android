@@ -1,0 +1,238 @@
+"""
+Prépare les paquets de médicaments par pays, téléchargés à la demande par l'application (Réglages, Base des
+médicaments) : site/statique/bases/<code>.tsv.gz et leur index site/statique/bases/index.json.
+
+Usage :
+    python -I outils/preparer_pays.py <dossier>
+
+Le dossier, hors du dépôt, reçoit les fichiers officiels téléchargés par ce script, puis lus. Chaque
+paquet a la forme du fichier français (bdpm.tsv.gz, voir preparer_bdpm.py) : lignes S et P, identifiants
+préfixés par le code du pays (« CA-02242963 »), code-barres au format GTIN-13 quand le pays en publie un.
+
+Sources et licences, vérifiées sur les pages officielles le 27/10/2026 :
+- Canada : Santé Canada, Base de données sur les produits pharmaceutiques (extrait « allfiles »),
+  Licence du gouvernement ouvert - Canada. Produits à usage humain commercialisés ; noms, formes, voies et
+  substances en français quand l'extrait les donne.
+- États-Unis : FDA, répertoire NDC via openFDA, domaine public (CC0). Médicaments finis à usage humain
+  (prescription, sans ordonnance, vaccins, dérivés du sang), sans l'homéopathie non approuvée ni les
+  produits d'hygiène (savons, dentifrices, rouges à lèvres...). Les produits identiques de plusieurs
+  reconditionneurs sont regroupés ; chaque boîte garde son code. Formes et voies traduites quand la
+  traduction est sûre, sinon laissées en anglais.
+"""
+import datetime
+import gzip
+import hashlib
+import io
+import json
+import os
+import re
+import sys
+import urllib.request
+import zipfile
+
+US_ = "\x1f"
+RS = "\x1e"
+RACINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+SORTIE = os.path.join(RACINE, "site", "statique", "bases")
+
+
+def propre(v):
+    return " ".join(str(v).replace(US_, " ").replace(RS, " ").split())
+
+
+def telecharger(adresse, chemin):
+    if not os.path.exists(chemin):
+        with urllib.request.urlopen(adresse, timeout=300) as r, open(chemin, "wb") as f:
+            f.write(r.read())
+    return chemin
+
+
+def texte(brut):
+    try:
+        return brut.decode("utf-8")
+    except UnicodeDecodeError:
+        return brut.decode("cp1252")
+
+
+def gtin13_upc(upc12):
+    """Un UPC-A (12 chiffres) devient un GTIN-13 : un zéro devant, comme le lit un lecteur EAN."""
+    return "0" + upc12
+
+
+def cle_upc(chiffres11):
+    s = sum(int(c) * (3 if i % 2 == 0 else 1) for i, c in enumerate(chiffres11))
+    return str((10 - s % 10) % 10)
+
+
+class Paquet:
+    def __init__(self, code, nom, source, adresse, licence, maj):
+        self.code, self.nom, self.source, self.adresse, self.licence, self.maj = code, nom, source, adresse, licence, maj
+        self.lignes = []
+
+    def s(self, ident, denomination, forme, voies, substances):
+        subst = RS.join(propre(n) + US_ + propre(d) for n, d in substances)
+        self.lignes.append("\t".join(["S", f"{self.code}-{ident}", propre(denomination), propre(forme), propre(voies),
+                                      subst, "Commercialisée", "Autorisation active", propre(self.source)]))
+
+    def p(self, ident, gtin, libelle):
+        self.lignes.append("\t".join(["P", f"{self.code}-{ident}", gtin, propre(libelle)]))
+
+    def ecrire(self):
+        os.makedirs(SORTIE, exist_ok=True)
+        nom = self.code.lower() + ".tsv.gz"
+        tampon = io.BytesIO()
+        with gzip.GzipFile(fileobj=tampon, mode="wb", mtime=0) as gz:
+            entete = [f"#source\t{self.source}\t{self.adresse}", f"#pays\t{self.code}\t{self.nom}",
+                      f"#licence\t{self.licence}", f"#majpays\t{self.code}\t{self.maj}"]
+            gz.write(("\n".join(entete + self.lignes) + "\n").encode("utf-8"))
+        donnees = tampon.getvalue()
+        with open(os.path.join(SORTIE, nom), "wb") as f:
+            f.write(donnees)
+        s = sum(1 for l in self.lignes if l.startswith("S\t"))
+        p = len(self.lignes) - s
+        print(f"{self.nom} : {s} médicaments, {p} boîtes, {len(donnees) // 1024} Ko")
+        return {"code": self.code, "nom": self.nom, "fichier": nom, "octets": len(donnees),
+                "sha256": hashlib.sha256(donnees).hexdigest(), "maj": self.maj, "medicaments": s,
+                "source": self.source, "adresse": self.adresse, "licence": self.licence}
+
+
+# ------------------------------------------------------------------ CANADA
+
+def canada(dossier):
+    z = zipfile.ZipFile(telecharger("https://www.canada.ca/content/dam/hc-sc/documents/services/drug-product-database/allfiles.zip",
+                                    os.path.join(dossier, "ca-allfiles.zip")))
+
+    def table(nom):
+        for l in texte(z.read(nom)).splitlines():
+            if l.strip():
+                yield [c.strip().strip('"') for c in re.split(r'","', l.strip()[1:-1])] if l.startswith('"') else l.split(",")
+
+    drogues = {}
+    for c in table("drug.txt"):
+        # DRUG_CODE, catégorie, CLASS, DIN, BRAND_NAME, DESCRIPTOR, ..., CLASS_F, BRAND_NAME_F, DESCRIPTOR_F
+        if c[2] != "Human":
+            continue
+        nom = c[12] if len(c) > 12 and c[12] else c[4]
+        drogues[c[0]] = (c[3], nom, c[13] if len(c) > 13 and c[13] else c[5])
+    formes, voies, substances, boites = {}, {}, {}, {}
+    for c in table("form.txt"):
+        formes.setdefault(c[0], []).append((c[3] or c[2]).lower())
+    for c in table("route.txt"):
+        voies.setdefault(c[0], []).append((c[3] or c[2]).lower())
+    for c in table("ingred.txt"):
+        # DRUG_CODE, code, INGREDIENT, ..., STRENGTH, STRENGTH_UNIT, STRENGTH_TYPE, DOSAGE_VALUE, BASE, DOSAGE_UNIT,
+        # NOTES, INGREDIENT_F, STRENGTH_UNIT_F, STRENGTH_TYPE_F, DOSAGE_UNIT_F
+        nom = c[11] if len(c) > 11 and c[11] else c[2]
+        unite = c[12] if len(c) > 12 and c[12] else c[5]
+        dose = f"{c[4]} {unite}".strip()
+        if c[7]:
+            dose += f" / {c[7]} {(c[14] if len(c) > 14 and c[14] else c[9])}".rstrip()
+        substances.setdefault(c[0], []).append((nom, dose))
+    for c in table("package.txt"):
+        # DRUG_CODE, UPC, PACKAGE_SIZE_UNIT, PACKAGE_TYPE, PACKAGE_SIZE, PRODUCT_INFORMATION, UNIT_F, TYPE_F
+        unite = c[6] if len(c) > 6 and c[6] else c[2]
+        genre = c[7] if len(c) > 7 and c[7] else c[3]
+        libelle = " ".join(x for x in [c[4], unite, genre] if x) or c[5]
+        boites.setdefault(c[0], []).append((re.sub(r"\D", "", c[1]), libelle))
+
+    p = Paquet("CA", "Canada", "Santé Canada, Base de données sur les produits pharmaceutiques",
+               "https://www.canada.ca/fr/sante-canada/services/medicaments-produits-sante/medicaments/base-donnees-produits-pharmaceutiques.html",
+               "Licence du gouvernement ouvert - Canada", datetime.date.today().strftime("%d/%m/%Y"))
+    for code, (din, nom, descr) in sorted(drogues.items(), key=lambda kv: kv[1][0]):
+        forme = ", ".join(formes.get(code, []))
+        subst = substances.get(code, [])
+        dosage = "/".join(d.split(" / ")[0] for _, d in subst) if len(subst) <= 3 else ""
+        # Un nom qui porte déjà son dosage (« ALCON TEARS 0.5% ») ne le reçoit pas deux fois.
+        if re.search(r"\d", nom):
+            dosage = ""
+        denomination = " ".join(x for x in [nom, descr, dosage] if x) + (f", {forme}" if forme else "")
+        p.s(din, denomination, forme, "; ".join(voies.get(code, [])), subst)
+        for i, (upc, libelle) in enumerate(boites.get(code, [])):
+            gtin = gtin13_upc(upc) if len(upc) == 12 else (upc if len(upc) == 13 else f"{din}-{i}")
+            p.p(din, gtin, libelle)
+    return p.ecrire()
+
+
+# --------------------------------------------------------------- ÉTATS-UNIS
+
+FORMES_US = {
+    "TABLET": "comprimé", "TABLET, FILM COATED": "comprimé pelliculé", "TABLET, COATED": "comprimé enrobé",
+    "TABLET, CHEWABLE": "comprimé à croquer", "TABLET, EXTENDED RELEASE": "comprimé à libération prolongée",
+    "TABLET, FILM COATED, EXTENDED RELEASE": "comprimé pelliculé à libération prolongée",
+    "TABLET, DELAYED RELEASE": "comprimé gastro-résistant", "TABLET, ORALLY DISINTEGRATING": "comprimé orodispersible",
+    "TABLET, EFFERVESCENT": "comprimé effervescent", "CAPSULE": "gélule", "CAPSULE, LIQUID FILLED": "capsule molle",
+    "CAPSULE, EXTENDED RELEASE": "gélule à libération prolongée", "CAPSULE, DELAYED RELEASE": "gélule gastro-résistante",
+    "CAPSULE, GELATIN COATED": "gélule", "INJECTION": "solution injectable", "INJECTION, SOLUTION": "solution injectable",
+    "INJECTION, SUSPENSION": "suspension injectable", "INJECTION, SOLUTION, CONCENTRATE": "solution à diluer injectable",
+    "INJECTION, POWDER, FOR SOLUTION": "poudre pour solution injectable",
+    "INJECTION, POWDER, LYOPHILIZED, FOR SOLUTION": "poudre pour solution injectable", "SOLUTION": "solution",
+    "SOLUTION/ DROPS": "solution en gouttes", "SUSPENSION/ DROPS": "suspension en gouttes", "SUSPENSION": "suspension",
+    "SYRUP": "sirop", "CREAM": "crème", "OINTMENT": "pommade", "GEL": "gel", "LOTION": "lotion",
+    "PATCH": "dispositif transdermique (patch)", "PATCH, EXTENDED RELEASE": "dispositif transdermique (patch)",
+    "SUPPOSITORY": "suppositoire", "LOZENGE": "pastille", "POWDER": "poudre", "POWDER, FOR SUSPENSION": "poudre pour suspension buvable",
+    "POWDER, FOR SOLUTION": "poudre pour solution", "SPRAY": "pulvérisation", "SPRAY, METERED": "pulvérisation doseuse",
+    "AEROSOL, SPRAY": "aérosol", "AEROSOL, METERED": "aérosol doseur (inhalation)", "INHALANT": "poudre pour inhalation",
+    "EMULSION": "émulsion", "GAS": "gaz", "GRANULE": "granulés", "LIQUID": "liquide",
+}
+VOIES_US = {
+    "ORAL": "orale", "TOPICAL": "cutanée", "INTRAVENOUS": "intraveineuse", "INTRAMUSCULAR": "intramusculaire",
+    "SUBCUTANEOUS": "sous-cutanée", "OPHTHALMIC": "ophtalmique", "RESPIRATORY (INHALATION)": "inhalée",
+    "SUBLINGUAL": "sublinguale", "NASAL": "nasale", "TRANSDERMAL": "transdermique", "RECTAL": "rectale",
+    "CUTANEOUS": "cutanée", "VAGINAL": "vaginale", "AURICULAR (OTIC)": "auriculaire", "BUCCAL": "buccale", "DENTAL": "dentaire",
+}
+EXCLUS_US = {"SOAP", "LIPSTICK", "STICK", "SHAMPOO", "CLOTH", "SWAB", "PASTE, DENTIFRICE", "GEL, DENTIFRICE",
+             "MOUTHWASH", "RINSE", "KIT", "POWDER, DENTIFRICE", "SPONGE", "DRESSING", "SALVE", "TAMPON"}
+TYPES_US = {"HUMAN PRESCRIPTION DRUG", "HUMAN OTC DRUG", "VACCINE", "PLASMA DERIVATIVE"}
+
+
+def etats_unis(dossier):
+    z = zipfile.ZipFile(telecharger("https://download.open.fda.gov/drug/ndc/drug-ndc-0001-of-0001.json.zip",
+                                    os.path.join(dossier, "us-ndc.zip")))
+    donnees = json.loads(z.read(z.namelist()[0]))
+    maj = datetime.date.fromisoformat(donnees["meta"]["last_updated"]).strftime("%d/%m/%Y")
+    groupes = {}
+    for r in donnees["results"]:
+        forme_en = r.get("dosage_form", "")
+        if not r.get("finished") or r.get("product_type") not in TYPES_US or forme_en in EXCLUS_US \
+                or "HOMEOPATHIC" in (r.get("marketing_category") or ""):
+            continue
+        # « 10 mg/1 » : 10 mg par unité (comprimé, gélule) ; le « /1 » n'apprend rien au lecteur.
+        subst = tuple((a.get("name", ""), re.sub(r"/1$", "", a.get("strength", ""))) for a in r.get("active_ingredients", []))
+        cle = (r.get("brand_name", "").upper(), tuple(sorted(subst)), forme_en)
+        g = groupes.setdefault(cle, {"r": r, "subst": subst, "boites": []})
+        for b in r.get("packaging", []):
+            chiffres = re.sub(r"\D", "", b.get("package_ndc", ""))
+            if len(chiffres) != 10:
+                continue
+            upc = "3" + chiffres
+            libelle = re.sub(r"\s*\([0-9-]+\)", "", b.get("description", "")).split(" / ")[-1]
+            g["boites"].append((gtin13_upc(upc + cle_upc(upc)), libelle))
+
+    p = Paquet("US", "États-Unis", "FDA, répertoire NDC (openFDA)", "https://open.fda.gov/data/ndc/",
+               "Domaine public (CC0), openFDA", maj)
+    for i, (cle, g) in enumerate(sorted(groupes.items())):
+        r = g["r"]
+        forme_en = cle[2]
+        forme = FORMES_US.get(forme_en, forme_en.lower())
+        nom = r.get("brand_name") or r.get("generic_name", "")
+        dosage = "/".join(s for _, s in g["subst"]) if 0 < len(g["subst"]) <= 3 and not re.search(r"\d", nom) else ""
+        voies = "; ".join(VOIES_US.get(v, v.lower()) for v in r.get("route", []))
+        p.s(r.get("product_ndc", str(i)).replace("-", ""), " ".join(x for x in [nom, dosage] if x) + f", {forme}",
+            forme, voies, g["subst"])
+        for gtin, libelle in dict(g["boites"]).items():
+            p.p(r.get("product_ndc", str(i)).replace("-", ""), gtin, libelle)
+    return p.ecrire()
+
+
+def main(dossier):
+    os.makedirs(dossier, exist_ok=True)
+    index = [canada(dossier), etats_unis(dossier)]
+    with open(os.path.join(SORTIE, "index.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"version": 1, "paquets": index}, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    main(sys.argv[1])

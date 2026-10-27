@@ -33,8 +33,10 @@ data class Specialite(
     val commercialisee: Boolean get() = etat.isEmpty() || (etat == "Commercialisée" && statutAmm == "Autorisation active")
     val homeopathie: Boolean get() = "homéo" in procedure ||
         (substances.isNotEmpty() && substances.all { "HOMÉOPATHIQUE" in it.nom.uppercase() })
-    /** L'ordre des suggestions à score égal : ce qui se vend d'abord, l'homéopathie en dernier. */
-    val rang: Int get() = when { homeopathie -> 2; !commercialisee -> 1; else -> 0 }
+    /** Le pays d'un paquet téléchargé (« CA-02242963 » → « CA ») ; nul pour la base française. */
+    val pays: String? get() = cis.substringBefore('-', "").takeIf { it.length == 2 }
+    /** L'ordre des suggestions à score égal : ce qui se vend en France d'abord, puis ailleurs, l'homéopathie en dernier. */
+    val rang: Int get() = when { homeopathie -> 3; !commercialisee -> 2; pays != null -> 1; else -> 0 }
     /** « DOLIPRANE 500 mg, comprimé » → « Doliprane ». */
     val nom: String get() = nomDe(denomination)
     /** « DOLIPRANE 500 mg, comprimé » → « 500 mg » ; à défaut, le dosage de la substance unique. */
@@ -77,7 +79,8 @@ class Repertoire(
      */
     fun parCode(gtin: String?): Pair<Specialite, Presentation>? {
         val g = gtin?.filter { it.isDigit() } ?: return null
-        val cip = if (g.length == 14) g.removePrefix("0") else g
+        /* GTIN-14 → GTIN-13 ; un UPC-A américain (12 chiffres) est un GTIN-13 commençant par zéro. */
+        val cip = when (g.length) { 14 -> g.removePrefix("0"); 12 -> "0$g"; else -> g }
         val p = parCip[cip] ?: return null
         return parNumero[p.cis]?.let { it to p }
     }
@@ -127,6 +130,7 @@ class Repertoire(
             val specialites = ArrayList<Specialite>(13000)
             val presentations = ArrayList<Presentation>(18000)
             val majs = LinkedHashMap<String, String>()
+            val libelles = HashMap<String, String>()
             for (l in lignes) {
                 val c = l.split('\t')
                 when (c[0]) {
@@ -135,12 +139,20 @@ class Repertoire(
                         c[5].split(RS).filter { it.isNotEmpty() }.map {
                             Substance(it.substringBefore(US), it.substringAfter(US, ""))
                         }, c.getOrElse(6) { "" }, c.getOrElse(7) { "" }, c.getOrElse(8) { "" })
-                    "P" -> if (c.size >= 4) presentations += Presentation(c[1], c[2], c[3])
+                    /* Un paquet étranger répète les mêmes libellés des milliers de fois : une seule copie en mémoire. */
+                    "P" -> if (c.size >= 4) presentations += Presentation(c[1], c[2], libelles.getOrPut(c[3]) { c[3] })
                 }
             }
             return Repertoire(specialites, presentations, majs)
         }
     }
+}
+
+/** Le nom d'un pays de paquet, pour l'écran ; un code inconnu reste tel quel. */
+fun nomDuPays(code: String): String = when (code) {
+    "CA" -> "Canada"
+    "US" -> "États-Unis"
+    else -> code
 }
 
 private fun premiereCapitale(s: String): String = s.lowercase().replaceFirstChar { it.uppercase() }

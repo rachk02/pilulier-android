@@ -296,6 +296,8 @@ fun EcranReglages(
                     LigneReglage(stringResource(R.string.reg_repertoire), stringResource(R.string.reg_repertoire_detail, it), R.drawable.ic_boite)
                     Filet()
                 }
+                SectionPaquets(vm)
+                Filet()
                 LigneReglage(stringResource(R.string.reg_version), icone = R.drawable.ic_info) { Valeur(version) }
                 Filet()
                 SectionMiseAJour(vm)

@@ -88,6 +88,14 @@ python -I outils/telecharger_bdpm.py <dossier>
 python -I outils/preparer_bdpm.py <dossier>
 ```
 
+Médicaments d'autres pays (Canada, États-Unis), en paquets publiés avec le site (`site/statique/bases/`) et
+téléchargés d'un geste dans l'application (Réglages, À propos, Ajouter un pays) ; sources, licences et filtres
+en tête du script, à refaire avec le site :
+
+```bash
+python -I outils/preparer_pays.py <dossier hors du dépôt>
+```
+
 Le site (page d'accueil, guides, téléchargement de l'APK) : les pages sont dans `site/pages/`, les fichiers fixes
 (style, captures, `vercel.json`) dans `site/statique/`, le site construit dans `site/public/` (ignoré par git).
 
