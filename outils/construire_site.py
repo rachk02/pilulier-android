@@ -183,8 +183,9 @@ SOURCES = {
                    'gratuite, en citant la source, les logos des gestionnaires, la version de SAMv2 et la date des données, '
                    'sans modifier les informations.',
         "repris": "Les médicaments autorisés dont au moins une boîte est commercialisée : nom, forme, voie "
-                  "d’administration, substances actives et dosage, contenu de chaque boîte, en français, sans traduction "
-                  "ni modification. Le code-barres d’une boîte est son code produit (directive européenne sur les "
+                  "d’administration, substances actives et dosage, contenu de chaque boîte, en français, sans traduction. "
+                  "Seules mises en forme : la dénomination réunit le nom et la forme, et les dosages sont écrits sans "
+                  "zéros inutiles (5.0000 devient 5). Le code-barres d’une boîte est son code produit (directive européenne sur les "
                   "médicaments falsifiés), quand elle en porte un.",
         "logo": f'<p class="logos">{_LOGOS_SAM}</p><p class="discret">Logos affichés comme l’exige le contrat. Ceux du '
                 f'CBIP et de l’INAMI viennent de leurs sites, celui de l’AFMPS du portail SAM, celui du SPF Économie de '
@@ -195,7 +196,7 @@ SOURCES = {
         "licence": '<a href="https://ouvert.canada.ca/fr/licence-du-gouvernement-ouvert-canada">Licence du gouvernement '
                    'ouvert - Canada</a> : réutilisation libre, en citant la source.',
         "repris": "Les produits à usage humain commercialisés : nom, forme, voie, substances et dosage, en français quand "
-                  "l’extrait les donne, sinon en anglais. L’extrait ne donne presque aucun code-barres : un médicament "
+                  "l’extrait les donne, sinon en anglais ; la dénomination réunit le nom, le dosage et la forme. L’extrait ne donne presque aucun code-barres : un médicament "
                   "canadien se retrouve par son nom.",
         "logo": '<p class="discret">Pas de logo : le mot-symbole « Canada » et les symboles du gouvernement du Canada sont '
                 'protégés et ne s’emploient qu’avec sa permission (<a href="https://www.canada.ca/en/government/system/'
@@ -282,6 +283,120 @@ def sources_medicaments():
     return "\n".join(morceaux)
 
 
+ARCHIVE = "pilulier-medicaments.zip"
+_LOGOS_ARCHIVE = ("afmps", "cbip", "inami", "spf_economie")
+
+
+def _substances(champ):
+    """« nom␟dosage␞nom␟dosage » des fichiers internes → « nom : dosage ; nom : dosage », lisible par tous."""
+    return " ; ".join(" : ".join(x for x in s.split("\x1f") if x) for s in champ.split("\x1e") if s)
+
+
+def base_complete():
+    """Toutes les bases en une archive (France et chaque pays), avec un LISEZMOI qui dit tout ce que les licences
+    demandent de transmettre. Construite à chaque fois, octet pour octet la même pour les mêmes fichiers.
+    Rend le fragment HTML de la page des sources."""
+    import io
+    import zipfile
+    recherche = _lignes(os.path.join(ASSETS, "bdpm.tsv.gz"))
+    fiches = _lignes(os.path.join(ASSETS, "bdpm_fiches.tsv.gz"))
+    index = sorted(json.load(open(os.path.join(BASES, "index.json"), encoding="utf-8"))["paquets"], key=lambda o: o["nom"])
+    medicaments = ["pays\tidentifiant\tdenomination\tforme\tvoies\tsubstances\tetat\tstatut_autorisation\tprocedure"]
+    boites = ["pays\tidentifiant\tcode_barres\tlibelle"]
+    comptes = {}
+
+    def verser(code, lignes):
+        n = 0
+        for l in lignes:
+            c = l.split("\t")
+            if c[0] == "S":
+                c += [""] * (9 - len(c))
+                medicaments.append("\t".join([code, c[1], c[2], c[3], c[4], _substances(c[5]), c[6], c[7], c[8]]))
+                n += 1
+            elif c[0] == "P":
+                boites.append("\t".join([code, c[1], c[2], c[3]]))
+        comptes[code] = n
+
+    verser("FR", recherche)
+    for o in index:
+        verser(o["code"], _lignes(os.path.join(BASES, o["fichier"])))
+    majs = [l.split("\t")[1:3] for l in recherche + fiches if l.startswith("#maj\t")]
+    lisez = [
+        "Base des médicaments du Pilulier, copie complète",
+        "",
+        "Les médicaments que l'application Pilulier propose à la saisie, toutes sources réunies. Les valeurs sont",
+        "celles des sources, avec ces seules exceptions : la forme et la voie traduites en français quand la",
+        "traduction est sûre (Espagne, États-Unis) ; la dénomination composée du nom, du dosage et de la forme",
+        "(Belgique, Canada) ; les dosages belges écrits sans zéros inutiles (5.0000 devient 5). Des médicaments ont",
+        "été écartés selon les filtres décrits sur https://pilulier-inky.vercel.app/sources.",
+        "Aucun des organismes cités n'a approuvé le Pilulier",
+        "ni cette copie. Les informations sont générales : à vérifier sur la boîte, avec l'ordonnance, le médecin ou",
+        "le pharmacien.",
+        "",
+        "Fichiers (UTF-8, champs séparés par une tabulation, première ligne = noms des colonnes) :",
+        "- medicaments.tsv : pays (FR, BE, CA, ES, US), identifiant (France : code CIS ; ailleurs, préfixé par le pays),",
+        "  dénomination, forme, voies, substances (« nom : dosage », séparées par « ; »), état de commercialisation,",
+        "  statut de l'autorisation, procédure (pour un autre pays : sa source, ou « homéopathie »).",
+        "- boites.tsv : pays, identifiant du médicament, code-barres (France : CIP13 ; ailleurs, GTIN-13 quand la",
+        "  source en donne un, sinon un code interne), libellé de la boîte.",
+        "- france_fiches.tsv : la fiche des médicaments français, au format décrit en tête de",
+        "  outils/preparer_bdpm.py (laboratoire, délivrance, remboursement, génériques, ruptures, sécurité, HAS).",
+        "- logos/ : les logos des gestionnaires de la base belge, que son contrat demande d'afficher.",
+        "",
+        "Sources, licences et dates",
+        "",
+        f"France ({comptes['FR']} médicaments)",
+        "  Base de données publique des médicaments, mise en œuvre par l'ANSM, en liaison avec la HAS et l'UNCAM.",
+        "  https://base-donnees-publique.medicaments.gouv.fr",
+        "  Licence ouverte Etalab 2.0 : réutilisation libre, sans altérer les informations, en citant la source et",
+        "  la date de mise à jour.",
+        "  Dates : " + ", ".join(f"{f} {d}" for f, d in majs),
+    ]
+    for o in index:
+        lisez += ["", f"{o['nom']} ({comptes[o['code']]} médicaments)", f"  {o['source']}", f"  {o['adresse']}",
+                  f"  Licence : {o['licence']}", f"  Date des données : {o['maj']}"]
+        if o.get("version"):
+            lisez.append(f"  Version : {o['version']}")
+        if o.get("avertissement"):
+            lisez.append(f"  {o['avertissement']}")
+        if o["code"] == "BE":
+            lisez += [
+                "  Contrat de licence réutilisateur de la base de données SAM :",
+                "  https://www.inami.fgov.be/SiteCollectionDocuments/accord_licence_reutilisation_software_20230608.docx",
+                "  Qui réutilise ces données belges devient à son tour preneur de licence et doit en respecter les",
+                "  termes : accepter le contrat, citer la source, afficher les logos des gestionnaires (AFMPS, CBIP,",
+                "  INAMI, SPF Économie, dossier logos/), la version de SAMv2 et la date des données à un endroit",
+                "  clairement visible, ne pas modifier les informations, signaler que la réutilisation n'est pas",
+                "  officielle, et imposer ce même contrat à qui il les transmet.",
+            ]
+    lisez += ["", "Le détail de chaque source et de ce qui en est repris : https://pilulier-inky.vercel.app/sources", ""]
+
+    contenu = [("LISEZMOI.txt", "\n".join(lisez)), ("medicaments.tsv", "\n".join(medicaments) + "\n"),
+               ("boites.tsv", "\n".join(boites) + "\n"),
+               ("france_fiches.tsv", "\n".join(fiches) + "\n")]
+    tampon = io.BytesIO()
+    with zipfile.ZipFile(tampon, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for nom, texte in contenu:
+            z.writestr(zipfile.ZipInfo(nom, (1980, 1, 1, 0, 0, 0)), texte.encode("utf-8"), zipfile.ZIP_DEFLATED)
+        for logo in _LOGOS_ARCHIVE:
+            z.writestr(zipfile.ZipInfo(f"logos/{logo}.png", (1980, 1, 1, 0, 0, 0)),
+                       open(os.path.join(STATIQUE, "logos", f"{logo}.png"), "rb").read(), zipfile.ZIP_STORED)
+    donnees = tampon.getvalue()
+    os.makedirs(os.path.join(SORTIE, "bases"), exist_ok=True)
+    open(os.path.join(SORTIE, "bases", ARCHIVE), "wb").write(donnees)
+    total = sum(comptes.values())
+    taille = f"{len(donnees) / 1_048_576:.1f}".replace(".", ",")
+    return (f'<p><a class="bouton plein" href="bases/{ARCHIVE}">Télécharger la base complète</a></p>\n'
+            f'<p>{ARCHIVE}, {taille} Mo : {f"{total:,}".replace(",", " ")} médicaments '
+            f'({", ".join(f"{c} {n}" for c, n in comptes.items())}) et {f"{len(boites) - 1:,}".replace(",", " ")} boîtes, '
+            f'avec la fiche des médicaments français, les logos de la base belge et un fichier LISEZMOI qui décrit le '
+            f'format, les sources, les licences et les dates. SHA-256 <code>{hashlib.sha256(donnees).hexdigest()}</code>.</p>\n'
+            f'<p>Chaque partie garde la licence de sa source, détaillée plus bas. La partie belge est soumise au contrat de '
+            f'licence réutilisateur SAM : la télécharger pour la réutiliser, c’est en accepter les termes (citer la source, '
+            f'afficher les logos des gestionnaires, la version de SAMv2 et la date, ne pas modifier les informations, '
+            f'signaler que la réutilisation n’est pas officielle).</p>')
+
+
 def index_documentation(guides):
     """La page de toute la documentation : chaque guide et chaque document, avec sa description, tirés des
     en-têtes des pages. Une page ajoutée y apparaît d'elle-même."""
@@ -299,6 +414,8 @@ def index_documentation(guides):
 
 def gabarit(nom, meta, corps, guides, valeurs):
     corps = corps.replace("{{logo}}", ICONE).replace("{{logo_brut}}", _LOGO)
+    if "{{base_complete}}" in corps:
+        corps = corps.replace("{{base_complete}}", base_complete())
     if "{{sources_medicaments}}" in corps:
         corps = corps.replace("{{sources_medicaments}}", sources_medicaments())
     if "{{index_documentation}}" in corps:

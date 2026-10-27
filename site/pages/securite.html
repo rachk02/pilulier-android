@@ -109,7 +109,7 @@ sommaire: Sécurité et vérification
 <h3>La signature</h3>
 <p><code>apksigner verify --print-certs pilulier-{{apk.version}}.apk</code> doit afficher <code>certificate SHA-256 digest: {{apk.certificat}}</code>.</p>
 <h3>Les permissions</h3>
-<p><code>aapt2 dump permissions pilulier-{{apk.version}}.apk</code> ne doit lister que : {{apk.permissions}} (et une permission interne propre à l’application). <code>android.permission.INTERNET</code> y figure depuis la version 1.3.0, pour les deux seules fonctions décrites dans <a href="transparence.html#reseau">Transparence</a>.</p>
+<p><code>aapt2 dump permissions pilulier-{{apk.version}}.apk</code> ne doit lister que : {{apk.permissions}} (et une permission interne propre à l’application). <code>android.permission.INTERNET</code> y figure depuis la version 1.3.0, pour les trois seules fonctions décrites dans <a href="transparence.html#reseau">Transparence</a>.</p>
 <h3>Pas débogable</h3>
 <p><code>aapt2 dump badging pilulier-{{apk.version}}.apk</code> ne doit pas contenir <code>application-debuggable</code>.</p>
 <h3>Une seule adresse de serveur dans le code</h3>
