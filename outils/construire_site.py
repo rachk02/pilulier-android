@@ -106,6 +106,21 @@ def plan_du_site(pages):
             + "\n".join(lignes) + "\n</urlset>\n")
 
 
+def pour_les_llm(pages, guides):
+    """llms.txt (format de llmstxt.org) : le résumé du site pour les assistants, tiré des en-têtes des pages,
+    comme le plan du site. Une page ajoutée y apparaît d'elle-même."""
+    def ligne(nom, meta):
+        titre = meta.get("sommaire") or meta["titre"].split(" · ")[0]
+        return f"- [{titre}]({adresse(nom)}): {meta['description']}"
+    accueil = pages["index.html"][0]
+    texte = ["# Pilulier", "", f"> {accueil['description']}", "",
+             f"- [Accueil]({adresse('index.html')}): {accueil['titre']}"]
+    texte += [ligne(n, m) for n, (m, _) in pages.items() if m["rubrique"] in ("installer", "documentation", "confidentialite")]
+    for rubrique, titre in (("guides", "Guides"), ("docs", "Documentation technique")):
+        texte += ["", f"## {titre}", ""] + [ligne(n, m) for n, m in guides if m["rubrique"] == rubrique]
+    return "\n".join(texte) + "\n"
+
+
 # Le site public est ouvert ; le relais du suivi à distance (/api/) n'a rien à indexer.
 ROBOTS = f"User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: {SITE}/sitemap.xml\n"
 
@@ -615,6 +630,7 @@ def main(args):
         open(os.path.join(SORTIE, nom), "w", encoding="utf-8", newline="\n").write(page)
     open(os.path.join(SORTIE, "sitemap.xml"), "w", encoding="utf-8", newline="\n").write(plan_du_site(pages))
     open(os.path.join(SORTIE, "robots.txt"), "w", encoding="utf-8", newline="\n").write(ROBOTS)
+    open(os.path.join(SORTIE, "llms.txt"), "w", encoding="utf-8", newline="\n").write(pour_les_llm(pages, guides))
     print(f"{len(pages)} pages -> {SORTIE}" + (f" (APK {valeurs['version']}, {valeurs['taille']})" if info else " (sans APK)"))
     for a in alertes:
         print("  référencement :", a)
