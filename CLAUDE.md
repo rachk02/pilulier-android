@@ -104,4 +104,6 @@ python -I outils/construire_site.py                                   # pages se
 python -I outils/construire_site.py --apk <apk signée> <version> 8.0  # avec l'APK, sa taille et son SHA-256
 python -I outils/capture.py <capture adb> site/statique/captures/<nom>.png  # capture sans barre d'état
 python -I outils/image_partage.py                                     # image de partage 1200 x 630 (Chrome sans fenêtre)
+vercel deploy --prod --cwd site/public                                # mise en ligne (par l'utilisateur)
+python -I outils/indexnow.py                                          # après la mise en ligne : prévenir Bing (IndexNow)
 ```
