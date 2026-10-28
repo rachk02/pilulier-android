@@ -103,4 +103,5 @@ Le site (page d'accueil, guides, téléchargement de l'APK) : les pages sont dan
 python -I outils/construire_site.py                                   # pages seules
 python -I outils/construire_site.py --apk <apk signée> <version> 8.0  # avec l'APK, sa taille et son SHA-256
 python -I outils/capture.py <capture adb> site/statique/captures/<nom>.png  # capture sans barre d'état
+python -I outils/image_partage.py                                     # image de partage 1200 x 630 (Chrome sans fenêtre)
 ```

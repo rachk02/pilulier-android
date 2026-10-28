@@ -34,8 +34,9 @@ APK_JSON = os.path.join(RACINE, "apk.json")
 # L'adresse publique du site (celle que lit aussi l'application pour sa mise à jour). Vercel sert les pages
 # sans « .html » (cleanUrls) : la canonique et le plan du site prennent cette forme-là.
 SITE = "https://pilulier-inky.vercel.app"
-# L'image de partage : un PNG à adresse absolue, que les réseaux savent afficher (le SVG, non).
-IMAGE_PARTAGE = f"{SITE}/icone-512.png"
+# L'image de partage : un PNG à adresse absolue, que les réseaux savent afficher (le SVG, non), au format
+# 1200 x 630 qu'ils attendent. Fabriquée par outils/image_partage.py.
+IMAGE_PARTAGE = f"{SITE}/partage.png"
 # La preuve de propriété pour Google Search Console (propriété « préfixe d'URL »), lue sur l'accueil. Pas un
 # secret : elle ne fait que prouver que le site est à son propriétaire. La retirer fait perdre la vérification.
 VERIFICATION_GOOGLE = "1iVmXWw3KS50bfub0qPZWtB2NxlEcb4MaZXRLwmedPg"
@@ -46,9 +47,21 @@ def adresse(nom):
     return f"{SITE}/" if nom == "index.html" else f"{SITE}/{nom[:-5]}"
 
 
-def donnees_structurees(nom, meta, valeurs):
+def questions_reponses(corps):
+    """Les questions d'une page (titres « question ») et leur réponse en texte, jusqu'au titre suivant."""
+    def texte(fragment):
+        texte = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", fragment))).strip()
+        return re.sub(r" ([.,)])", r"\1", texte)
+    paires = re.findall(r'<h2 class="question">(.*?)</h2>(.*?)(?=<h2|<nav class="suite"|$)', corps, re.S)
+    return [(texte(q), texte(r)) for q, r in paires if texte(r)]
+
+
+def donnees_structurees(nom, meta, valeurs, corps):
     """Le JSON-LD de la page, tiré de ce que le site dit déjà : l'application sur l'accueil, le fil
-    d'Ariane ailleurs. Rien d'inventé : pas d'organisation ni d'avis, le site n'en déclare aucun."""
+    d'Ariane ailleurs, les questions et réponses de la page qui en a. Rien d'inventé : pas d'organisation
+    ni d'avis, le site n'en déclare aucun."""
+    if nom == "404.html":
+        return ""
     if nom == "index.html":
         appli = {
             "@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Pilulier",
@@ -71,6 +84,9 @@ def donnees_structurees(nom, meta, valeurs):
             fil.append((meta.get("sommaire") or meta["titre"].split(" · ")[0], adresse(nom)))
         blocs = [{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": i, "name": n, "item": u} for i, (n, u) in enumerate(fil, 1)]}]
+        if paires := questions_reponses(corps):
+            blocs.append({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+                {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": r}} for q, r in paires]})
     # « </ » ne doit pas fermer la balise script : on l'échappe dans le JSON.
     return "".join('<script type="application/ld+json">' + json.dumps(b, ensure_ascii=False).replace("</", "<\\/")
                    + "</script>\n" for b in blocs)
@@ -119,6 +135,20 @@ def pour_les_llm(pages, guides):
     for rubrique, titre in (("guides", "Guides"), ("docs", "Documentation technique")):
         texte += ["", f"## {titre}", ""] + [ligne(n, m) for n, m in guides if m["rubrique"] == rubrique]
     return "\n".join(texte) + "\n"
+
+
+PAGE_INTROUVABLE = {"titre": "Page introuvable · Pilulier", "rubrique": "introuvable",
+                    "description": "Cette adresse ne mène à aucune page du site du Pilulier."}
+CORPS_INTROUVABLE = """<header class="titre-page"><div class="conteneur"><p class="etiquette">Erreur 404</p>
+<h1>Page introuvable</h1><p>Cette adresse ne mène à aucune page du site. Elle a peut-être changé, ou contient une faute de frappe.</p></div></header>
+<div class="conteneur introuvable">
+<div class="boutons"><a class="bouton plein" href="index.html">Revenir à l’accueil</a>
+<a class="bouton contour" href="installer.html#telecharger">Télécharger l’application</a></div>
+<h2>Les pages les plus consultées</h2>
+<ul><li><a href="demarrer.html">Premiers pas</a></li><li><a href="rappels.html">Les rappels</a></li>
+<li><a href="installer.html">Installer l’APK</a></li><li><a href="questions.html">Questions fréquentes</a></li>
+<li><a href="documentation.html">Toute la documentation</a></li></ul>
+</div>"""
 
 
 # Le site public est ouvert ; le relais du suivi à distance (/api/) n'a rien à indexer.
@@ -487,14 +517,14 @@ def gabarit(nom, meta, corps, guides, valeurs):
 <meta property="og:type" content="website">
 <meta property="og:url" content="{adresse(nom)}">
 <meta property="og:image" content="{IMAGE_PARTAGE}">
-<meta property="og:image:width" content="512">
-<meta property="og:image:height" content="512">
-<meta property="og:image:alt" content="L’icône du Pilulier : une gélule dans ses repères de coupe">
-<meta name="twitter:card" content="summary">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Le Pilulier : le bon médicament, à la bonne heure, et l’écran de rappel de l’application">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{html.escape(meta["titre"])}">
 <meta name="twitter:description" content="{html.escape(meta["description"])}">
 <meta name="twitter:image" content="{IMAGE_PARTAGE}">
-{donnees_structurees(nom, meta, valeurs)}{f'<meta name="google-site-verification" content="{VERIFICATION_GOOGLE}">{chr(10)}' if nom == "index.html" else ""}
+{donnees_structurees(nom, meta, valeurs, corps)}{f'<meta name="google-site-verification" content="{VERIFICATION_GOOGLE}">{chr(10)}' if nom == "index.html" else ""}
 <meta name="theme-color" content="#f4f0e2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12110b" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="favicon.ico?v=4" sizes="32x32">
@@ -628,6 +658,15 @@ def main(args):
                       lambda m: f'href="{"/" if m.group(1) == "index" else m.group(1)}{m.group(2) or ""}"', page)
         alertes += controler(nom, meta, page)
         open(os.path.join(SORTIE, nom), "w", encoding="utf-8", newline="\n").write(page)
+    # La page des adresses inconnues, que Vercel sert d'elle-même avec le code 404 : hors du plan du site,
+    # non indexée, sans canonique, et ses liens partent de la racine puisqu'elle s'affiche à n'importe quelle adresse.
+    page = gabarit("404.html", PAGE_INTROUVABLE, CORPS_INTROUVABLE, guides, valeurs)
+    page = re.sub(r'<link rel="canonical"[^>]*>', '<meta name="robots" content="noindex">', page)
+    page = re.sub(r'<meta property="og:url"[^>]*>\n', "", page)
+    page = re.sub(r'href="([a-z0-9-]+)\.html(#[^"]*)?"',
+                  lambda m: f'href="{"/" if m.group(1) == "index" else m.group(1)}{m.group(2) or ""}"', page)
+    page = re.sub(r'(href|src)="(?![a-z]+:|/|#)', r'\1="/', page)
+    open(os.path.join(SORTIE, "404.html"), "w", encoding="utf-8", newline="\n").write(page)
     open(os.path.join(SORTIE, "sitemap.xml"), "w", encoding="utf-8", newline="\n").write(plan_du_site(pages))
     open(os.path.join(SORTIE, "robots.txt"), "w", encoding="utf-8", newline="\n").write(ROBOTS)
     open(os.path.join(SORTIE, "llms.txt"), "w", encoding="utf-8", newline="\n").write(pour_les_llm(pages, guides))

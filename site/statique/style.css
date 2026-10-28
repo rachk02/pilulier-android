@@ -218,6 +218,10 @@ section.bloc.teinte { background: var(--fond2); }
 .titre-page { padding: 72px 0 40px; border-bottom: 1px solid var(--filet); }
 .titre-page h1 { font-size: clamp(34px, 4.6vw, 54px); line-height: 1.08; letter-spacing: -.02em; margin: 0 0 14px; }
 .titre-page p { font-size: 19px; color: var(--encre2); max-width: 40em; margin: 0; }
+.introuvable { padding-top: 48px; padding-bottom: 96px; }
+.introuvable .boutons { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 48px; }
+.introuvable h2 { font-size: 22px; margin: 0 0 12px; }
+.introuvable li { margin: 6px 0; }
 .guide { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 64px; padding-top: 48px; padding-bottom: 96px; }
 .sommaire { position: sticky; top: 92px; align-self: start; font-size: 15px; }
 .sommaire ul { list-style: none; padding: 0; margin: 0; }
