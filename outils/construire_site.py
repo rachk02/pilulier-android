@@ -25,6 +25,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 
 RACINE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site"))
@@ -112,11 +113,33 @@ def controler(nom, meta, page):
     return [f"{nom} : {a}" for a in alertes]
 
 
+MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
+        "novembre", "décembre"]
+
+
+def date_page(nom):
+    """La date de dernière modification d'une page : celle de son dernier commit, la même sur toute machine.
+    Une page modifiée et pas encore commitée, ou hors de git, prend la date du fichier."""
+    chemin = os.path.join(PAGES, nom)
+    try:
+        sale = subprocess.run(["git", "status", "--porcelain", "--", chemin], capture_output=True, text=True,
+                              check=True).stdout.strip()
+        date = "" if sale else subprocess.run(["git", "log", "-1", "--format=%cs", "--", chemin], capture_output=True,
+                                              text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        date = ""
+    return datetime.date.fromisoformat(date) if date else datetime.date.fromtimestamp(os.path.getmtime(chemin))
+
+
+def date_en_clair(date):
+    return f"{'1er' if date.day == 1 else date.day} {MOIS[date.month - 1]} {date.year}"
+
+
 def plan_du_site(pages):
     """sitemap.xml : chaque page publique, datée de la dernière modification de sa source."""
     lignes = []
     for nom in pages:
-        date = datetime.date.fromtimestamp(os.path.getmtime(os.path.join(PAGES, nom))).isoformat()
+        date = date_page(nom).isoformat()
         lignes.append(f"  <url><loc>{html.escape(adresse(nom))}</loc><lastmod>{date}</lastmod></url>")
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
             + "\n".join(lignes) + "\n</urlset>\n")
@@ -487,6 +510,7 @@ def gabarit(nom, meta, corps, guides, valeurs):
     if rubrique in ("guides", "docs"):
         guides = [g for g in guides if g[1]["rubrique"] == rubrique]
         numero, titre, chapo, reste = entete_guide(corps)
+        maj = date_page(nom)
         ordre = [n for n, _ in guides]
         i = ordre.index(nom)
         sommaire = "".join(
@@ -496,7 +520,9 @@ def gabarit(nom, meta, corps, guides, valeurs):
         apres = (f'<a class="apres" href="{ordre[i+1]}"><small>Suivant</small>{html.escape(guides[i+1][1]["sommaire"])}</a>'
                  if i + 1 < len(ordre) else "")
         corps = (f'<header class="titre-page"><div class="conteneur"><p class="etiquette">{numero or "Guide"}</p>'
-                 f'<h1>{titre}</h1>{f"<p>{chapo}</p>" if chapo else ""}</div></header>'
+                 f'<h1>{titre}</h1>{f"<p>{chapo}</p>" if chapo else ""}'
+                 f'<p class="mise-a-jour">Mis à jour le <time datetime="{maj.isoformat()}">{date_en_clair(maj)}</time></p>'
+                 f'</div></header>'
                  f'<div class="conteneur guide"><nav class="sommaire" aria-label="Sommaire"><details open>'
                  f'<summary>{"Tous les guides" if rubrique == "guides" else "Toute la documentation"}</summary><ul>{sommaire}</ul></details></nav>'
                  f'<article class="article">{reste}<nav class="suite" aria-label="Guides voisins">{avant}{apres}</nav></article></div>')
