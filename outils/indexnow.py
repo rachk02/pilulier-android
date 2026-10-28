@@ -23,6 +23,8 @@ CLE = "48b47133f4031dd2461024ff67d53f83"
 
 
 def main(args):
+    # Les accents s'affichent justes dans le terminal de Windows comme ailleurs.
+    sys.stdout.reconfigure(encoding="utf-8")
     if args:
         adresses = [f"{SITE}/{'' if n in ('', 'index') else n}" for n in args]
     else:
