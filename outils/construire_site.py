@@ -553,9 +553,12 @@ def gabarit(nom, meta, corps, guides, valeurs):
 {donnees_structurees(nom, meta, valeurs, corps)}{f'<meta name="google-site-verification" content="{VERIFICATION_GOOGLE}">{chr(10)}' if nom == "index.html" else ""}
 <meta name="theme-color" content="#f4f0e2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12110b" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="favicon.ico?v=4" sizes="32x32">
-<link rel="icon" href="favicon.svg?v=4" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
+<!-- Icône PNG en premier, chemin depuis la racine : WhatsApp l'affiche à côté de l'adresse dans l'aperçu
+     d'un lien (il ne lit ni le .ico ni le SVG). -->
+<link rel="icon" href="/icone-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+<link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico?v=4" sizes="32x32">
 <link rel="manifest" href="site.webmanifest">
 <link rel="mask-icon" href="favicon.svg" color="#1e1c14">
 <style>{STYLE}</style>
