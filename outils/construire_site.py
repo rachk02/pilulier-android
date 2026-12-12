@@ -82,7 +82,7 @@ def donnees_structurees(nom, meta, valeurs, corps):
         elif meta["rubrique"] == "docs":
             fil.append(("Documentation", adresse("documentation.html")))
         if adresse(nom) != fil[-1][1]:
-            fil.append((meta.get("sommaire") or meta["titre"].split(" · ")[0], adresse(nom)))
+            fil.append((meta.get("sommaire") or meta["titre"].split(" | ")[0], adresse(nom)))
         blocs = [{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": i, "name": n, "item": u} for i, (n, u) in enumerate(fil, 1)]}]
         if paires := questions_reponses(corps):
@@ -149,7 +149,7 @@ def pour_les_llm(pages, guides):
     """llms.txt (format de llmstxt.org) : le résumé du site pour les assistants, tiré des en-têtes des pages,
     comme le plan du site. Une page ajoutée y apparaît d'elle-même."""
     def ligne(nom, meta):
-        titre = meta.get("sommaire") or meta["titre"].split(" · ")[0]
+        titre = meta.get("sommaire") or meta["titre"].split(" | ")[0]
         return f"- [{titre}]({adresse(nom)}): {meta['description']}"
     accueil = pages["index.html"][0]
     texte = ["# Pilulier", "", f"> {accueil['description']}", "",
@@ -160,7 +160,7 @@ def pour_les_llm(pages, guides):
     return "\n".join(texte) + "\n"
 
 
-PAGE_INTROUVABLE = {"titre": "Page introuvable · Pilulier", "rubrique": "introuvable",
+PAGE_INTROUVABLE = {"titre": "Page introuvable | Pilulier", "rubrique": "introuvable",
                     "description": "Cette adresse ne mène à aucune page du site du Pilulier."}
 CORPS_INTROUVABLE = """<header class="titre-page"><div class="conteneur"><p class="etiquette">Erreur 404</p>
 <h1>Page introuvable</h1><p>Cette adresse ne mène à aucune page du site. Elle a peut-être changé, ou contient une faute de frappe.</p></div></header>
@@ -293,7 +293,7 @@ SOURCES = {
                   "Swissmedic), substances actives sous leur nom latin de la pharmacopée avec leur quantité, contenu des "
                   "boîtes. Swissmedic ne publie pas si un médicament est commercialisé, seulement s’il est autorisé. Le "
                   "code-barres d’une boîte est 7680 suivi du numéro d’autorisation, du code de la boîte et d’une clé.",
-        "logo": '<p class="discret">Pas de logo : les <a href="https://www.swissmedic.ch/swissmedic/fr/home/conditions.html">'
+        "logo": '<p class="discret">Pas de logo : les <a href="https://www.swissmedic.ch/fr/impressum.html">'
                 'conditions d’utilisation de Swissmedic</a> réservent son nom, son logo et son identité visuelle.</p>',
     },
     "US": {
@@ -644,6 +644,34 @@ def empreintes(chemin):
     }
 
 
+def en_webp(page):
+    """Sert la copie WebP d'une capture (outils/webp.py) aux navigateurs qui la lisent, le PNG aux autres."""
+    def existe(nom):
+        return os.path.isfile(os.path.join(STATIQUE, "captures", nom + ".webp"))
+
+    def source(m):
+        nom, reste = m.group(1), m.group(2)
+        if not existe(nom):
+            return m.group(0)
+        return f'<source srcset="captures/{nom}.webp" type="image/webp"{reste}>' + m.group(0)
+
+    def image(m, seule):
+        nom = m.group(1)
+        if not existe(nom):
+            return m.group(0)
+        webp = f'<source srcset="captures/{nom}.webp" type="image/webp">'
+        return f"<picture>{webp}{m.group(0)}</picture>" if seule else webp + m.group(0)
+
+    def dans_picture(m):
+        bloc = re.sub(r'<source srcset="captures/([a-z0-9-]+)\.png"([^>]*)>', source, m.group(0))
+        return re.sub(r'<img src="captures/([a-z0-9-]+)\.png"[^>]*>', lambda x: image(x, False), bloc)
+
+    morceaux = re.split(r"(<picture>.*?</picture>)", page, flags=re.S)
+    return "".join(dans_picture(re.match(r".*", m, re.S)) if m.startswith("<picture>")
+                   else re.sub(r'<img src="captures/([a-z0-9-]+)\.png"[^>]*>', lambda x: image(x, True), m)
+                   for m in morceaux)
+
+
 def main(args):
     info = None
     if args[:1] == ["--apk"]:
@@ -685,6 +713,7 @@ def main(args):
         # « rappels » à chaque clic, et l'accueil se dit « / ».
         page = re.sub(r'href="([a-z0-9-]+)\.html(#[^"]*)?"',
                       lambda m: f'href="{"/" if m.group(1) == "index" else m.group(1)}{m.group(2) or ""}"', page)
+        page = en_webp(page)
         alertes += controler(nom, meta, page)
         open(os.path.join(SORTIE, nom), "w", encoding="utf-8", newline="\n").write(page)
     # La page des adresses inconnues, que Vercel sert d'elle-même avec le code 404 : hors du plan du site,
