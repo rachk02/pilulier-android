@@ -41,3 +41,5 @@ relais.properties
 
 # Le site construit (outils/construire_site.py) et l APK publiee : refaits a chaque construction
 site/public/
+
+.quiet/
